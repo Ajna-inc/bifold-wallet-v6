@@ -25,7 +25,6 @@ import DeliveryStack from './DeliveryStack'
 import NotificationStack from './NotificationStack'
 import ProofRequestStack from './ProofRequestStack'
 import SettingStack from './SettingStack'
-import TabStack from './TabStack'
 import { useDefaultStackOptions } from './defaultStackOptions'
 
 const MainStack: React.FC = () => {
@@ -35,9 +34,10 @@ const MainStack: React.FC = () => {
   const [store] = useStore()
   const { agent } = useAgent()
   const defaultStackOptions = useDefaultStackOptions(theme)
-  const [CustomNavStack1, ScreenOptionsDictionary] = useServices([
+  const [CustomNavStack1, ScreenOptionsDictionary, TabStack] = useServices([
     TOKENS.CUSTOM_NAV_STACK_1,
     TOKENS.OBJECT_SCREEN_CONFIG,
+    TOKENS.NAV_TAB_STACK,
   ])
   const declinedProofs = useProofByState([ProofState.Declined, ProofState.Abandoned])
   useDeepLinks()

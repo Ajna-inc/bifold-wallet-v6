@@ -1,5 +1,13 @@
-import { BifoldLogger, Container, TokenMapping } from '@bifold/core'
+import { BifoldLogger, Container, TokenMapping, TOKENS } from '@bifold/core'
 import { DependencyContainer } from 'tsyringe'
+import { Screens } from '../../packages/core/src/types/navigators'
+import ESSITabStack from '../../packages/core/src/navigators/ESSITabStack'
+import ESSIPINCreate from '../../packages/core/src/screens/essi/ESSIPINCreate'
+import ESSIPINEnter from '../../packages/core/src/screens/essi/ESSIPINEnter'
+import ESSIOnboarding from '../../packages/core/src/screens/essi/ESSIOnboarding'
+import ESSIOnboardingPages from '../../packages/core/src/screens/essi/ESSIOnboardingPages'
+import ESSITerms from '../../packages/core/src/screens/essi/ESSITerms'
+import ESSIBiometry from '../../packages/core/src/screens/essi/ESSIBiometry'
 
 export class AppContainer implements Container {
   private _container: DependencyContainer
@@ -17,6 +25,37 @@ export class AppContainer implements Container {
   public init(): Container {
     // eslint-disable-next-line no-console
     this.log?.info(`Initializing App container`)
+
+    // Register ESSI UI components
+    this.container.registerInstance(TOKENS.NAV_TAB_STACK, ESSITabStack)
+    this.container.registerInstance(TOKENS.SCREEN_PIN_CREATE, ESSIPINCreate)
+    this.container.registerInstance(TOKENS.SCREEN_PIN_ENTER, ESSIPINEnter)
+    this.container.registerInstance(TOKENS.SCREEN_ONBOARDING, ESSIOnboarding)
+    this.container.registerInstance(TOKENS.SCREEN_ONBOARDING_PAGES, ESSIOnboardingPages)
+    this.container.registerInstance(TOKENS.SCREEN_TERMS, { screen: ESSITerms, version: '1' })
+    this.container.registerInstance(TOKENS.SCREEN_BIOMETRY, ESSIBiometry)
+
+    // Override screen options to hide headers for ESSI screens
+    const DefaultScreenOptionsDictionary = this.container.resolve(TOKENS.OBJECT_SCREEN_CONFIG)
+    this.container.registerInstance(TOKENS.OBJECT_SCREEN_CONFIG, {
+      ...DefaultScreenOptionsDictionary,
+      [Screens.Onboarding]: {
+        headerShown: false,
+      },
+      [Screens.Terms]: {
+        headerShown: false,
+      },
+      [Screens.CreatePIN]: {
+        headerShown: false,
+      },
+      [Screens.EnterPIN]: {
+        headerShown: false,
+      },
+      [Screens.Biometry]: {
+        headerShown: false,
+      },
+    })
+
     // Here you can register any component to override components in core package
     // Example: Replacing button in core with custom button
     // this.container.registerInstance(TOKENS.COMP_BUTTON, Button)

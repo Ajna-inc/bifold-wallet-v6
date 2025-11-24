@@ -62,6 +62,9 @@ export enum Screens {
   AutoLock = 'AutoLock',
   UpdateAvailable = 'Update Available',
   ConfigureMediator = 'Configure Mediator',
+  ESSIGovernmentIDTypes = 'Government ID Types',
+  ESSIAadharImport = 'Import Aadhar KYC',
+  ESSIAadharList = 'Aadhar KYC Documents',
 }
 
 export enum Stacks {
@@ -82,6 +85,8 @@ export enum TabStacks {
   HomeStack = 'Tab Home Stack',
   ConnectStack = 'Tab Connect Stack',
   CredentialStack = 'Tab Credential Stack',
+  ContactStack = 'Tab Contact Stack',
+  SettingStack = 'Tab Setting Stack',
 }
 
 export type RootStackParams = {
@@ -104,6 +109,8 @@ export type TabStackParams = {
   [TabStacks.HomeStack]: NavigatorScreenParams<HomeStackParams>
   [TabStacks.ConnectStack]: NavigatorScreenParams<ConnectStackParams>
   [TabStacks.CredentialStack]: NavigatorScreenParams<CredentialStackParams>
+  [TabStacks.ContactStack]: NavigatorScreenParams<ContactStackParams>
+  [TabStacks.SettingStack]: NavigatorScreenParams<SettingStackParams>
 }
 
 export type OnboardingStackParams = {
@@ -149,10 +156,16 @@ export type ProofRequestsStackParams = {
 export type CredentialStackParams = {
   [Screens.Credentials]: undefined
   [Screens.JSONDetails]: { jsonBlob: string }
+  [Screens.ESSIGovernmentIDTypes]: undefined
+  [Screens.ESSIAadharImport]: undefined
+  [Screens.ESSIAadharList]: undefined
 }
 
 export type HomeStackParams = {
   [Screens.Home]: undefined
+  [Screens.ESSIGovernmentIDTypes]: undefined
+  [Screens.ESSIAadharImport]: undefined
+  [Screens.ESSIAadharList]: undefined
 }
 
 export type ConnectStackParams = {

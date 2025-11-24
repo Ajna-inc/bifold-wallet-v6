@@ -2460,6 +2460,7 @@ __metadata:
     react-native-config: "npm:~1.5.5"
     react-native-confirmation-code-field: "npm:~7.3.2"
     react-native-device-info: "npm:~8.7.1"
+    react-native-document-picker: "npm:^9.3.1"
     react-native-encrypted-storage: "npm:~4.0.3"
     react-native-fs: "npm:~2.20.0"
     react-native-gesture-handler: "npm:~2.18.1"
@@ -2475,6 +2476,7 @@ __metadata:
     react-native-scalable-image: "npm:~1.1.0"
     react-native-screenguard: "npm:~1.1.0"
     react-native-screens: "npm:~4.4.0"
+    react-native-sha256: "npm:^1.4.10"
     react-native-splash-screen: "npm:~3.3.0"
     react-native-svg: "npm:~15.0.0"
     react-native-svg-transformer: "npm:~0.14.3"
@@ -2483,6 +2485,7 @@ __metadata:
     react-native-uuid: "npm:~2.0.3"
     react-native-vector-icons: "npm:~10.0.3"
     react-native-vision-camera: "npm:~4.3.2"
+    react-native-zip-archive: "npm:^7.0.2"
     react-test-renderer: "npm:~18.2.0"
     rimraf: "npm:~5.0.10"
     tsyringe: "npm:~4.8.0"
@@ -8945,6 +8948,7 @@ __metadata:
     react-native-config: "npm:~1.5.5"
     react-native-confirmation-code-field: "npm:~7.3.2"
     react-native-device-info: "npm:~8.7.1"
+    react-native-document-picker: "npm:^9.3.1"
     react-native-encrypted-storage: "npm:~4.0.3"
     react-native-fs: "npm:~2.20.0"
     react-native-gesture-handler: "npm:~2.18.1"
@@ -8960,6 +8964,7 @@ __metadata:
     react-native-scalable-image: "npm:~1.1.0"
     react-native-screenguard: "npm:~1.1.0"
     react-native-screens: "npm:~4.4.0"
+    react-native-sha256: "npm:^1.4.10"
     react-native-splash-screen: "npm:~3.3.0"
     react-native-svg: "npm:~15.0.0"
     react-native-svg-transformer: "npm:~0.14.3"
@@ -8969,6 +8974,7 @@ __metadata:
     react-native-vector-icons: "npm:~10.0.3"
     react-native-vision-camera: "npm:~4.3.2"
     react-native-webview: "npm:~13.10.7"
+    react-native-zip-archive: "npm:^7.0.2"
     tsyringe: "npm:~4.8.0"
     typescript: "npm:~5.5.4"
     uuid: "npm:~9.0.1"
@@ -18543,6 +18549,22 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-document-picker@npm:^9.3.1":
+  version: 9.3.1
+  resolution: "react-native-document-picker@npm:9.3.1"
+  dependencies:
+    invariant: "npm:^2.2.4"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+    react-native-windows: "*"
+  peerDependenciesMeta:
+    react-native-windows:
+      optional: true
+  checksum: 10c0/62ac1c1567fb4aabd791c03768e51b0898de727e37bb695cca9fc72c31eb3f2d75faf5bc7fb4be86a3e2b96b77cf948558b496412ecf17687ca006eb52ef6dd8
+  languageName: node
+  linkType: hard
+
 "react-native-encrypted-storage@npm:~4.0.3":
   version: 4.0.3
   resolution: "react-native-encrypted-storage@npm:4.0.3"
@@ -18775,6 +18797,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-sha256@npm:^1.4.10":
+  version: 1.4.10
+  resolution: "react-native-sha256@npm:1.4.10"
+  checksum: 10c0/37ace8d280f32ac8265762b75a07add91d453317c06d8b3f276748db781b272b39fac4747a810af43b69fa2ae178c1a0bc4a1af0b6d00ea20b80ffe871f7a228
+  languageName: node
+  linkType: hard
+
 "react-native-splash-screen@npm:~3.3.0":
   version: 3.3.0
   resolution: "react-native-splash-screen@npm:3.3.0"
@@ -18897,6 +18926,16 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10c0/b815fa08f9c5dfdbb35f63476b55c82fa4f0989ae75be6739913f3268213447d5345f28afda08c29e318cf854bbf74f4010585523919b4c6e31dd9b8e019fb83
+  languageName: node
+  linkType: hard
+
+"react-native-zip-archive@npm:^7.0.2":
+  version: 7.0.2
+  resolution: "react-native-zip-archive@npm:7.0.2"
+  peerDependencies:
+    react: ">=16.8.6"
+    react-native: ">=0.60.0"
+  checksum: 10c0/d769a4028c2165d5d428a0c32247d486b460a68d740abc043e435cadf98e73b7b6d9b0f9888251af17baeb40093aac775ed6dadfcf5eb0fb385bf38816e69626
   languageName: node
   linkType: hard
 

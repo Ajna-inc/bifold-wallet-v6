@@ -20,7 +20,8 @@ import { ThemeProvider } from './contexts/theme'
 import { TourProvider } from './contexts/tour/tour-provider'
 import { initStoredLanguage } from './localization'
 import RootStack from './navigators/RootStack'
-import { bifoldTheme, themes } from './theme'
+import { bifoldTheme } from './theme'
+import { essiTheme } from './theme/essi/essi-theme'
 import ErrorBoundaryWrapper from './components/misc/ErrorBoundary'
 import { bifoldLoggerInstance } from './services/bifoldLogger'
 
@@ -46,7 +47,7 @@ const createApp = (container: Container): React.FC => {
       <ErrorBoundaryWrapper logger={bifoldLoggerInstance}>
         <ContainerProvider value={container}>
           <StoreProvider>
-            <ThemeProvider themes={themes} defaultThemeName={bifoldTheme.themeName}>
+            <ThemeProvider themes={[bifoldTheme, essiTheme]} defaultThemeName={essiTheme.themeName}>
               <NavContainer navigationRef={navigationRef}>
                 <AnimatedComponentsProvider value={animatedComponents}>
                   <AuthProvider>
@@ -54,7 +55,7 @@ const createApp = (container: Container): React.FC => {
                       <StatusBar
                         hidden={false}
                         barStyle="light-content"
-                        backgroundColor={bifoldTheme.ColorPalette.brand.primary}
+                        backgroundColor={essiTheme.ColorPalette.brand.primaryBackground}
                         translucent={false}
                       />
                       <ErrorModal />

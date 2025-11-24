@@ -73,6 +73,7 @@
     "react-native-config": "~1.5.5",
     "react-native-confirmation-code-field": "~7.3.2",
     "react-native-device-info": "~8.7.1",
+    "react-native-document-picker": "^9.3.1",
     "react-native-encrypted-storage": "~4.0.3",
     "react-native-fs": "~2.20.0",
     "react-native-gesture-handler": "~2.18.1",
@@ -88,6 +89,7 @@
     "react-native-scalable-image": "~1.1.0",
     "react-native-screenguard": "~1.1.0",
     "react-native-screens": "~4.4.0",
+    "react-native-sha256": "^1.4.10",
     "react-native-splash-screen": "~3.3.0",
     "react-native-svg": "~15.0.0",
     "react-native-tcp-socket": "~6.0.6",
@@ -96,6 +98,7 @@
     "react-native-vector-icons": "~10.0.3",
     "react-native-vision-camera": "~4.3.2",
     "react-native-webview": "~13.10.7",
+    "react-native-zip-archive": "^7.0.2",
     "tsyringe": "~4.8.0",
     "uuid": "~9.0.1",
     "zustand": "^4.5.2"

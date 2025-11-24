@@ -237,6 +237,9 @@
     ]
   },
   "dependencies": {
-    "@types/base-64": "^1.0.2"
+    "@types/base-64": "^1.0.2",
+    "react-native-document-picker": "^9.3.1",
+    "react-native-sha256": "^1.4.10",
+    "react-native-zip-archive": "^7.0.2"
   }
 }

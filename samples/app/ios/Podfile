@@ -11,7 +11,7 @@ end
 node_require('react-native/scripts/react_native_pods.rb')
 node_require('react-native-permissions/scripts/setup.rb')
 
-platform :ios, min_ios_version_supported
+platform :ios, '15.5'
 prepare_react_native_project!
 
 # uncomment wanted permissions (also from RNP docs linked above)
@@ -94,5 +94,44 @@ target 'AriesBifold' do
       config[:reactNativePath],
       :mac_catalyst_enabled => false
     )
+
+    # Set deployment target to 15.5 for all pods and the main project
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.5'
+      end
+    end
+
+    # Fix RNArgon2 Swift compilation issues with CatCrypto module dependencies
+    installer.pods_project.targets.each do |target|
+      if target.name == 'RNArgon2'
+        target.build_configurations.each do |config|
+          config.build_settings['SWIFT_VERSION'] = '5.0'
+          config.build_settings['SWIFT_OPTIMIZATION_LEVEL'] = '-Onone'
+          config.build_settings['SWIFT_COMPILATION_MODE'] = 'wholemodule'
+          config.build_settings['ENABLE_MODULE_VERIFIER'] = 'NO'
+          config.build_settings['DEFINES_MODULE'] = 'YES'
+
+          # Add CatCrypto's submodule paths for Argon2, MD6, SHA3
+          catcrypto_modulemap_dir = "#{installer.sandbox.pod_dir('CatCrypto')}/Sources/ModuleMaps"
+          swift_include_paths = [
+            "#{catcrypto_modulemap_dir}/Argon2",
+            "#{catcrypto_modulemap_dir}/MD6",
+            "#{catcrypto_modulemap_dir}/SHA3"
+          ]
+
+          # Add to Swift search paths
+          config.build_settings['SWIFT_INCLUDE_PATHS'] ||= ['$(inherited)']
+          config.build_settings['SWIFT_INCLUDE_PATHS'] += swift_include_paths
+
+          # Also add to OTHER_SWIFT_FLAGS for explicit module imports
+          config.build_settings['OTHER_SWIFT_FLAGS'] ||= ['$(inherited)']
+          swift_include_paths.each do |path|
+            config.build_settings['OTHER_SWIFT_FLAGS'] << "-Xcc"
+            config.build_settings['OTHER_SWIFT_FLAGS'] << "-I#{path}"
+          end
+        end
+      end
+    end
   end
 end

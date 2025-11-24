@@ -923,6 +923,10 @@ PODS:
     - react-native-config/App (= 1.5.5)
   - react-native-config/App (1.5.5):
     - React-Core
+  - react-native-document-picker (9.3.1):
+    - glog
+    - RCT-Folly (= 2022.05.16.00)
+    - React-Core
   - react-native-encrypted-storage (4.0.3):
     - React-Core
   - react-native-get-random-values (1.8.0):
@@ -1140,16 +1144,26 @@ PODS:
     - RCT-Folly (= 2022.05.16.00)
     - React-Core
     - React-RCTImage
+  - RNSha256 (1.4.10):
+    - React-Core
   - RNSVG (15.0.0):
     - React-Core
   - RNVectorIcons (10.0.3):
     - glog
     - RCT-Folly (= 2022.05.16.00)
     - React-Core
-  - SDWebImage (5.21.1):
-    - SDWebImage/Core (= 5.21.1)
-  - SDWebImage/Core (5.21.1)
+  - RNZipArchive (7.0.2):
+    - React-Core
+    - RNZipArchive/Core (= 7.0.2)
+    - SSZipArchive (~> 2.5.5)
+  - RNZipArchive/Core (7.0.2):
+    - React-Core
+    - SSZipArchive (~> 2.5.5)
+  - SDWebImage (5.21.3):
+    - SDWebImage/Core (= 5.21.3)
+  - SDWebImage/Core (5.21.3)
   - SocketRocket (0.6.1)
+  - SSZipArchive (2.5.5)
   - VisionCamera (4.3.2):
     - VisionCamera/Core (= 4.3.2)
     - VisionCamera/React (= 4.3.2)
@@ -1200,6 +1214,7 @@ DEPENDENCIES:
   - React-logger (from `../node_modules/react-native/ReactCommon/logger`)
   - React-Mapbuffer (from `../node_modules/react-native/ReactCommon`)
   - react-native-config (from `../node_modules/react-native-config`)
+  - react-native-document-picker (from `../node_modules/react-native-document-picker`)
   - react-native-encrypted-storage (from `../node_modules/react-native-encrypted-storage`)
   - react-native-get-random-values (from `../node_modules/react-native-get-random-values`)
   - "react-native-netinfo (from `../node_modules/@react-native-community/netinfo`)"
@@ -1239,8 +1254,10 @@ DEPENDENCIES:
   - RNLocalize (from `../node_modules/react-native-localize`)
   - RNPermissions (from `../node_modules/react-native-permissions`)
   - RNScreens (from `../node_modules/react-native-screens`)
+  - RNSha256 (from `../node_modules/react-native-sha256`)
   - RNSVG (from `../node_modules/react-native-svg`)
   - RNVectorIcons (from `../node_modules/react-native-vector-icons`)
+  - RNZipArchive (from `../node_modules/react-native-zip-archive`)
   - VisionCamera (from `../node_modules/react-native-vision-camera`)
   - Yoga (from `../node_modules/react-native/ReactCommon/yoga`)
 
@@ -1252,6 +1269,7 @@ SPEC REPOS:
     - libevent
     - SDWebImage
     - SocketRocket
+    - SSZipArchive
 
 EXTERNAL SOURCES:
   anoncreds:
@@ -1331,6 +1349,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon"
   react-native-config:
     :path: "../node_modules/react-native-config"
+  react-native-document-picker:
+    :path: "../node_modules/react-native-document-picker"
   react-native-encrypted-storage:
     :path: "../node_modules/react-native-encrypted-storage"
   react-native-get-random-values:
@@ -1409,10 +1429,14 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-permissions"
   RNScreens:
     :path: "../node_modules/react-native-screens"
+  RNSha256:
+    :path: "../node_modules/react-native-sha256"
   RNSVG:
     :path: "../node_modules/react-native-svg"
   RNVectorIcons:
     :path: "../node_modules/react-native-vector-icons"
+  RNZipArchive:
+    :path: "../node_modules/react-native-zip-archive"
   VisionCamera:
     :path: "../node_modules/react-native-vision-camera"
   Yoga:
@@ -1461,6 +1485,7 @@ SPEC CHECKSUMS:
   React-logger: 6e4873d1f9c54cca30f6c91a6617f8c91b75ba4c
   React-Mapbuffer: 57bf49a458398d329dad2bf8bc660e3e35b96989
   react-native-config: 644074ab88db883fcfaa584f03520ec29589d7df
+  react-native-document-picker: 4425fea5360a9e3ec5f268681194bf88ae67ec65
   react-native-encrypted-storage: 569d114e329b1c2c2d9f8c84bcdbe4478dda2258
   react-native-get-random-values: 0fd2b6a3129988d701d10e30f0622d5f039531bc
   react-native-netinfo: 28c2462c85067fe653615f6f595673bdca93a287
@@ -1500,13 +1525,16 @@ SPEC CHECKSUMS:
   RNLocalize: 8bf466de4c92d4721b254aabe1ff0a1456e7b9f4
   RNPermissions: 86ee53d047f9275d82b57119afa7505edb4c0a22
   RNScreens: e0f79783ce405f4362c29d098b19fe7e241f11a9
+  RNSha256: 4d35f112e967f58273d625a19376f4eafc72bd5c
   RNSVG: a9e095acf2e207f2ef491870523ed455636cf3b8
   RNVectorIcons: 102cd20472bf0d7cd15443d43cd87f9c97228ac3
-  SDWebImage: f29024626962457f3470184232766516dee8dfea
+  RNZipArchive: 4304f5100eab004eeb7349adc51997b3a28deb76
+  SDWebImage: 16309af6d214ba3f77a7c6f6fdda888cb313a50a
   SocketRocket: f32cd54efbe0f095c4d7594881e52619cfe80b17
+  SSZipArchive: c69881e8ac5521f0e622291387add5f60f30f3c4
   VisionCamera: 6ad4b86176f6fea45e90e380d3d530bc5e1abff9
-  Yoga: 1f93d5925ea12fb0880b21efe3566677337cf2ed
+  Yoga: a813a6d82538ccba91c54406404e3ed80b48a692
 
-PODFILE CHECKSUM: 036865a022a22154f36d3be8ae5eba08e4fc99b2
+PODFILE CHECKSUM: 52bab2db56ca73b4521975aade7d3307056798bd
 
-COCOAPODS: 1.14.3
+COCOAPODS: 1.16.2

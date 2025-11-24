@@ -15,8 +15,6 @@ import { useOnboardingState } from '../hooks/useOnboardingState'
 import AttemptLockout from '../screens/AttemptLockout'
 import NameWallet from '../screens/NameWallet'
 import { createCarouselStyle } from '../screens/OnboardingPages'
-import PINCreate from '../screens/PINCreate'
-import PINEnter from '../screens/PINEnter'
 import PushNotifications from '../screens/PushNotifications'
 import { Config } from '../types/config'
 import { OnboardingStackParams } from '../types/navigators'
@@ -51,6 +49,8 @@ const OnboardingStack: React.FC<OnboardingStackProps> = ({ initializeAgent, agen
     UpdateAvailable,
     versionMonitor,
     generateOnboardingWorkflowSteps,
+    PINCreate,
+    PINEnter,
   ] = useServices([
     TOKENS.CONFIG,
     TOKENS.SCREEN_SPLASH,
@@ -64,6 +64,8 @@ const OnboardingStack: React.FC<OnboardingStackProps> = ({ initializeAgent, agen
     TOKENS.SCREEN_UPDATE_AVAILABLE,
     TOKENS.UTIL_APP_VERSION_MONITOR,
     TOKENS.ONBOARDING,
+    TOKENS.SCREEN_PIN_CREATE,
+    TOKENS.SCREEN_PIN_ENTER,
   ])
   const defaultStackOptions = useDefaultStackOptions(theme)
   const navigation = useNavigation<StackNavigationProp<OnboardingStackParams>>()
@@ -132,6 +134,7 @@ const OnboardingStack: React.FC<OnboardingStackProps> = ({ initializeAgent, agen
     (props: any) => {
       return <PINCreate setAuthenticated={onAuthenticated} {...props} />
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [onAuthenticated]
   )
 
@@ -139,6 +142,7 @@ const OnboardingStack: React.FC<OnboardingStackProps> = ({ initializeAgent, agen
     (props: any) => {
       return <PINEnter setAuthenticated={onAuthenticated} {...props} />
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [onAuthenticated]
   )
 

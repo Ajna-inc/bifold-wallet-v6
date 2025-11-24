@@ -28,6 +28,7 @@ import { Locales } from './localization'
 import { IHistoryManager } from './modules/history'
 import HistoryManager from './modules/history/context/historyManager'
 import OnboardingStack from './navigators/OnboardingStack'
+import TabStack from './navigators/TabStack'
 import { DefaultScreenLayoutOptions } from './navigators/defaultLayoutOptions'
 import { DefaultScreenOptionsDictionary } from './navigators/defaultStackOptions'
 import { generateOnboardingWorkflowSteps } from './onboarding'
@@ -36,6 +37,8 @@ import Developer from './screens/Developer'
 import Onboarding from './screens/Onboarding'
 import OnboardingPages from './screens/OnboardingPages'
 import PINExplainer from './screens/PINExplainer'
+import PINCreate from './screens/PINCreate'
+import PINEnter from './screens/PINEnter'
 import Preface from './screens/Preface'
 import Scan from './screens/Scan'
 import Splash from './screens/Splash'
@@ -137,8 +140,11 @@ export class MainContainer implements Container {
     this._container.registerInstance(TOKENS.SCREEN_ONBOARDING_ITEM, Onboarding)
     this._container.registerInstance(TOKENS.SCREEN_ONBOARDING, Onboarding)
     this._container.registerInstance(TOKENS.SCREEN_PIN_EXPLAINER, PINExplainer)
+    this._container.registerInstance(TOKENS.SCREEN_PIN_CREATE, PINCreate)
+    this._container.registerInstance(TOKENS.SCREEN_PIN_ENTER, PINEnter)
     this._container.registerInstance(TOKENS.HOOK_USE_AGENT_SETUP, useBifoldAgentSetup)
     this._container.registerInstance(TOKENS.STACK_ONBOARDING, OnboardingStack)
+    this._container.registerInstance(TOKENS.NAV_TAB_STACK, TabStack)
     this._container.registerInstance(TOKENS.COMP_BUTTON, Button)
     this._container.registerInstance(TOKENS.GROUP_BY_REFERENT, false)
     this._container.registerInstance(TOKENS.HISTORY_ENABLED, false)

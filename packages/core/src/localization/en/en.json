@@ -25,9 +25,11 @@
     "Home": "Home",
     "ErrorCode": "Error Code",
     "Okay": "Okay",
+    "OK": "OK",
     "GoBack": "Go Back",
     "GetStarted": "Get Started",
     "Dismiss": "Dismiss",
+    "Processing": "Processing...",
     "ShowDetails": "Show Details",
     "TryAgain": "Try Again",
     "Biometrics": "Biometrics",
@@ -178,8 +180,8 @@
     "Attestation": "I have read, understand and accept the terms and conditions."
   },
   "Tour": {
-    "GuideTitle": "Welcome to Aries Bifold",
-    "WouldYouLike": "Would you like some guidance on how to use Aries Bifold?",
+    "GuideTitle": "Welcome to ESSI Wallet",
+    "WouldYouLike": "Would you like some guidance on how to use ESSI Wallet?",
     "UseAppGuides": "Use app guides",
     "DoNotUseAppGuides": "Don't use app guides",
     "AddAndShare": "Add and share credentials",
@@ -203,12 +205,12 @@
   "CameraDisclosure": {
     "AllowCameraUse": "Allow camera use",
     "CameraDisclosure": "The camera is used to scan QR codes that initiate a credential offer or credential request. No information about the images is stored, used for analytics, or shared.",
-    "ToContinueUsing": "To continue using the Aries Bifold scan feature, please allow camera permissions.",
+    "ToContinueUsing": "To continue using the ESSI Wallet scan feature, please allow camera permissions.",
     "OpenSettings": "Open settings"
   },
   "PINCreate": {
-    "Header": "Aries Bifold",
-    "Subheader": "Secure your Aries wallet",
+    "Header": "ESSI Wallet",
+    "Subheader": "Secure your wallet",
     "Explainer": {
       "PrimaryHeading": "Secure your Wallet",
       "PINReminder": "On the following screen you will be asked to set up a strong <b>personal identification number</b> (PIN).",
@@ -286,7 +288,7 @@
     "PrimaryButton": "Go back to settings"
   },
   "PINEnter": {
-    "AppTitle": "Aries Bifold",
+    "AppTitle": "ESSI Wallet",
     "Title": "Welcome back",
     "SubText": "Sign-in to access your wallet.",
     "EnterPIN": "Enter your wallet PIN to sign-in",
@@ -475,7 +477,9 @@
     "PeopleAndOrganizations": "People and organizations you've interacted with are listed here.",
     "WhatAreContacts": "What are Contacts?",
     "AddContact": "Add Contact",
-    "UnknownContact": "Unknown Contact"
+    "UnknownContact": "Unknown Contact",
+    "Contacts": "Contacts",
+    "ScanQRCode": "Scan QR code to connect"
   },
   "ContactDetails": {
     "Created": "Created",
@@ -517,7 +521,57 @@
     "EmptyList": "Your wallet is empty. Your accepted credentials will be added here.",
     "IssuedBy": "Issued by",
     "Issued": "Issued",
-    "Credential": "credential"
+    "Credential": "credential",
+    "GetVerifiableCredentials": "Get Verifiable Credentials",
+    "LinkGovernmentIDs": "Link your government IDs and more",
+    "AddCredential": "Add Credential",
+    "AddGovernmentID": "Add Government ID",
+    "UnknownCredential": "Unknown Credential",
+    "UnknownIssuer": "Unknown Issuer"
+  },
+  "GovernmentID": {
+    "SecureIDStorage": "Secure ID Storage",
+    "SecureIDStorageDescription": "Your government-issued IDs are encrypted and stored securely on your device.",
+    "AadharCard": "Aadhar Card",
+    "AadharDescription": "Import your offline Aadhar KYC document",
+    "PANCard": "PAN Card",
+    "PANDescription": "Link your PAN card details",
+    "Passport": "Passport",
+    "PassportDescription": "Add your passport information",
+    "DrivingLicense": "Driving License",
+    "DrivingLicenseDescription": "Import your driving license",
+    "VoterID": "Voter ID",
+    "VoterIDDescription": "Add your voter identification card",
+    "ComingSoon": "Coming Soon"
+  },
+  "AadharKYC": {
+    "ImportAadhar": "Import Aadhar KYC",
+    "ImportSuccess": "KYC document imported successfully",
+    "ImportFailed": "Import Failed",
+    "SelectZipFile": "Select Zip File",
+    "ZipPassword": "Zip Password",
+    "EnterPassword": "Enter password to extract zip",
+    "ImportDocument": "Import KYC Document",
+    "SecureImport": "Secure KYC Import",
+    "SecureImportDescription": "Your document will be encrypted and stored securely. The digital signature will be preserved for verification.",
+    "FileSelected": "File Selected",
+    "NoFileSelected": "No file selected",
+    "ChooseKYCZip": "Choose your offline KYC zip file",
+    "EndToEndEncrypted": "End-to-end encrypted",
+    "SignaturePreserved": "Signature preserved",
+    "IntegrityVerified": "Integrity verified",
+    "NoKYCDocuments": "No KYC Documents",
+    "NoKYCDocumentsDescription": "Import your Aadhar offline KYC document to get started",
+    "KYCDocuments": "KYC Documents",
+    "DeleteDocument": "Delete Document",
+    "DeleteDocumentConfirm": "Are you sure you want to delete this KYC document?",
+    "DocumentDeleted": "Document deleted successfully",
+    "ImportedOn": "Imported",
+    "Size": "Size",
+    "InvalidXMLFormat": "Invalid XML format",
+    "NoXMLFound": "No XML file found in zip archive",
+    "SignatureVerificationFailed": "XML signature verification failed",
+    "IntegrityCheckFailed": "XML integrity check failed - data may be corrupted"
   },
   "PushNotifications": {
     "EnableNotifications": "Enable Notifications to get instant alerts",
@@ -528,7 +582,7 @@
     "BulletThree": "updates to your credentials",
     "BulletTwo": "new proof requests",
     "NotificationsOffMessage": "Be notified when you receive new credential offers, proof requests, updates to your credentials, new messages and more.",
-    "NotificationsOffTitle": "Notifications for Bifold are turned off",
+    "NotificationsOffTitle": "Notifications for ESSI Wallet are turned off",
     "NotificationsInstructionTitle": "To enable notifications:",
     "InstructionsOne": "Open the app's settings",
     "InstructionsTwo": "Tap Notifications",
@@ -587,6 +641,7 @@
     "WillScanAutomatically": "A valid QR code will scan automatically.",
     "ScanQRCode": "Scan QR code",
     "MyQRCode": "My QR code",
+    "ScanDescription": "Scan a QR code to connect with an organization or receive a credential",
     "UnableToHandleRedirection": "Unable to handle redirection",
     "Close": "Close",
     "Torch": "Flash",
@@ -595,12 +650,12 @@
     "ScanHelp": "Scan Help",
     "ScanNow": "Scan Now",
     "WhatToScan": "What QR Codes can be scanned?",
-    "ScanOnySpecial": "Only special QR codes can be scanned by Bifold Wallet.",
+    "ScanOnySpecial": "Only special QR codes can be scanned by ESSI Wallet.",
     "ScanOnlySpecial2": "These are presented by participating services or people to receive a credential offer, request for information or to connect.",
-    "ScanOnlySpecial3": "Bifold Wallet currently doesn't support adding digital credential by scanning or taking photos of physical ones.",
-    "WhereToUseLink": "See where you can use Bifold Wallet",
+    "ScanOnlySpecial3": "ESSI Wallet currently doesn't support adding digital credential by scanning or taking photos of physical ones.",
+    "WhereToUseLink": "See where you can use ESSI Wallet",
     "BadQRCode": "QR Code Not Recognized",
-    "BadQRCodeDescription": "Ths QR code scanned doesn't work with Bifold Wallet. Bifold Wallet only works with participating services.\n\nIt currently can't add digital credentials by taking photos of physical ones.",
+    "BadQRCodeDescription": "Ths QR code scanned doesn't work with ESSI Wallet. ESSI Wallet only works with participating services.\n\nIt currently can't add digital credentials by taking photos of physical ones.",
     "ErrorDetails": "Scan error details",
     "ShowDetails": "Show error details",
     "NoDetails": "No error details available"
@@ -772,7 +827,26 @@
     "AppSettings": "App Settings",
     "AboutApp": "About App",
     "ChangePin": "Change PIN",
+    "ChangePIN": "Change PIN",
+    "ChangePINDescription": "Update your wallet PIN",
+    "Security": "Security",
+    "Biometrics": "Biometrics",
+    "BiometricsDescription": "Use fingerprint or face to unlock",
+    "Backup": "Backup & Recovery",
+    "BackupDescription": "Backup your wallet data",
+    "Preferences": "Preferences",
     "Language": "Language",
+    "LanguageDescription": "Change app language",
+    "Notifications": "Notifications",
+    "NotificationsDescription": "Manage notification settings",
+    "About": "About",
+    "Help": "Help & Support",
+    "HelpDescription": "Get help and support",
+    "Legal": "Legal",
+    "Privacy": "Privacy Policy",
+    "PrivacyPolicy": "View our privacy policy",
+    "Terms": "Terms of Service",
+    "TermsOfService": "View terms of service",
     "DataRetention": "Data retention",
     "PreventAutoLock": "Prevent auto-lock",
     "TogglePreventAutoLock": "Toggle prevent auto-lock",
@@ -780,10 +854,8 @@
     "Build": "Build",
     "WhatAreContacts": "What are Contacts?",
     "ScanMyQR": "Scan my QR code",
-    "Help": "Help",
     "MoreInformation": "More information",
     "Developer": "Developer options",
-    "Notifications": "Notifications",
     "AutoLockTime": "Auto lock time",
     "Logout": "Log out",
     "ConfigureMediator": "Configure Mediator",
@@ -799,7 +871,8 @@
   "TabStack": {
     "Home": "Notifications",
     "Scan": "Scan",
-    "Credentials": "Credentials"
+    "Credentials": "Credentials",
+    "Settings": "Settings"
   },
   "RootStack": {
     "Contacts": "Contacts",
@@ -831,7 +904,7 @@
   "Screens": {
     "Splash": "Splash",
     "Onboarding": "Onboarding",
-    "Preface": "Aries Bifold",
+    "Preface": "ESSI Wallet",
     "Terms": "Terms & Conditions",
     "CreatePIN": "Create a PIN",
     "ConfirmPIN": "Confirm PIN",
@@ -874,6 +947,7 @@
     "CustomNotification": "Custom Notification",
     "ProofRequesting": "Proof Requesting",
     "NameWallet": "Name your wallet",
+    "RenameWallet": "Rename Wallet",
     "RenameContact": "Edit Contact Name",
     "HistorySettings": "History Settings",
     "History": "History",
@@ -906,14 +980,31 @@
   },
   "NetInfo": {
     "NoInternetConnectionTitle": "No internet connection",
-    "NoInternetConnectionMessage": "You're unable to access services using Bifold or receive credentials until you're back online.\n\nPlease check your internet connection."
+    "NoInternetConnectionMessage": "You're unable to access services using ESSI Wallet or receive credentials until you're back online.\n\nPlease check your internet connection."
   },
   "Onboarding": {
-    "SkipA11y": "Skip introduction to Aries Bifold"
+    "SkipA11y": "Skip introduction to ESSI Wallet",
+    "YourKeysYourControl": "Your Keys, Your Control",
+    "YourKeysDescription": "ESSI Wallet empowers you with full control over your private keys and personal data.",
+    "WelcomeToESSI": "Welcome to ESSI Wallet",
+    "WelcomeDescription": "Securely manage your digital identity and credentials in one trusted place.",
+    "GetStartedWithESSI": "Get Started with ESSI",
+    "GetStartedDescription": "Begin your journey toward a secure and decentralized digital identity.",
+    "Skip": "Skip",
+    "Next": "Next",
+    "GetStarted": "Get Started",
+    "Slide1Title": "Your Keys, Your Control",
+    "Slide1Description": "ESSI Wallet empowers you with full control over your private keys and personal data.",
+    "Slide2Title": "Secure Credentials",
+    "Slide2Description": "Store and manage your digital credentials securely in one place.",
+    "Slide3Title": "Privacy First",
+    "Slide3Description": "Your data stays with you. Share only what you choose to share.",
+    "Slide4Title": "Connect Securely",
+    "Slide4Description": "Build trusted connections with organizations and individuals."
   },
   "Preface": {
     "PrimaryHeading": "Is this app for you?",
-    "Paragraph1": "Most people will not have a need for Aries Bifold because very few digital credentials are currently available.",
+    "Paragraph1": "Most people will not have a need for ESSI Wallet because very few digital credentials are currently available.",
     "Confirmed": "I have confirmed that this app is for me."
   },
   "Chat": {
@@ -977,13 +1068,36 @@
     "WaitingForResponse": "Waiting for response..."
   },
   "AppUpdate": {
-    "Heading": "Update Bifold to the latest version",
-    "Body": "Bifold was updated with new improvements. Update your app now to enjoy the latest features and enhancements.",
+    "Heading": "Update ESSI Wallet to the latest version",
+    "Body": "ESSI Wallet was updated with new improvements. Update your app now to enjoy the latest features and enhancements.",
     "LearnMore": "Learn what's New",
     "UpdateNow": "Update the app",
     "UpdateLater": "Do this later"
   },
   "Banner": {
     "AlertsLength": "You have {{ alerts }} alerts"
+  },
+  "PIN": {
+    "CreatePIN": "Create PIN",
+    "EnterPIN": "Enter PIN",
+    "CreateYourPIN": "Create Your PIN",
+    "ConfirmYourPIN": "Confirm Your PIN",
+    "EnterSixDigitPIN": "Enter a 6-digit PIN to secure your wallet",
+    "ReenterPINToConfirm": "Re-enter your PIN to confirm",
+    "PINsDoNotMatch": "PINs do not match. Please try again.",
+    "Error": "Error",
+    "FailedToCreatePIN": "Failed to create PIN. Please try again.",
+    "WelcomeBack": "Welcome Back",
+    "EnterPINToContinue": "Enter your PIN to continue",
+    "IncorrectPIN": "Incorrect PIN",
+    "AttemptsRemaining": "{{ count }} attempts remaining",
+    "AttemptsLeft": "attempts left",
+    "TooManyAttempts": "Too Many Attempts",
+    "AccountLocked": "Account locked. Please try again later.",
+    "FailedToVerifyPIN": "Failed to verify PIN. Please try again.",
+    "UseBiometrics": "Use Biometrics",
+    "ForgotPIN": "Forgot PIN?",
+    "ForgotPINMessage": "If you forgot your PIN, you will need to reset your wallet. This will delete all your credentials and connections.",
+    "ResetWallet": "Reset Wallet"
   }
 }

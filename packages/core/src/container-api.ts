@@ -67,10 +67,13 @@ export const SCREEN_TOKENS = {
   SCREEN_BIOMETRY: 'screen.biometry',
   SCREEN_TOGGLE_BIOMETRY: 'screen.toggle-biometry',
   SCREEN_PIN_EXPLAINER: 'screen.pin-explainer',
+  SCREEN_PIN_CREATE: 'screen.pin-create',
+  SCREEN_PIN_ENTER: 'screen.pin-enter',
 } as const
 
 export const NAV_TOKENS = {
   CUSTOM_NAV_STACK_1: 'nav.slot1',
+  NAV_TAB_STACK: 'nav.tab-stack',
 } as const
 
 export const HOOK_TOKENS = {
@@ -191,6 +194,8 @@ export type TokenMapping = {
   [TOKENS.SCREEN_TOGGLE_BIOMETRY]: React.FC
   [TOKENS.SCREEN_ONBOARDING]: typeof Onboarding
   [TOKENS.SCREEN_PIN_EXPLAINER]: React.FC<PINExplainerProps>
+  [TOKENS.SCREEN_PIN_CREATE]: React.FC
+  [TOKENS.SCREEN_PIN_ENTER]: React.FC
   [TOKENS.HOOK_USE_AGENT_SETUP]: () => AgentSetupReturnType
   [TOKENS.FN_ONBOARDING_DONE]: FN_ONBOARDING_DONE
   [TOKENS.LOAD_STATE]: LoadStateFn
@@ -229,6 +234,7 @@ export type TokenMapping = {
   [TOKENS.COMPONENT_CONTACT_DETAILS_CRED_LIST_ITEM]: React.FC<ContactCredentialListItemProps>
   [TOKENS.INLINE_ERRORS]: InlineErrorConfig
   [TOKENS.CUSTOM_NAV_STACK_1]: React.FC
+  [TOKENS.NAV_TAB_STACK]: React.FC
   [TOKENS.COMPONENT_CONNECTION_ALERT]: React.FC<{ connectionLabel?: string }>
   [TOKENS.UTIL_AGENT_BRIDGE]: AgentBridge
   [TOKENS.UTIL_REFRESH_ORCHESTRATOR]: IRefreshOrchestrator
