@@ -13,6 +13,8 @@ import {
   findNodeHandle,
 } from 'react-native'
 
+type TouchableOpacityRef = React.ComponentRef<typeof TouchableOpacity>
+
 // eslint-disable-next-line import/no-named-as-default
 import { ButtonType } from '../components/buttons/Button-api'
 import PINInput from '../components/inputs/PINInput'
@@ -49,7 +51,7 @@ const PINCreate: React.FC<PINCreateProps> = ({ explainedStatus, setAuthenticated
   const { t } = useTranslation()
   const { ColorPalette } = useTheme()
   const { ButtonLoading, LoadingSpinner } = useAnimatedComponents()
-  const createPINButtonRef = useRef<TouchableOpacity>(null)
+  const createPINButtonRef = useRef<TouchableOpacityRef>(null)
   const [
     PINExplainer,
     PINHeader,

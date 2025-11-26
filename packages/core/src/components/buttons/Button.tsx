@@ -4,6 +4,8 @@ import { TouchableOpacity, View } from 'react-native'
 import { useTheme } from '../../contexts/theme'
 
 import { Button, ButtonType, ButtonProps } from './Button-api'
+
+type TouchableOpacityRef = React.ComponentRef<typeof TouchableOpacity>
 import { ThemedText } from '../texts/ThemedText'
 
 const ButtonImplComponent = (
@@ -18,7 +20,7 @@ const ButtonImplComponent = (
     maxfontSizeMultiplier,
     children,
   }: ButtonProps,
-  ref: React.LegacyRef<TouchableOpacity>
+  ref: React.LegacyRef<TouchableOpacityRef>
 ) => {
   const { Buttons, heavyOpacity } = useTheme()
   const buttonStyles = {
@@ -119,7 +121,7 @@ const ButtonImplComponent = (
   )
 }
 
-const ButtonImpl = forwardRef<TouchableOpacity, ButtonProps>(ButtonImplComponent)
+const ButtonImpl = forwardRef<TouchableOpacityRef, ButtonProps>(ButtonImplComponent)
 export default ButtonImpl
 export { ButtonType, ButtonImpl }
 export type { Button, ButtonProps }

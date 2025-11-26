@@ -3,6 +3,8 @@ import React, { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DeviceEventEmitter, StyleSheet, TouchableOpacity, View } from 'react-native'
 
+type TouchableOpacityRef = React.ComponentRef<typeof TouchableOpacity>
+
 import { ButtonType } from '../components/buttons/Button-api'
 import PINInput from '../components/inputs/PINInput'
 import PINValidationHelper from '../components/misc/PINValidationHelper'
@@ -36,7 +38,7 @@ const PINChange: React.FC<StackScreenProps<SettingStackParams, Screens.ChangePIN
   const { t } = useTranslation()
   const { ColorPalette } = useTheme()
   const { ButtonLoading } = useAnimatedComponents()
-  const createPINButtonRef = useRef<TouchableOpacity>(null)
+  const createPINButtonRef = useRef<TouchableOpacityRef>(null)
 
   const [
     Button,

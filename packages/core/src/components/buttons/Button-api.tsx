@@ -1,5 +1,7 @@
 import { TouchableOpacity } from 'react-native'
 
+type TouchableOpacityRef = React.ComponentRef<typeof TouchableOpacity>
+
 export enum ButtonType {
   Critical,
   Primary,
@@ -43,4 +45,4 @@ const styles: stylesType = StyleSheet.create({
   [ButtonType.ModalSecondary]: {},
 })
 */
-export type Button = React.FC<ButtonProps & React.RefAttributes<TouchableOpacity>>
+export type Button = React.FC<ButtonProps & React.RefAttributes<TouchableOpacityRef>>
