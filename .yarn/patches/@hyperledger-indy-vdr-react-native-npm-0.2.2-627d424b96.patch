@@ -171,3 +171,26 @@ index 084a7146e124e07cd3860819b9211be7d2369806..b911f8c6c360caea06946a3076e5148d
      "host": "https://github.com/hyperledger/indy-vdr/releases/download/",
      "package_name": "library-ios-android.tar.gz"
    },
+diff --git a/android/CMakeLists.txt b/android/CMakeLists.txt
+index c84556e989cd95a18c5a8296931c8d97671a3c5c..0da656ef094b869e234cb2a852c0b2a4712fa6b8 100644
+--- a/android/CMakeLists.txt
++++ b/android/CMakeLists.txt
+@@ -8,6 +8,9 @@ file (GLOB LIBINDY_VDR_DIR "${CMAKE_SOURCE_DIR}/../native/mobile/android/${ANDRO
+ set(CMAKE_VERBOSE_MAKEFILE ON)
+ set(CMAKE_CXX_STANDARD 14)
+
++# Enable 16KB page alignment for Android 15+ compatibility
++set(CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS} -Wl,-z,max-page-size=16384")
++
+ set (BUILD_DIR ${CMAKE_SOURCE_DIR}/build)
+ if(${REACT_NATIVE_VERSION} GREATER_EQUAL 71)
+   find_package(fbjni REQUIRED CONFIG)
+@@ -91,7 +94,7 @@ if(${REACT_NATIVE_VERSION} GREATER_EQUAL 71)
+   target_link_libraries(
+     ${PACKAGE_NAME}
+     ReactAndroid::jsi
+-    ReactAndroid::reactnativejni
++    ReactAndroid::reactnative
+     fbjni::fbjni
+   )
+ elseif(${REACT_NATIVE_VERSION} LESS 66)

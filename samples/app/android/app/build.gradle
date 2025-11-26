@@ -8,6 +8,8 @@ apply plugin: "com.facebook.react"
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
 react {
+    autolinkLibrariesWithApp()
+
     /* Folders */
     //   The root of your project, i.e. where "package.json" lives. Default is '..'
     // root = file("../")
@@ -128,6 +130,14 @@ android {
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }
+
+    // Fix for RN 0.76+ duplicate libreactnative.so from native modules
+    packagingOptions {
+        pickFirst '**/libreactnative.so'
+        pickFirst '**/libc++_shared.so'
+        pickFirst '**/libfbjni.so'
+        pickFirst '**/libjsi.so'
+    }
 }
 
 dependencies {
@@ -138,7 +148,9 @@ dependencies {
     
     implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.0.0"
 
-    implementation 'com.google.mlkit:barcode-scanning:17.2.0'
+    // Updated for 16KB page alignment support (Android 15+)
+    implementation 'com.google.mlkit:barcode-scanning:17.3.0'
+    implementation 'androidx.camera:camera-core:1.4.2'
 
     if (hermesEnabled.toBoolean()) {
         implementation("com.facebook.react:hermes-android")
@@ -148,4 +160,11 @@ dependencies {
 }
 
 apply from: project(':react-native-config').projectDir.getPath() + "/dotenv.gradle"
-apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle"); applyNativeModulesAppBuildGradle(project)
+
+// Force dependency versions for 16KB page alignment support (Android 15+)
+configurations.all {
+    resolutionStrategy {
+        force 'com.lambdapioneer.argon2kt:argon2kt:1.6.0'
+        force 'com.google.mlkit:barcode-scanning:17.3.0'
+    }
+}
