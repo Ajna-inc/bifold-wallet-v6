@@ -1,4 +1,4 @@
-package com.ariesbifold
+package inc.ajna.esse
 import expo.modules.ReactActivityDelegateWrapper
 
 import com.facebook.react.ReactActivity
