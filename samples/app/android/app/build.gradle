@@ -100,8 +100,8 @@ android {
         applicationId "inc.ajna.esse"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 14
-        versionName "14"
+        versionCode 16
+        versionName "16"
 
         missingDimensionStrategy 'react-native-camera', 'general'
     }
@@ -112,11 +112,11 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
-        release {
-            storeFile file('/Users/vinaysingh/Desktop/ajna/bifold-git/release.keystore')
-            storePassword 'Ajna@77'
-            keyAlias 'mykey'
-            keyPassword 'Ajna@77'
+        release {   
+            storeFile file('../release.keystore')
+            storePassword System.getenv("KEYSTORE_PASSWORD")
+            keyAlias System.getenv("KEY_ALIAS")
+            keyPassword System.getenv("KEY_PASSWORD")
         }
     }
     buildTypes {
@@ -135,12 +135,14 @@ android {
         }
     }
 
-    // Fix for RN 0.76+ duplicate libreactnative.so from native modules
+    // Fix for RN 0.76+ duplicate native libraries from native modules
     packagingOptions {
         pickFirst '**/libreactnative.so'
         pickFirst '**/libc++_shared.so'
         pickFirst '**/libfbjni.so'
         pickFirst '**/libjsi.so'
+        pickFirst '**/libreact_featureflagsjni.so'
+        pickFirst '**/libreact_newarchdefaults.so'
     }
 }
 

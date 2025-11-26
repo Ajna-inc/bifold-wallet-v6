@@ -1,4 +1,5 @@
 package inc.ajna.esse
+import android.content.Context
 import android.content.res.Configuration
 import expo.modules.ApplicationLifecycleDispatcher
 import expo.modules.ReactNativeHostWrapper
@@ -14,9 +15,17 @@ import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.defaults.DefaultReactNativeHost
 
 import com.facebook.soloader.SoLoader
+import com.facebook.react.soloader.OpenSourceMergedSoMapping
 import org.wonday.orientation.OrientationActivityLifecycle
 
 class MainApplication : Application(), ReactApplication {
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        // Initialize SoLoader early with OpenSourceMergedSoMapping to resolve merged native libraries
+        // This fixes the libreact_featureflagsjni.so not found crash in RN 0.76+
+        SoLoader.init(this, OpenSourceMergedSoMapping)
+    }
 
     override val reactNativeHost: ReactNativeHost =
         ReactNativeHostWrapper(this, object : DefaultReactNativeHost(this) {
@@ -40,13 +49,13 @@ class MainApplication : Application(), ReactApplication {
     override fun onCreate() {
         registerActivityLifecycleCallbacks(OrientationActivityLifecycle.getInstance())
         super.onCreate()
-        SoLoader.init(this, false)
+        // SoLoader already initialized in attachBaseContext for early native library loading
         if (BuildConfig.IS_NEW_ARCHITECTURE_ENABLED) {
             // If you opted-in for the New Architecture, we load the native entry point for this app.
             load()
         }
-      ApplicationLifecycleDispatcher.onApplicationCreate(this)
-  }
+        ApplicationLifecycleDispatcher.onApplicationCreate(this)
+    }
 
   override fun onConfigurationChanged(newConfig: Configuration) {
     super.onConfigurationChanged(newConfig)

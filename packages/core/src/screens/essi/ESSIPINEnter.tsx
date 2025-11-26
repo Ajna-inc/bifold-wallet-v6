@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { View, Text, StyleSheet, Alert, Pressable } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 
 import { ESSIScreen, ESSICodeInput } from '../../components/essi'
 import { palette, spacing, typography } from '../../theme/essi'
@@ -104,7 +104,7 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
             disabled={isLocked}
             testID={testIdWithKey('BiometricButton')}
           >
-            <FeatherIcon name="fingerprint" size={48} color={isLocked ? palette.muted : palette.primary} />
+            <MaterialCommunityIcons name="fingerprint" size={48} color={isLocked ? palette.muted : palette.primary} />
             <Text style={[styles.biometricText, isLocked && styles.disabledText]}>{t('PIN.UseBiometrics')}</Text>
           </Pressable>
 
