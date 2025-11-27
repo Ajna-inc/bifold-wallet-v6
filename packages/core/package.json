@@ -135,7 +135,7 @@
     "react-native-qrcode-svg": "~6.2.0",
     "react-native-safe-area-context": "~4.8.2",
     "react-native-scalable-image": "~1.1.0",
-    "react-native-screenguard": "~1.1.0",
+    "react-native-screenguard": "patch:react-native-screenguard@npm%3A1.1.0#~/.yarn/patches/react-native-screenguard-npm-1.1.0-9565ec4016.patch",
     "react-native-screens": "~4.4.0",
     "react-native-splash-screen": "~3.3.0",
     "react-native-svg": "~15.0.0",
