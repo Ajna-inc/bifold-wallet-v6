@@ -16,6 +16,8 @@ import TogglePushNotifications from '../screens/TogglePushNotifications'
 import AutoLock from '../screens/AutoLock'
 import RenameWallet from '../screens/RenameWallet'
 import ConfigureMediator from '../screens/ConfigureMediator'
+import POETimeProof from '../screens/POETimeProof'
+import POELocationProof from '../screens/POELocationProof'
 import { palette } from '../theme/essi'
 
 const ESSISettingStack: React.FC = () => {
@@ -131,6 +133,20 @@ const ESSISettingStack: React.FC = () => {
         component={ConfigureMediator}
         options={{
           title: t('Settings.ConfigureMediator'),
+        }}
+      />
+      <Stack.Screen
+        name={Screens.POETimeProof}
+        component={POETimeProof}
+        options={{
+          title: t('Screens.POETimeProof'),
+        }}
+      />
+      <Stack.Screen
+        name={Screens.POELocationProof}
+        component={POELocationProof}
+        options={{
+          title: t('Screens.POELocationProof'),
         }}
       />
     </Stack.Navigator>

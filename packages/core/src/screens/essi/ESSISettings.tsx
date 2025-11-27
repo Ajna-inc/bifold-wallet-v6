@@ -9,6 +9,8 @@ import { ESSIScreen } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
 import { Screens } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
+import { useStore } from '../../contexts/store'
+import { DispatchAction } from '../../contexts/reducers/store'
 
 interface SettingsItemProps {
   icon: string
@@ -84,8 +86,24 @@ const SettingsSection: React.FC<SettingsSectionProps> = ({ title, children }) =>
 const ESSISettings: React.FC = () => {
   const { t } = useTranslation()
   const navigation = useNavigation<StackNavigationProp<any>>()
+  const [store, dispatch] = useStore()
 
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(true)
+
+  const handlePOEToggle = (value: boolean) => {
+    dispatch({
+      type: DispatchAction.USE_POE_FEATURES,
+      payload: [value],
+    })
+  }
+
+  const handlePOETimeProofPress = () => {
+    navigation.navigate(Screens.POETimeProof as any)
+  }
+
+  const handlePOELocationProofPress = () => {
+    navigation.navigate(Screens.POELocationProof as any)
+  }
 
   const handleLanguagePress = () => {
     navigation.navigate(Screens.Language as any)
@@ -207,6 +225,39 @@ const ESSISettings: React.FC = () => {
             onPress={handleTermsPress}
             testID={testIdWithKey('Terms')}
           />
+        </SettingsSection>
+
+        <SettingsSection title={t('Settings.BetaFeatures')}>
+          <SettingsItem
+            icon="zap"
+            title={t('BetaFeatures.EnablePOE')}
+            subtitle={t('BetaFeatures.EnablePOEDescription')}
+            showChevron={false}
+            showToggle={true}
+            toggleValue={store.preferences.usePOEFeatures}
+            onToggle={handlePOEToggle}
+            testID={testIdWithKey('POEToggle')}
+          />
+          {store.preferences.usePOEFeatures && (
+            <>
+              <View style={styles.divider} />
+              <SettingsItem
+                icon="clock"
+                title={t('Screens.POETimeProof')}
+                subtitle={t('BetaFeatures.TimeProofDescription')}
+                onPress={handlePOETimeProofPress}
+                testID={testIdWithKey('POETimeProof')}
+              />
+              <View style={styles.divider} />
+              <SettingsItem
+                icon="map-pin"
+                title={t('Screens.POELocationProof')}
+                subtitle={t('BetaFeatures.LocationProofDescription')}
+                onPress={handlePOELocationProofPress}
+                testID={testIdWithKey('POELocationProof')}
+              />
+            </>
+          )}
         </SettingsSection>
       </ScrollView>
     </ESSIScreen>

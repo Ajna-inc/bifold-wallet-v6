@@ -68,6 +68,12 @@ enum PreferencesDispatchAction {
   RESET_MEDIATORS = 'preferences/resetMediators',
   BANNER_MESSAGES = 'preferences/bannerMessages',
   REMOVE_BANNER_MESSAGE = 'REMOVE_BANNER_MESSAGE',
+  // POE Beta Features
+  USE_POE_FEATURES = 'preferences/usePOEFeatures',
+  POE_TIME_PROOF_ENABLED = 'preferences/poeTimeProofEnabled',
+  POE_LOCATION_PROOF_ENABLED = 'preferences/poeLocationProofEnabled',
+  POE_UPDATE_LAST_TIME_PROOF = 'preferences/poeUpdateLastTimeProof',
+  POE_UPDATE_LAST_LOCATION_PROOF = 'preferences/poeUpdateLastLocationProof',
 }
 
 enum ToursDispatchAction {
@@ -593,6 +599,72 @@ export const reducer = <S extends State>(state: S, action: ReducerAction<Dispatc
       const preferences: Preferences = {
         ...state.preferences,
         bannerMessages: newBannerMessages,
+      }
+      PersistentStorage.storeValueForKey(LocalStorageKeys.Preferences, preferences)
+      return {
+        ...state,
+        preferences,
+      }
+    }
+
+    // POE Beta Features
+    case PreferencesDispatchAction.USE_POE_FEATURES: {
+      const choice = (action?.payload ?? []).pop() ?? false
+      const preferences: Preferences = {
+        ...state.preferences,
+        usePOEFeatures: choice,
+      }
+      PersistentStorage.storeValueForKey(LocalStorageKeys.Preferences, preferences)
+      return {
+        ...state,
+        preferences,
+      }
+    }
+
+    case PreferencesDispatchAction.POE_TIME_PROOF_ENABLED: {
+      const choice = (action?.payload ?? []).pop() ?? false
+      const preferences: Preferences = {
+        ...state.preferences,
+        poeTimeProofEnabled: choice,
+      }
+      PersistentStorage.storeValueForKey(LocalStorageKeys.Preferences, preferences)
+      return {
+        ...state,
+        preferences,
+      }
+    }
+
+    case PreferencesDispatchAction.POE_LOCATION_PROOF_ENABLED: {
+      const choice = (action?.payload ?? []).pop() ?? false
+      const preferences: Preferences = {
+        ...state.preferences,
+        poeLocationProofEnabled: choice,
+      }
+      PersistentStorage.storeValueForKey(LocalStorageKeys.Preferences, preferences)
+      return {
+        ...state,
+        preferences,
+      }
+    }
+
+    case PreferencesDispatchAction.POE_UPDATE_LAST_TIME_PROOF: {
+      const proofData = (action?.payload ?? []).pop()
+      const preferences: Preferences = {
+        ...state.preferences,
+        poeLastTimeProof: proofData,
+      }
+      PersistentStorage.storeValueForKey(LocalStorageKeys.Preferences, preferences)
+      return {
+        ...state,
+        preferences,
+      }
+    }
+
+    case PreferencesDispatchAction.POE_UPDATE_LAST_LOCATION_PROOF: {
+      const proofData = (action?.payload ?? []).pop()
+      const preferences: Preferences = {
+        ...state.preferences,
+        poeLastLocationProof: proofData,
       }
       PersistentStorage.storeValueForKey(LocalStorageKeys.Preferences, preferences)
       return {

@@ -65,6 +65,10 @@ export enum Screens {
   ESSIGovernmentIDTypes = 'Government ID Types',
   ESSIAadharImport = 'Import Aadhar KYC',
   ESSIAadharList = 'Aadhar KYC Documents',
+  // POE Beta Features
+  BetaFeatures = 'Beta Features',
+  POETimeProof = 'POE Time Proof',
+  POELocationProof = 'POE Location Proof',
 }
 
 export enum Stacks {
@@ -191,6 +195,10 @@ export type SettingStackParams = {
   [Screens.HistorySettings]: undefined
   [Screens.AutoLock]: undefined
   [Screens.ConfigureMediator]: { scannedMediatorUri: string } | undefined
+  // POE Beta Features
+  [Screens.BetaFeatures]: undefined
+  [Screens.POETimeProof]: undefined
+  [Screens.POELocationProof]: undefined
 }
 
 export type NotificationStackParams = {

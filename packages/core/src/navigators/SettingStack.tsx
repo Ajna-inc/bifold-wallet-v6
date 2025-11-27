@@ -16,6 +16,9 @@ import Tours from '../screens/Tours'
 import AutoLock from '../screens/AutoLock'
 import ConfigureMediator from '../screens/ConfigureMediator'
 import PINChangeSuccessScreen from '../screens/PINChangeSuccess'
+import BetaFeatures from '../screens/BetaFeatures'
+import POETimeProof from '../screens/POETimeProof'
+import POELocationProof from '../screens/POELocationProof'
 import { Screens, SettingStackParams } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 
@@ -176,6 +179,33 @@ const SettingStack: React.FC = () => {
           title: t('Screens.HistorySettings'),
           headerBackTestID: testIdWithKey('Back'),
           ...ScreenOptionsDictionary[Screens.HistorySettings],
+        }}
+      />
+      <Stack.Screen
+        name={Screens.BetaFeatures}
+        component={BetaFeatures}
+        options={{
+          title: t('Screens.BetaFeatures'),
+          headerBackTestID: testIdWithKey('Back'),
+          ...ScreenOptionsDictionary[Screens.BetaFeatures],
+        }}
+      />
+      <Stack.Screen
+        name={Screens.POETimeProof}
+        component={POETimeProof}
+        options={{
+          title: t('Screens.POETimeProof'),
+          headerBackTestID: testIdWithKey('Back'),
+          ...ScreenOptionsDictionary[Screens.POETimeProof],
+        }}
+      />
+      <Stack.Screen
+        name={Screens.POELocationProof}
+        component={POELocationProof}
+        options={{
+          title: t('Screens.POELocationProof'),
+          headerBackTestID: testIdWithKey('Back'),
+          ...ScreenOptionsDictionary[Screens.POELocationProof],
         }}
       />
     </Stack.Navigator>

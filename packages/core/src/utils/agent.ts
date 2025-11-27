@@ -27,7 +27,8 @@ import {
   V2ProofProtocol,
   WebDidResolver,
 } from '@credo-ts/core'
-import {  IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
+import { IndyVdrAnonCredsRegistry, IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
+import { indyVdr } from '@hyperledger/indy-vdr-react-native'
 import { OpenId4VcHolderModule } from '@credo-ts/openid4vc'
 import { PushNotificationsApnsModule, PushNotificationsFcmModule } from '@credo-ts/push-notifications'
 import {  WebvhDidResolver } from '@credo-ts/webvh'
@@ -51,7 +52,7 @@ export type BifoldAgent = Agent<ReturnType<typeof getAgentModules>>
  * @param txnCache optional local cache config for indyvdr
  * @returns modules to be used in agent setup
  */
-export function getAgentModules({  mediatorInvitationUrl, }: GetAgentModulesOptions) {
+export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache: _txnCache }: GetAgentModulesOptions) {
   const indyCredentialFormat = new LegacyIndyCredentialFormatService()
   const indyProofFormat = new LegacyIndyProofFormatService()
 
@@ -70,10 +71,13 @@ export function getAgentModules({  mediatorInvitationUrl, }: GetAgentModulesOpti
     askar: new AskarModule({
       ariesAskar,
     }),
+    indyVdr: new IndyVdrModule({
+      indyVdr,
+      networks: indyNetworks as [IndyVdrPoolConfig, ...IndyVdrPoolConfig[]],
+    }),
     anoncreds: new AnonCredsModule({
       anoncreds,
-      registries: [ new KanonAnonCredsRegistry()],
-      // registries: [new IndyVdrAnonCredsRegistry(), new KanonAnonCredsRegistry()],
+      registries: [new IndyVdrAnonCredsRegistry(), new KanonAnonCredsRegistry()],
     }),
     connections: new ConnectionsModule({
       autoAcceptConnections: true,

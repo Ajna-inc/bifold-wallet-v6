@@ -860,7 +860,9 @@
     "Logout": "Log out",
     "ConfigureMediator": "Configure Mediator",
     "ChangeMediator": "Change Mediator",
-    "ChangeMediatorDescription": "Changing the mediator will restart the app. Do you want to continue?"
+    "ChangeMediatorDescription": "Changing the mediator will restart the app. Do you want to continue?",
+    "BetaFeatures": "Beta Features",
+    "BetaFeaturesDescription": "Try experimental features"
   },
   "AutoLockTimes": {
     "FiveMinutes": "Five Minutes",
@@ -953,7 +955,10 @@
     "History": "History",
     "HistoryDetails": "History Details",
     "UpdateAvailable": "Update Available",
-    "JSONDetails": "JSON details"
+    "JSONDetails": "JSON details",
+    "BetaFeatures": "Beta Features",
+    "POETimeProof": "Time Proof",
+    "POELocationProof": "Location Proof"
   },
   "Loading": {
     "TakingTooLong": "This is taking longer than usual. You can return to home or continue waiting.",
@@ -1099,5 +1104,56 @@
     "ForgotPIN": "Forgot PIN?",
     "ForgotPINMessage": "If you forgot your PIN, you will need to reset your wallet. This will delete all your credentials and connections.",
     "ResetWallet": "Reset Wallet"
+  },
+  "BetaFeatures": {
+    "Title": "Beta Features",
+    "WarningMessage": "These features are experimental and may not work as expected. Use at your own risk.",
+    "POETitle": "Proof of Execution (POE)",
+    "EnablePOE": "Enable POE Features",
+    "EnablePOEDescription": "Zero-knowledge proofs for time and location verification",
+    "EnablePOETitle": "Enable POE Features?",
+    "EnablePOEMessage": "This will enable experimental zero-knowledge proof generation. Your device sensors (GPS, magnetometer) may be accessed.",
+    "TogglePOE": "Toggle POE Features",
+    "GenerateTimeProof": "Generate Time Proof",
+    "TimeProofDescription": "Prove your device time is synchronized with blockchain",
+    "GenerateLocationProof": "Generate Location Proof",
+    "LocationProofDescription": "Prove your location without revealing exact coordinates"
+  },
+  "POE": {
+    "WhatIsTimeProof": "What is a Time Proof?",
+    "TimeProofExplanation": "A Time Proof cryptographically proves that your device's clock is synchronized with the Ethereum blockchain, without revealing your exact timestamp.",
+    "WhatIsLocationProof": "What is a Location Proof?",
+    "LocationProofExplanation": "A Location Proof cryptographically proves you are at a specific location using GPS and magnetometer data, without revealing your exact coordinates.",
+    "HowItWorks": "How it works",
+    "TimeProofProcess": "1. Your device time is captured\n2. The latest Ethereum block is fetched\n3. A zero-knowledge proof is generated\n4. The proof can be verified by anyone",
+    "LocationProofProcess": "1. GPS coordinates are captured\n2. Magnetometer readings are taken\n3. Data is validated against world magnetic model\n4. A zero-knowledge proof is generated",
+    "GenerateTimeProof": "Generate Time Proof",
+    "GenerateLocationProof": "Generate Location Proof",
+    "Generating": "Generating...",
+    "GeneratingProof": "Generating zero-knowledge proof...",
+    "ProofResult": "Proof Result",
+    "Status": "Status",
+    "Valid": "Valid",
+    "Invalid": "Invalid",
+    "DeviceTime": "Device Time",
+    "BlockchainTime": "Blockchain Time",
+    "BlockNumber": "Block Number",
+    "Drift": "Drift",
+    "Latitude": "Latitude",
+    "Longitude": "Longitude",
+    "Confidence": "Confidence",
+    "MagneticValid": "Magnetic Valid",
+    "AltitudeValid": "Altitude Valid",
+    "GPSAccuracy": "GPS Accuracy",
+    "LastProof": "Last Generated Proof",
+    "Generated": "Generated",
+    "TimeProofSuccess": "Time Proof Generated",
+    "TimeProofSuccessMessage": "Your time proof was successfully generated. Drift: {{ drift }} seconds",
+    "LocationProofSuccess": "Location Proof Generated",
+    "LocationProofSuccessMessage": "Your location proof was successfully generated. Confidence: {{ confidence }}%",
+    "Error": "Error",
+    "LocationPermissionRequired": "Location permission is required to generate a location proof.",
+    "EnableLocation": "Enable Location",
+    "ProofGenerationFailed": "Failed to generate proof. Please try again."
   }
 }

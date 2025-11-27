@@ -1,6 +1,6 @@
 apply plugin: "com.android.application"
-apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+apply plugin: "org.jetbrains.kotlin.android"
 
 // Location of release keystore (used if present)
 def releaseKeystoreFile = file('../release.keystore')
@@ -161,7 +161,8 @@ dependencies {
     // The version of react-native is set by the React Native Gradle Plugin
     implementation("com.facebook.react:react-android")
 
-    implementation 'net.java.dev.jna:jna:5.2.0'
+    // JNA is provided by @ajna-inc/poe-proofs
+    // implementation 'net.java.dev.jna:jna:5.2.0'
     
     implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.0.0"
 

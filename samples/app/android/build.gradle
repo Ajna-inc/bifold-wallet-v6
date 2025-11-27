@@ -17,6 +17,8 @@ buildscript {
     dependencies {
         classpath("com.android.tools.build:gradle")
         classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21")
+        classpath("org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.0.21")
     }
 }
 
@@ -41,7 +43,15 @@ subprojects {
     configurations.all {
        it.resolutionStrategy.activateDependencyLocking()
     }
+
+    // Apply compose compiler only to expo-modules-core which uses compose
+    if (project.name == 'expo-modules-core') {
+        pluginManager.withPlugin('org.jetbrains.kotlin.android') {
+            apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+        }
+    }
 }
+
 
 dependencyLocking {
     lockAllConfigurations()

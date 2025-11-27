@@ -16,6 +16,23 @@ export interface Migration {
   didMigrateToAskar: boolean
 }
 
+// POE Proof result types
+export interface POETimeProofResult {
+  timestamp: number
+  blockNumber: number
+  drift: number
+  isValid: boolean
+  blockHash?: string
+}
+
+export interface POELocationProofResult {
+  timestamp: number
+  latitude: number
+  longitude: number
+  confidenceScore: number
+  isValid: boolean
+}
+
 export interface Preferences {
   useBiometry: boolean
   usePushNotifications: boolean
@@ -37,6 +54,12 @@ export interface Preferences {
   selectedMediator: string
   availableMediators: string[]
   bannerMessages: BannerMessage[]
+  // POE Beta Features
+  usePOEFeatures?: boolean
+  poeTimeProofEnabled?: boolean
+  poeLocationProofEnabled?: boolean
+  poeLastTimeProof?: POETimeProofResult
+  poeLastLocationProof?: POELocationProofResult
 }
 
 export interface Tours {
