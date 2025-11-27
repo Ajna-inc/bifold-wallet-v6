@@ -2673,7 +2673,7 @@ __metadata:
     react-native-qrcode-svg: "npm:~6.2.0"
     react-native-safe-area-context: "npm:~4.8.2"
     react-native-scalable-image: "npm:~1.1.0"
-    react-native-screenguard: "npm:~1.1.0"
+    react-native-screenguard: "patch:react-native-screenguard@npm%3A1.1.0#~/.yarn/patches/react-native-screenguard-npm-1.1.0-9565ec4016.patch"
     react-native-screens: "npm:~4.4.0"
     react-native-sha256: "npm:^1.4.10"
     react-native-splash-screen: "npm:~3.3.0"
@@ -19294,13 +19294,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-screenguard@npm:~1.1.0":
+"react-native-screenguard@npm:1.1.0, react-native-screenguard@npm:~1.1.0":
   version: 1.1.0
   resolution: "react-native-screenguard@npm:1.1.0"
   peerDependencies:
     react: "*"
     react-native: "*"
   checksum: 10c0/38bcf43a3ec78fffbb4b02cfbd2feb298d9cfe29345cecbca8f64a825d78aedc456a5732c6bf0c958adf6c71bc99c95ead3fc3312e8635d1c372ac7dbabc9fa1
+  languageName: node
+  linkType: hard
+
+"react-native-screenguard@patch:react-native-screenguard@npm%3A1.1.0#~/.yarn/patches/react-native-screenguard-npm-1.1.0-9565ec4016.patch":
+  version: 1.1.0
+  resolution: "react-native-screenguard@patch:react-native-screenguard@npm%3A1.1.0#~/.yarn/patches/react-native-screenguard-npm-1.1.0-9565ec4016.patch::version=1.1.0&hash=4bf1ec"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/f3e42ed3f839a08f5e1ef2815610b3d88f42770bd65128599859c7c9c0486c827d52f4f92df8e06470a501595b9dffb94cead3211dc148a5938618be9ed41745
   languageName: node
   linkType: hard
 

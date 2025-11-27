@@ -15,7 +15,7 @@ export const migrateToAskar = async (walletId: string, key: string, agent?: Agen
     agent ??
     new Agent({
       config: {
-        label: 'Aries Bifold',
+        label: 'Essi Wallet',
         walletConfig: {
           id: walletId,
           key,

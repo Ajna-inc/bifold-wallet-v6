@@ -172,8 +172,8 @@
     "Attestation": "Eu li, entendo e aceito os termos e condições."
   },
   "Tour": {
-    "GuideTitle": "Bem-vindo a Aries Bifold",
-    "WouldYouLike": "Gostaria de ver algumas instruções sobre como usar a Aries Bifold?",
+    "GuideTitle": "Bem-vindo a Essi Wallet",
+    "WouldYouLike": "Gostaria de ver algumas instruções sobre como usar a Essi Wallet?",
     "UseAppGuides": "Usar o guia do app",
     "DoNotUseAppGuides": "Não usar o guia do app",
     "AddAndShare": "Adicionar e compartilhar credenciais",
@@ -197,12 +197,12 @@
   "CameraDisclosure": {
     "AllowCameraUse": "Permitir uso da câmera",
     "CameraDisclosure": "A câmera é usada para escanear QR Codes para processamento imediato no dispositivo. Nenhuma informação sobre as imagens é armazenada, usada para análise, ou compartilhada.",
-    "ToContinueUsing": "Para continuar usando a funcionalidade de scan da Aries Bifold, favor permitir o uso da câmera.",
+    "ToContinueUsing": "Para continuar usando a funcionalidade de scan da Essi Wallet, favor permitir o uso da câmera.",
     "OpenSettings": "Abrir as configurações"
   },
   "PINCreate": {
-    "Header": "Aries Bifold (PT-BR)",
-    "Subheader": "Secure your Aries wallet (PT-BR)",
+    "Header": "Essi Wallet (PT-BR)",
+    "Subheader": "Secure your Essi Wallet (PT-BR)",
     "Explainer": {
       "PrimaryHeading": "Secure your Wallet (PT-BR)",
       "PINReminder": "On the following screen you will be asked to set up a strong <b>personal identification number</b> (PIN). (PT-BR)",
@@ -274,7 +274,7 @@
     "PrimaryButton": "Go back to settings"
   },
   "PINEnter": {
-    "AppTitle": "Aries Bifold",
+    "AppTitle": "Essi Wallet",
     "EnterPIN": "Digitar PIN",
     "SubText": "Faça login para acessar sua carteira.",
     "Unlock": "Destravar",
@@ -799,7 +799,7 @@
   "Screens": {
     "Splash": "Splash",
     "Onboarding": "Onboarding",
-    "Preface": "Aries Bifold",
+    "Preface": "Essi Wallet",
     "Terms": "Termos & Condições",
     "CreatePIN": "Criar um PIN",
     "EnterPIN": "Digitar o PIN",
@@ -863,11 +863,11 @@
     "NoInternetConnectionMessage": "Não é possivel acessar serviços utilizando a Bifold ou receber credenciais até você voltar a estar online.\n\nFavor checkar sua conexão com a internet."
   },
   "Onboarding": {
-    "SkipA11y": "Pular introdução a Aries Bifold"
+    "SkipA11y": "Pular introdução a Essi Wallet"
   },
   "Preface": {
     "PrimaryHeading": "Esse app é para você?",
-    "Paragraph1": "Muitas pessoas não precisarão da Aries Bifold pois pouquíssimas credenciais digitais estão disponíveis nesse momento.",
+    "Paragraph1": "Muitas pessoas não precisarão da Essi Wallet pois pouquíssimas credenciais digitais estão disponíveis nesse momento.",
     "Confirmed": "Eu confirmo que este app é para mim."
   },
   "Chat": {

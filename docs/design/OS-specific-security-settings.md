@@ -1,6 +1,6 @@
 # 0. Document Intent
 
-This document is currently in an early stage. It is intended to drive design and thinking that pushes developers of Aries Bifold applications. Over time this document should mature as various organizations deploy secure wallet applications and contribute back here.
+This document is currently in an early stage. It is intended to drive design and thinking that pushes developers of Essi Wallet applications. Over time this document should mature as various organizations deploy secure wallet applications and contribute back here.
 
 # 1.0 Overarching Design and Constraints
 

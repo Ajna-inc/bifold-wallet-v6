@@ -6,7 +6,7 @@
     height="250px"
   />
 </p>
-<h1 align="center"><b>Aries Bifold - OCA</b></h1>
+<h1 align="center"><b>Essi Wallet - OCA</b></h1>
 <p align="center">
   <a
     href="https://raw.githubusercontent.com/hyperledger/aries-mobile-agent-react-native/main/LICENSE"
@@ -28,6 +28,6 @@
 </p>
 <br />
 
-Aries Bifold OCA provides an interpreter for OCA ([Overlay Capture Architecture](https://humancolossus.foundation/blog/cjzegoi58xgpfzwxyrqlroy48dihwz)) bundles. More details to come.
+Essi Wallet OCA provides an interpreter for OCA ([Overlay Capture Architecture](https://humancolossus.foundation/blog/cjzegoi58xgpfzwxyrqlroy48dihwz)) bundles. More details to come.
 
 _Package structure inspired / adapted from the [credo-ts](https://github.com/openwallet-foundation/credo-ts) project_

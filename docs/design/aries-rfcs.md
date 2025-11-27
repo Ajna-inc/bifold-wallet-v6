@@ -1,6 +1,6 @@
 # 0.0 Document Intent
 
-This document is intended to be consumed by non-developers so they can build an understanding of the underpinnings of the key cryptography usage in an Aries-based solution. In particular, the Aries Bifold wallet.
+This document is intended to be consumed by non-developers so they can build an understanding of the underpinnings of the key cryptography usage in an Aries-based solution. In particular, the Essi Wallet wallet.
 
 # 1.0 Key ARIES RFCs
 
@@ -31,4 +31,4 @@ Discusses the use of various transports. Web Sockets is used in the ACA-Py Media
 
 [Aries RFC 0050](https://github.com/hyperledger/aries-rfcs/blob/main/concepts/0050-wallets/README.md)
 
-Presents the design concepts behind the Aries Wallet that is embedded in the solution. There is a good (long - 1.5 hour) [youtube video](https://youtu.be/Km4IoUdb3Lc) that presents things well for multiple audiences (analysts, developers, architects, etc.). NOTE that this video refers to an Indy HIPE - it has been superceded by Aries RFC 0050.
+Presents the design concepts behind the Essi Wallet that is embedded in the solution. There is a good (long - 1.5 hour) [youtube video](https://youtu.be/Km4IoUdb3Lc) that presents things well for multiple audiences (analysts, developers, architects, etc.). NOTE that this video refers to an Indy HIPE - it has been superceded by Aries RFC 0050.

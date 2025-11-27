@@ -6,7 +6,7 @@ This document reflects the implementation design of the verifier capability avai
 
 By default, the Mobile Verifier functionality is hidden. In order to enable user needs to go into app Developer settings and toggle the corresponding button.
 
-Also, by default, there are two predefined templates set in Aries Bifold (`Student full name` and `Student full name and expiration date`) for testing purpose.
+Also, by default, there are two predefined templates set in Essi Wallet (`Student full name` and `Student full name and expiration date`) for testing purpose.
 On the application configuration level the set of proof request templates can be override if needed.
 
 ## Proof Request Templates location
@@ -183,7 +183,7 @@ Limitations:
 - There will be a limitation regarding the number of attributes that can be used in a Proof Request. Currently, testing showed that we can generate a request containing 10 attributes for each of them set a restriction by schema id. \
   > Hint: for indy proof request instead of defining multiple attributes restricted by the same schema you can use `names` filed in the proof request attribute data structure.
 
-Aries Bifold Scanner updated to handle raw json messages -> pass them to Credo message receiver.
+Essi Wallet Scanner updated to handle raw json messages -> pass them to Credo message receiver.
 
 ## Proof processing state
 

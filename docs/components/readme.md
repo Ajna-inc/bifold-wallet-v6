@@ -1,6 +1,6 @@
 # Bifold Component Architecture Adjustment
 
-The Aries Bifold project is seeking a strategy adjustment that will make it more useful, and easier to contribute back to the common library of components that combine to create a full mobile app.
+The Essi Wallet project is seeking a strategy adjustment that will make it more useful, and easier to contribute back to the common library of components that combine to create a full mobile app.
 
 ## Purpose
 

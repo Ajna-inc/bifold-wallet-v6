@@ -178,8 +178,8 @@
     "Attestation": "J'ai lu, je comprends et j'accepte les conditions."
   },
   "Tour": {
-    "GuideTitle": "Bienvenue sur Aries Bifold",
-    "WouldYouLike": "Souhaitez-vous des conseils sur la façon d'utiliser Aries Bifold?",
+    "GuideTitle": "Bienvenue sur Essi Wallet",
+    "WouldYouLike": "Souhaitez-vous des conseils sur la façon d'utiliser Essi Wallet?",
     "UseAppGuides": "Utiliser les conseils",
     "DoNotUseAppGuides": "Ne pas utiliser les conseils",
     "AddAndShare": "Ajouter et partager des attestations d'identité",
@@ -207,8 +207,8 @@
     "OpenSettings": "Ouvrir les paramètres"
   },
   "PINCreate": {
-    "Header": "Aries Bifold (FR)",
-    "Subheader": "Secure your Aries wallet (FR)",
+    "Header": "Essi Wallet (FR)",
+    "Subheader": "Secure your Essi Wallet (FR)",
     "Explainer": {
       "PrimaryHeading": "Secure your Wallet (FR)",
       "PINReminder": "On the following screen you will be asked to set up a strong <b>personal identification number</b> (PIN). (FR)",
@@ -296,7 +296,7 @@
     "PrimaryButton": "Go back to settings (FR)"
   },
   "PINEnter": {
-    "AppTitle": "Aries Bifold",
+    "AppTitle": "Essi Wallet",
     "Title": "Content de te revoir",
     "SubText": "Connectez-vous pour accéder à votre portefeuille.",
     "EnterPIN": "Veuillez saisir votre NIP",
@@ -824,7 +824,7 @@
   "Screens": {
     "Splash": "Page de garde",
     "Onboarding": "Inscription",
-    "Preface": "Aries Bifold",
+    "Preface": "Essi Wallet",
     "Terms": "Conditions d'utilisation",
     "CreatePIN": "Créer un NIP à 6 chiffres",
     "EnterPIN": "Saisir le NIP",
@@ -895,11 +895,11 @@
     "NoInternetConnectionMessage": "Vous ne pouvez pas accéder aux services à l'aide de Bifold ou recevoir des informations d'identification tant que vous n'êtes pas de nouveau en ligne.\n\nS'il vous plait, vérifiez votre connexion internet."
   },
   "Onboarding": {
-    "SkipA11y": "Passer l'introduction à Aries Bifold"
+    "SkipA11y": "Passer l'introduction à Essi Wallet"
   },
   "Preface": {
     "PrimaryHeading": "Cette application est-elle pour vous?",
-    "Paragraph1": "La plupart des gens n'auront pas besoin d'Aries Bifold car très peu d'informations d'identification numériques sont actuellement disponibles.",
+    "Paragraph1": "La plupart des gens n'auront pas besoin d'Essi Wallet car très peu d'informations d'identification numériques sont actuellement disponibles.",
     "Confirmed": "Je confirme que cette application est faite pour moi."
   },
   "Chat": {
