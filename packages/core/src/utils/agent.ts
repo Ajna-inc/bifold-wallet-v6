@@ -6,7 +6,7 @@ import {
   LegacyIndyCredentialFormatService,
   LegacyIndyProofFormatService,
   V1CredentialProtocol,
-  V1ProofProtocol,
+  V1ProofProtocol
 } from '@credo-ts/anoncreds'
 import { AskarModule } from '@credo-ts/askar'
 import {
@@ -27,17 +27,17 @@ import {
   V2ProofProtocol,
   WebDidResolver,
 } from '@credo-ts/core'
-import { IndyVdrAnonCredsRegistry, IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
+import {  IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
 import { OpenId4VcHolderModule } from '@credo-ts/openid4vc'
 import { PushNotificationsApnsModule, PushNotificationsFcmModule } from '@credo-ts/push-notifications'
-import { WebVhAnonCredsRegistry, WebvhDidResolver } from '@credo-ts/webvh'
+import {  WebvhDidResolver } from '@credo-ts/webvh'
 import { useAgent } from '@credo-ts/react-hooks'
-import { anoncreds } from '@hyperledger/anoncreds-react-native'
+import { anoncreds } from '@hyperledger/anoncreds-react-native' 
 import { ariesAskar } from '@hyperledger/aries-askar-react-native'
-import { indyVdr } from '@hyperledger/indy-vdr-react-native'
+import { EthereumLedgerService, KanonAnonCredsRegistry, KanonDIDRegistrar, KanonDIDResolver, KanonModule, KanonModuleConfig } from 'kanon-react-native'
 
 interface GetAgentModulesOptions {
-  indyNetworks: IndyVdrPoolConfig[]
+  indyNetworks?: IndyVdrPoolConfig[]
   mediatorInvitationUrl?: string
   txnCache?: { capacity: number; expiryOffsetMs: number; path?: string }
 }
@@ -51,29 +51,29 @@ export type BifoldAgent = Agent<ReturnType<typeof getAgentModules>>
  * @param txnCache optional local cache config for indyvdr
  * @returns modules to be used in agent setup
  */
-export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache }: GetAgentModulesOptions) {
+export function getAgentModules({  mediatorInvitationUrl, }: GetAgentModulesOptions) {
   const indyCredentialFormat = new LegacyIndyCredentialFormatService()
   const indyProofFormat = new LegacyIndyProofFormatService()
 
-  if (txnCache) {
-    indyVdr.setLedgerTxnCache({
-      capacity: txnCache.capacity,
-      expiry_offset_ms: txnCache.expiryOffsetMs,
-      path: txnCache.path,
-    })
-  }
-
+  const ethConfig = new KanonModuleConfig({
+    networks: [
+      {
+        network: 'testnet',
+        rpcUrl: 'https://ethereum-sepolia.rpc.subquery.network/public',
+        // dummy private key since not a registrar
+        privateKey: '0x00000000002a655b0cca24b8029acb27738fe32d131ceaa9a43fd9929c4e6116',
+      },
+    ],
+  })
+  const ledgerService = new EthereumLedgerService(ethConfig);
   return {
     askar: new AskarModule({
       ariesAskar,
     }),
     anoncreds: new AnonCredsModule({
       anoncreds,
-      registries: [new IndyVdrAnonCredsRegistry(), new WebVhAnonCredsRegistry()],
-    }),
-    indyVdr: new IndyVdrModule({
-      indyVdr,
-      networks: indyNetworks as [IndyVdrPoolConfig],
+      registries: [ new KanonAnonCredsRegistry()],
+      // registries: [new IndyVdrAnonCredsRegistry(), new KanonAnonCredsRegistry()],
     }),
     connections: new ConnectionsModule({
       autoAcceptConnections: true,
@@ -104,6 +104,7 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache 
         }),
       ],
     }),
+    kanon: new KanonModule(ethConfig),
     mediationRecipient: new MediationRecipientModule({
       mediatorInvitationUrl: mediatorInvitationUrl,
       mediatorPickupStrategy: MediatorPickupStrategy.Implicit,
@@ -118,7 +119,9 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache 
         new JwkDidResolver(),
         new KeyDidResolver(),
         new PeerDidResolver(),
+        new KanonDIDResolver(ledgerService)
       ],
+      registrars: [new KanonDIDRegistrar(ledgerService)],
     }),
   }
 }
