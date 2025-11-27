@@ -2,6 +2,8 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
+// Location of release keystore (used if present)
+def releaseKeystoreFile = file('../release.keystore')
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -55,6 +57,13 @@ react {
 }
 
 apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
+
+// Ensure lint vital generation waits for vector icon fonts to be copied
+tasks.configureEach { task ->
+    if (task.name == "generateReleaseLintVitalReportModel") {
+        task.dependsOn("copyReactNativeVectorIconFonts")
+    }
+}
 
 
 /**
@@ -113,12 +122,14 @@ android {
             keyPassword 'android'
         }
         release {   
-            storeFile file('../release.keystore')
+            storeFile releaseKeystoreFile
             storePassword System.getenv("KEYSTORE_PASSWORD")
             keyAlias System.getenv("KEY_ALIAS")
             keyPassword System.getenv("KEY_PASSWORD")
         }
     }
+    // Fallback to debug signing when a local release keystore is not available
+    def useDebugSigningForRelease = !releaseKeystoreFile.exists()
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
@@ -129,7 +140,7 @@ android {
             }
         }
         release {
-            signingConfig signingConfigs.release
+            signingConfig useDebugSigningForRelease ? signingConfigs.debug : signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
