@@ -36,7 +36,10 @@ const provisionMediationRecordFromMediatorUrl = async (
     if (!connection) {
       agent.config.logger.warn(`No connection found for out-of-band record: ${outOfBandRecord?.id}`)
       const invite = await agent.oob.parseInvitation(url)
-      const { connectionRecord: newConnection } = await agent.oob.receiveInvitation(invite)
+      const { connectionRecord: newConnection } = await agent.oob.receiveInvitation(invite, {
+        autoAcceptConnection: true,
+        autoAcceptInvitation: true,
+      })
 
       if (!newConnection) {
         agent.config.logger.error(`Failed to create connection from invitation: ${JSON.stringify(invite, null, 2)}`)

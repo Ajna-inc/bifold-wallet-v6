@@ -2,10 +2,10 @@ import { useAgent } from '@credo-ts/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, View, Text } from 'react-native'
+import { Pressable, StyleSheet, View, Text, Linking } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import FeatherIcon from 'react-native-vector-icons/Feather'
-import { PERMISSIONS, Permission, RESULTS, Rationale, check, request } from 'react-native-permissions'
+import { PERMISSIONS, Permission, RESULTS, Rationale, check, request, PermissionStatus } from 'react-native-permissions'
 import { Platform } from 'react-native'
 import Toast from 'react-native-toast-message'
 
@@ -24,11 +24,15 @@ import { PermissionContract } from '../../types/permissions'
 
 export type ScanProps = StackScreenProps<ConnectStackParams>
 
+type CameraPermissionState = 'loading' | 'granted' | 'denied' | 'blocked' | 'unavailable'
+
 const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
   const { agent } = useAgent()
   const { t } = useTranslation()
   const [loading, setLoading] = useState<boolean>(true)
-  const [showDisclosureModal, setShowDisclosureModal] = useState<boolean>(true)
+  const [permissionState, setPermissionState] = useState<CameraPermissionState>('loading')
+  const [showDisclosureModal, setShowDisclosureModal] = useState<boolean>(false)
+  const [showBlockedModal, setShowBlockedModal] = useState<boolean>(false)
   const [qrCodeScanError, setQrCodeScanError] = useState<QrCodeScanError | null>(null)
   const [torchActive, setTorchActive] = useState(false)
   const [showErrorDetailsModal, setShowErrorDetailsModal] = useState(false)
@@ -76,48 +80,87 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
     [handleInvitation, t]
   )
 
-  const permissionFlow = useCallback(
-    async (method: PermissionContract, permission: Permission, rationale?: Rationale): Promise<boolean> => {
-      try {
-        const permissionResult = await method(permission, rationale)
-        if (permissionResult === RESULTS.GRANTED) {
-          setShowDisclosureModal(false)
-          return true
-        }
-      } catch (error: unknown) {
+  const getCameraPermission = (): Permission => {
+    return Platform.OS === 'android' ? PERMISSIONS.ANDROID.CAMERA : PERMISSIONS.IOS.CAMERA
+  }
+
+  const handlePermissionStatus = useCallback((status: PermissionStatus) => {
+    switch (status) {
+      case RESULTS.GRANTED:
+      case RESULTS.LIMITED:
+        setPermissionState('granted')
+        setShowDisclosureModal(false)
+        setShowBlockedModal(false)
+        break
+      case RESULTS.DENIED:
+        // On iOS, DENIED means not yet requested or denied but can request again
+        // On Android, DENIED means denied once but can request again
+        setPermissionState('denied')
+        setShowDisclosureModal(true)
+        break
+      case RESULTS.BLOCKED:
+        // User denied and selected "Don't ask again" - must go to settings
+        setPermissionState('blocked')
+        setShowBlockedModal(true)
+        break
+      case RESULTS.UNAVAILABLE:
+        setPermissionState('unavailable')
         Toast.show({
           type: ToastType.Error,
           text1: t('Global.Failure'),
-          text2: (error as Error)?.message || t('Error.Unknown'),
-          visibilityTime: 2000,
+          text2: t('CameraDisclosure.CameraUnavailable') || 'Camera is not available on this device',
+          visibilityTime: 3000,
           position: 'bottom',
         })
-      }
-      return false
-    },
-    [t]
-  )
+        break
+    }
+  }, [t])
+
+  const checkCameraPermission = useCallback(async () => {
+    try {
+      const permission = getCameraPermission()
+      const status = await check(permission)
+      logger.info(`Camera permission check result: ${status}`)
+      handlePermissionStatus(status)
+    } catch (error) {
+      logger.error(`Failed to check camera permission: ${error}`)
+      setPermissionState('denied')
+      setShowDisclosureModal(true)
+    }
+  }, [handlePermissionStatus, logger])
 
   const requestCameraUse = async (rationale?: Rationale): Promise<boolean> => {
-    if (Platform.OS === 'android') {
-      return await permissionFlow(request, PERMISSIONS.ANDROID.CAMERA, rationale)
-    } else if (Platform.OS === 'ios') {
-      return await permissionFlow(request, PERMISSIONS.IOS.CAMERA, rationale)
+    try {
+      const permission = getCameraPermission()
+      const status = await request(permission, rationale)
+      logger.info(`Camera permission request result: ${status}`)
+      handlePermissionStatus(status)
+      return status === RESULTS.GRANTED || status === RESULTS.LIMITED
+    } catch (error) {
+      logger.error(`Failed to request camera permission: ${error}`)
+      Toast.show({
+        type: ToastType.Error,
+        text1: t('Global.Failure'),
+        text2: (error as Error)?.message || t('Error.Unknown'),
+        visibilityTime: 2000,
+        position: 'bottom',
+      })
+      return false
     }
-    return false
+  }
+
+  const handleOpenSettings = async () => {
+    await Linking.openSettings()
+    navigation.goBack()
   }
 
   useEffect(() => {
-    const asyncEffect = async () => {
-      if (Platform.OS === 'android') {
-        await permissionFlow(check, PERMISSIONS.ANDROID.CAMERA)
-      } else if (Platform.OS === 'ios') {
-        await permissionFlow(check, PERMISSIONS.IOS.CAMERA)
-      }
+    const initPermission = async () => {
+      await checkCameraPermission()
       setLoading(false)
     }
-    asyncEffect()
-  }, [permissionFlow])
+    initPermission()
+  }, [checkCameraPermission])
 
   // Set navigation options to hide header - must be before conditional returns
   useEffect(() => {
@@ -130,8 +173,24 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
     return <LoadingView />
   }
 
+  if (showBlockedModal) {
+    return (
+      <DismissiblePopupModal
+        title={t('CameraDisclosure.AllowCameraUse')}
+        description={t('CameraDisclosure.CameraBlocked') || 'Camera access is blocked. Please enable it in your device settings to scan QR codes.'}
+        onCallToActionLabel={t('CameraDisclosure.OpenSettings')}
+        onCallToActionPressed={handleOpenSettings}
+        onDismissPressed={() => navigation.goBack()}
+      />
+    )
+  }
+
   if (showDisclosureModal) {
     return <CameraDisclosureModal requestCameraUse={requestCameraUse} />
+  }
+
+  if (permissionState !== 'granted') {
+    return <LoadingView />
   }
 
   return (

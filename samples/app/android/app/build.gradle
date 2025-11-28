@@ -2,8 +2,9 @@ apply plugin: "com.android.application"
 apply plugin: "com.facebook.react"
 apply plugin: "org.jetbrains.kotlin.android"
 
-// Location of release keystore (used if present)
-def releaseKeystoreFile = file('../release.keystore')
+// Location of release keystore - check env var first, then fallback to local path
+def keystorePath = System.getenv("KEYSTORE_PATH") ?: '../release.keystore'
+def releaseKeystoreFile = file(keystorePath)
 
 /**
  * This is the configuration block to customize your React Native Android app.

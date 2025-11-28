@@ -3,7 +3,7 @@ import { BaseLogger, LogLevel } from '@credo-ts/core'
 import { BifoldError } from '../types/error'
 
 export abstract class AbstractBifoldLogger extends BaseLogger {
-  public logLevel: LogLevel = LogLevel.debug
+  public logLevel: LogLevel = LogLevel.trace
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   protected _log: any
   protected _config = {
@@ -16,7 +16,7 @@ export abstract class AbstractBifoldLogger extends BaseLogger {
       error: 3,
       fatal: 4,
     },
-    severity: 'debug',
+    severity: 'trace',
     async: true,
     dateFormat: 'time',
     printDate: false,

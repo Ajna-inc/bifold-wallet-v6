@@ -206,7 +206,9 @@
     "AllowCameraUse": "Allow camera use",
     "CameraDisclosure": "The camera is used to scan QR codes that initiate a credential offer or credential request. No information about the images is stored, used for analytics, or shared.",
     "ToContinueUsing": "To continue using the ESSI Wallet scan feature, please allow camera permissions.",
-    "OpenSettings": "Open settings"
+    "OpenSettings": "Open settings",
+    "CameraBlocked": "Camera access is blocked. Please enable it in your device settings to scan QR codes.",
+    "CameraUnavailable": "Camera is not available on this device"
   },
   "PINCreate": {
     "Header": "ESSI Wallet",
@@ -670,6 +672,19 @@
     "ErrorInvalidUrl": "URL not recognized",
     "ErrorInvalidUrlDescription": "Check if the URL is intended for digital wallets and if it was copied correctly, then try again."
   },
+  "CreateInvite": {
+    "Title": "Share My QR",
+    "ShareTitle": "Connect with me",
+    "Generating": "Generating invitation...",
+    "Instructions": "Have someone scan this QR code to connect with you",
+    "Share": "Share",
+    "CopyLink": "Copy Link",
+    "Copied": "Copied!",
+    "NewCode": "New Code",
+    "Error": "Failed to create invitation",
+    "Retry": "Try Again",
+    "InfoText": "This QR code creates a secure connection. Once connected, you can exchange credentials and messages with the other party."
+  },
   "Connection": {
     "JustAMoment": "Just a moment while we make a secure connection...",
     "TakingTooLong": "This is taking longer than usual. You can return to home or continue waiting.",
@@ -930,6 +945,7 @@
     "Language": "Language",
     "DataRetention": "Data retention",
     "Contacts": "Contacts",
+    "Chat": "Chat",
     "Decline": "Decline",
     "ContactDetails": "Contact Details",
     "Biometry": "Biometrics",

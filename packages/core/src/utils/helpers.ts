@@ -1094,6 +1094,7 @@ export const connectFromInvitation = async (
           did: did.did,
           label: invitation.label,
           handshakeProtocols: invitation.handshakeProtocols as HandshakeProtocol[] | undefined,
+          autoAcceptConnection: true,
         })
 
         return record?.outOfBandRecord as OutOfBandRecord
@@ -1103,7 +1104,11 @@ export const connectFromInvitation = async (
     }
   }
 
-  const record = await agent?.oob.receiveInvitation(invitation, { reuseConnection })
+  const record = await agent?.oob.receiveInvitation(invitation, {
+    reuseConnection,
+    autoAcceptConnection: true,
+    autoAcceptInvitation: true,
+  })
   return record?.outOfBandRecord as OutOfBandRecord
 }
 

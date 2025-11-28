@@ -69,6 +69,8 @@ export enum Screens {
   BetaFeatures = 'Beta Features',
   POETimeProof = 'POE Time Proof',
   POELocationProof = 'POE Location Proof',
+  // ESSI Screens
+  ESSICreateInvite = 'Create Invite',
 }
 
 export enum Stacks {
@@ -140,6 +142,7 @@ export type ContactStackParams = {
   [Screens.ProofDetails]: { recordId: string; isHistory?: boolean }
   [Screens.ProofRequest]: { proofId: string }
   [Screens.JSONDetails]: { jsonBlob: any }
+  [Screens.ESSICreateInvite]: undefined
 }
 
 export type ProofRequestsStackParams = {

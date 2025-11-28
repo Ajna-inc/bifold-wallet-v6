@@ -5,29 +5,61 @@ import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import { useConnections } from '@credo-ts/react-hooks'
+import { DidExchangeState } from '@credo-ts/core'
 
 import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
-import { Screens, Stacks } from '../../types/navigators'
+import { ContactStackParams, Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
+import { formatTime } from '../../utils/helpers'
 
 interface ConnectionItemProps {
   id: string
   name: string
   createdAt: string
+  state: DidExchangeState
   onPress: () => void
   testID?: string
 }
 
-const ConnectionItem: React.FC<ConnectionItemProps> = ({ name, createdAt, onPress, testID }) => {
+const getStateInfo = (state: DidExchangeState): { color: string; label: string; icon: string } => {
+  switch (state) {
+    case DidExchangeState.Completed:
+      return { color: palette.success, label: 'Connected', icon: 'check-circle' }
+    case DidExchangeState.ResponseSent:
+    case DidExchangeState.ResponseReceived:
+    case DidExchangeState.RequestSent:
+    case DidExchangeState.RequestReceived:
+      return { color: palette.warning || '#FFA500', label: 'Pending', icon: 'clock' }
+    case DidExchangeState.InvitationSent:
+    case DidExchangeState.InvitationReceived:
+      return { color: palette.primary, label: 'Invited', icon: 'send' }
+    case DidExchangeState.Abandoned:
+      return { color: palette.danger, label: 'Failed', icon: 'x-circle' }
+    default:
+      return { color: palette.muted, label: state, icon: 'help-circle' }
+  }
+}
+
+const ConnectionItem: React.FC<ConnectionItemProps> = ({ name, createdAt, state, onPress, testID }) => {
+  const stateInfo = getStateInfo(state)
+
   return (
     <Pressable style={styles.connectionItem} onPress={onPress} testID={testID}>
       <View style={styles.connectionAvatar}>
         <FeatherIcon name="user" size={24} color={palette.text} />
+        {/* State indicator dot */}
+        <View style={[styles.stateIndicator, { backgroundColor: stateInfo.color }]} />
       </View>
       <View style={styles.connectionInfo}>
         <Text style={styles.connectionName}>{name}</Text>
-        <Text style={styles.connectionDate}>{createdAt}</Text>
+        <View style={styles.connectionMeta}>
+          <View style={styles.stateContainer}>
+            <FeatherIcon name={stateInfo.icon as any} size={12} color={stateInfo.color} />
+            <Text style={[styles.stateText, { color: stateInfo.color }]}>{stateInfo.label}</Text>
+          </View>
+          <Text style={styles.connectionDate}>{createdAt}</Text>
+        </View>
       </View>
       <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
     </Pressable>
@@ -36,15 +68,19 @@ const ConnectionItem: React.FC<ConnectionItemProps> = ({ name, createdAt, onPres
 
 const ESSIConnections: React.FC = () => {
   const { t } = useTranslation()
-  const navigation = useNavigation<StackNavigationProp<any>>()
+  const navigation = useNavigation<StackNavigationProp<ContactStackParams>>()
   const { records: connections } = useConnections()
 
   const handleScanPress = () => {
     navigation.navigate(Stacks.ConnectStack as any, { screen: Screens.Scan })
   }
 
+  const handleCreateInvitePress = () => {
+    navigation.navigate(Screens.ESSICreateInvite)
+  }
+
   const handleConnectionPress = (connectionId: string) => {
-    navigation.navigate(Screens.ContactDetails as any, { connectionId })
+    navigation.navigate(Screens.Chat, { connectionId })
   }
 
   const renderEmptyState = () => (
@@ -59,11 +95,22 @@ const ESSIConnections: React.FC = () => {
     </View>
   )
 
+  const formatConnectionDate = (createdAt: Date | string | undefined): string => {
+    if (!createdAt) return ''
+    try {
+      const date = createdAt instanceof Date ? createdAt : new Date(createdAt)
+      return formatTime(date, { shortMonth: true })
+    } catch {
+      return ''
+    }
+  }
+
   const renderConnectionItem = ({ item }: { item: any }) => (
     <ConnectionItem
       id={item.id}
       name={item.theirLabel || t('Contacts.UnknownContact')}
-      createdAt={new Date(item.createdAtMs).toLocaleDateString()}
+      createdAt={formatConnectionDate(item.createdAt)}
+      state={item.state as DidExchangeState}
       onPress={() => handleConnectionPress(item.id)}
       testID={testIdWithKey(`Connection-${item.id}`)}
     />
@@ -73,13 +120,22 @@ const ESSIConnections: React.FC = () => {
     <ESSIScreen
       headerTitle={t('Screens.Contacts')}
       headerRight={
-        <Pressable
-          onPress={handleScanPress}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          testID={testIdWithKey('ScanButton')}
-        >
-          <FeatherIcon name="camera" size={22} color={palette.text} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable
+            onPress={handleCreateInvitePress}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            testID={testIdWithKey('CreateInviteButton')}
+          >
+            <FeatherIcon name="user-plus" size={22} color={palette.text} />
+          </Pressable>
+          <Pressable
+            onPress={handleScanPress}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            testID={testIdWithKey('ScanButton')}
+          >
+            <FeatherIcon name="camera" size={22} color={palette.text} />
+          </Pressable>
+        </View>
       }
       testID={testIdWithKey('Connections')}
       scrollable={false}
@@ -101,6 +157,11 @@ const ESSIConnections: React.FC = () => {
 }
 
 const styles = StyleSheet.create({
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -132,6 +193,17 @@ const styles = StyleSheet.create({
     backgroundColor: palette.card,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  stateIndicator: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: palette.surfaceSecondary,
   },
   connectionInfo: {
     flex: 1,
@@ -140,6 +212,20 @@ const styles = StyleSheet.create({
     ...typography.bodyBold,
     color: palette.text,
     marginBottom: spacing.xxs,
+  },
+  connectionMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  stateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  stateText: {
+    ...typography.caption,
+    fontWeight: '500',
   },
   connectionDate: {
     ...typography.caption,
