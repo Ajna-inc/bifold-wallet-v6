@@ -13,6 +13,7 @@ import {
   Agent,
   AutoAcceptCredential,
   AutoAcceptProof,
+  BasicMessagesModule,
   ConnectionsModule,
   CredentialsModule,
   DidsModule,
@@ -127,6 +128,7 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
       ],
       registrars: [new KanonDIDRegistrar(ledgerService)],
     }),
+    basicMessages:new BasicMessagesModule()
   }
 }
 
