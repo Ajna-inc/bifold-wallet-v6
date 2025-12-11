@@ -51,7 +51,7 @@ export const defaultState: State = {
     useDevVerifierTemplates: false,
     acceptDevCredentials: false,
     useDataRetention: true,
-    enableWalletNaming: false,
+    enableWalletNaming: true,
     walletName: generateRandomWalletName(),
     preventAutoLock: false,
     enableShareableLink: false,

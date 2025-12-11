@@ -36,8 +36,6 @@ import {
 import { useCredentialConnectionLabel } from '../utils/helpers'
 import { buildFieldsFromAnonCredsCredential } from '../utils/oca'
 import { testIdWithKey } from '../utils/testable'
-
-import CredentialOfferAccept from './CredentialOfferAccept'
 import { BaseTourID } from '../types/tour'
 import { ThemedText } from '../components/texts/ThemedText'
 
@@ -78,7 +76,10 @@ const CredentialOffer: React.FC<CredentialOfferProps> = ({ navigation, credentia
   const { start } = useTour()
   const screenIsFocused = useIsFocused()
   const goalCode = useOutOfBandByConnectionId(credential?.connectionId ?? '')?.outOfBandInvitation?.goalCode
-  const [ConnectionAlert] = useServices([TOKENS.COMPONENT_CONNECTION_ALERT])
+  const [ConnectionAlert, CredentialOfferAccept] = useServices([
+    TOKENS.COMPONENT_CONNECTION_ALERT,
+    TOKENS.COMPONENT_CREDENTIAL_OFFER_ACCEPT,
+  ])
 
   const styles = StyleSheet.create({
     headerTextContainer: {

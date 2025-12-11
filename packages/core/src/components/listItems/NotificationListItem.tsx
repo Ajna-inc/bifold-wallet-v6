@@ -46,6 +46,7 @@ export enum NotificationType {
   Revocation = 'Revocation',
   Custom = 'Custom',
   Proof = 'Proof',
+  Workflow = 'Workflow',
 }
 
 export interface NotificationListItemProps {

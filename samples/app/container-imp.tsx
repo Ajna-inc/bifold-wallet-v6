@@ -8,6 +8,8 @@ import ESSIOnboarding from '../../packages/core/src/screens/essi/ESSIOnboarding'
 import ESSIOnboardingPages from '../../packages/core/src/screens/essi/ESSIOnboardingPages'
 import ESSITerms from '../../packages/core/src/screens/essi/ESSITerms'
 import ESSIBiometry from '../../packages/core/src/screens/essi/ESSIBiometry'
+import ESSIChat from '../../packages/core/src/screens/essi/ESSIChat'
+import ESSICredentialOfferAccept from '../../packages/core/src/screens/essi/ESSICredentialOfferAccept'
 
 export class AppContainer implements Container {
   private _container: DependencyContainer
@@ -34,6 +36,8 @@ export class AppContainer implements Container {
     this.container.registerInstance(TOKENS.SCREEN_ONBOARDING_PAGES, ESSIOnboardingPages)
     this.container.registerInstance(TOKENS.SCREEN_TERMS, { screen: ESSITerms, version: '1' })
     this.container.registerInstance(TOKENS.SCREEN_BIOMETRY, ESSIBiometry)
+    this.container.registerInstance(TOKENS.SCREEN_CHAT, ESSIChat)
+    this.container.registerInstance(TOKENS.COMPONENT_CREDENTIAL_OFFER_ACCEPT, ESSICredentialOfferAccept)
 
     // Override screen options to hide headers for ESSI screens
     const DefaultScreenOptionsDictionary = this.container.resolve(TOKENS.OBJECT_SCREEN_CONFIG)

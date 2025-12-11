@@ -37,6 +37,7 @@ import { useAgent } from '@credo-ts/react-hooks'
 import { anoncreds } from '@hyperledger/anoncreds-react-native' 
 import { ariesAskar } from '@hyperledger/aries-askar-react-native'
 import { EthereumLedgerService, KanonAnonCredsRegistry, KanonDIDRegistrar, KanonDIDResolver, KanonModule, KanonModuleConfig } from 'kanon-react-native'
+import { WorkflowModule } from '@ajna-inc/workflow'
 
 interface GetAgentModulesOptions {
   indyNetworks?: IndyVdrPoolConfig[]
@@ -128,7 +129,13 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
       ],
       registrars: [new KanonDIDRegistrar(ledgerService)],
     }),
-    basicMessages:new BasicMessagesModule()
+    basicMessages: new BasicMessagesModule(),
+    workflow: new WorkflowModule({
+      enableProblemReport: true,
+      enablePaymentsEventMapping: false,
+      enableAutoDiscoverOnStart: true,
+      discoveryTimeoutMs: 30000,
+    }),
   }
 }
 

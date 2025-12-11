@@ -8,7 +8,7 @@ import { useTheme } from '../contexts/theme'
 import ListProofRequests from '../screens/ListProofRequests'
 import MobileVerifierLoading from '../screens/MobileVerifierLoading'
 import ProofChangeCredential from '../screens/ProofChangeCredential'
-import ProofDetails from '../screens/ProofDetails'
+import ESSIProofDetails from '../screens/essi/ESSIProofDetails'
 import ProofRequestDetails from '../screens/ProofRequestDetails'
 import ProofRequestUsageHistory from '../screens/ProofRequestUsageHistory'
 import ProofRequesting from '../screens/ProofRequesting'
@@ -75,27 +75,10 @@ const ProofRequestStack: React.FC = () => {
       />
       <Stack.Screen
         name={Screens.ProofDetails}
-        component={ProofDetails}
-        options={({ navigation, route }) => ({
-          title: '',
-          headerLeft: () => (
-            <IconButton
-              buttonLocation={ButtonLocation.Left}
-              accessibilityLabel={t('Global.Back')}
-              testID={testIdWithKey('BackButton')}
-              onPress={() => {
-                if (route.params.isHistory) {
-                  navigation.goBack()
-                } else {
-                  navigation.navigate(Screens.ProofRequests, {})
-                }
-              }}
-              icon="arrow-left"
-            />
-          ),
-          headerRight: () => <HeaderRightHome />,
-          ...ScreenOptionsDictionary[Screens.ProofDetails],
-        })}
+        component={ESSIProofDetails}
+        options={{
+          headerShown: false,
+        }}
       />
       <Stack.Screen
         name={Screens.ProofRequestUsageHistory}

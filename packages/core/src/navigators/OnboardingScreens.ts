@@ -92,6 +92,7 @@ export const getOnboardingScreens = (
   {
     name: Screens.NameWallet,
     options: () => ({
+      headerShown: false,
       title: t('Screens.NameWallet'),
       headerLeft: () => false,
       ...ScreenOptionsDictionary[Screens.NameWallet],

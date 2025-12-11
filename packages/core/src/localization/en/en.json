@@ -52,7 +52,8 @@
     "Send": "Send",
     "Reset": "Reset",
     "ViewJSON": "View JSON Details",
-    "RefreshCredentials": "Refresh Credentials"
+    "RefreshCredentials": "Refresh Credentials",
+    "Loading": "Loading..."
   },
   "Toast": {
     "OpenIDCredRefreshing": {
@@ -481,7 +482,11 @@
     "AddContact": "Add Contact",
     "UnknownContact": "Unknown Contact",
     "Contacts": "Contacts",
-    "ScanQRCode": "Scan QR code to connect"
+    "ScanQRCode": "Scan QR code to connect",
+    "StateConnected": "Connected",
+    "StatePending": "Pending",
+    "StateInvited": "Invited",
+    "StateFailed": "Failed"
   },
   "ContactDetails": {
     "Created": "Created",
@@ -529,7 +534,8 @@
     "AddCredential": "Add Credential",
     "AddGovernmentID": "Add Government ID",
     "UnknownCredential": "Unknown Credential",
-    "UnknownIssuer": "Unknown Issuer"
+    "UnknownIssuer": "Unknown Issuer",
+    "MoreAttributes": "+{{count}} more"
   },
   "GovernmentID": {
     "SecureIDStorage": "Secure ID Storage",
@@ -615,7 +621,9 @@
     "CredentialRemoved": "Credential removed",
     "IssuedBy": "Issued by:",
     "RemoveCredential": "Remove Credential",
-    "NavigateToIssuerDetailsHint": "Tap to navigate to issuer details"
+    "NavigateToIssuerDetailsHint": "Tap to navigate to issuer details",
+    "Active": "Active",
+    "Attributes": "Attributes"
   },
   "Home": {
     "Notification": "Notification",
@@ -660,7 +668,11 @@
     "BadQRCodeDescription": "Ths QR code scanned doesn't work with ESSI Wallet. ESSI Wallet only works with participating services.\n\nIt currently can't add digital credentials by taking photos of physical ones.",
     "ErrorDetails": "Scan error details",
     "ShowDetails": "Show error details",
-    "NoDetails": "No error details available"
+    "NoDetails": "No error details available",
+    "ClipboardEmpty": "Clipboard is empty",
+    "ClipboardEmptyDescription": "Copy an invitation link to your clipboard first",
+    "ClipboardError": "Failed to read from clipboard",
+    "PasteInvitation": "Paste invitation"
   },
   "PasteUrl": {
     "PasteUrl": "Paste a URL",
@@ -736,12 +748,16 @@
     "CredentialDeclined": "Credential declined",
     "CredentialOnTheWay": "Your credential is on the way",
     "NewCredentialOffer": "New Credential Offer",
+    "TapToView": "Tap to view and accept",
+    "NewCredential": "New",
+    "CredentialData": "Credential Data",
     "IsOfferingYouACredential": "is offering you a credential",
     "ConfirmDeclinedTitle": "Are you sure you want to decline this credential?",
     "ConfirmDeclinedMessage": "In order to receive the credential offer again, you will need to reapply with the issuer.",
     "ConfirmDecline": "Yes, decline this credential",
     "AbortDecline": "No, go back",
     "DeclineTitle": "Decline credential offer?",
+    "DeclineConfirmation": "You will need to request this credential again from the issuer if you decline.",
     "Declined": "Declined",
     "DeclineParagraph1": "In order to receive the credential offer again, you will need to restart the issuing process again with the issuing service.",
     "DeclineParagraph1WithIssuerName": "If you change your mind you will need to request the card from {{ issuer }} again.",
@@ -785,6 +801,7 @@
     "PresentationMetadataNotFound": "Could not find presentation metadata",
     "CredentialMetadataNotFound": "Could not find credential metadata",
     "NewProofRequest": "New Proof Request",
+    "TapToView": "Tap to view and respond",
     "NotAvailableInYourWallet": "Not in your wallet",
     "MissingAttribute": "{{ name }} is missing",
     "PredicateNotSatisfied": "Requirement not met",
@@ -805,7 +822,11 @@
     "ConfirmDecline": "Yes, decline this proof request",
     "AbortDecline": "No, go back",
     "DeclineTitle": "Decline proof request?",
+    "DeclineConfirmation": "Are you sure you want to decline this proof request? You will need to restart the process with the service to receive it again.",
     "Declined": "Declined",
+    "Available": "Available",
+    "Missing": "Missing",
+    "RequestedCredentials": "Requested Credentials",
     "ReviewSentInformation": "You shared the following information from {{count}} credentials with",
     "ReviewSentInformation_one": "You shared the following information from {{count}} credential with",
     "ReviewSentInformation_other": "You shared the following information from {{count}} credentials with",
@@ -886,7 +907,7 @@
     "Never": "Never"
   },
   "TabStack": {
-    "Home": "Notifications",
+    "Home": "Home",
     "Scan": "Scan",
     "Credentials": "Credentials",
     "Settings": "Settings"
@@ -1048,6 +1069,49 @@
     "ProofRequestSatisfied": "shared information",
     "Actions": "More",
     "Details": "Details"
+  },
+  "Workflow": {
+    "NewWorkflowRequest": "New Workflow Request",
+    "TapToView": "Tap to view and continue",
+    "Workflow": "Workflow",
+    "Workflows": "Workflows",
+    "NoWorkflows": "No workflows",
+    "Loading": "Loading workflows...",
+    "Error": "Error loading workflows",
+    "EmptyTitle": "No Workflows",
+    "EmptySubtitle": "Workflows will appear here when initiated by your connections",
+    "EmptyHint": "Connect with organizations to get started",
+    "NotAvailable": "Workflows not available",
+    "FailedToLoad": "Failed to load workflows",
+    "EnterValue": "Enter value...",
+    "Submit": "Submit",
+    "Input": "Input",
+    "Complete": "Workflow Complete",
+    "Instructions": "Instructions",
+    "CollectedInfo": "Collected Information",
+    "YouAreInitiator": "You are the Initiator",
+    "YouAreParticipant": "You are the Participant",
+    "PauseWorkflow": "Pause Workflow",
+    "CancelWorkflow": "Cancel Workflow",
+    "ResumeWorkflow": "Resume Workflow",
+    "CancelConfirmTitle": "Cancel Workflow?",
+    "CancelConfirmMessage": "This will permanently cancel the workflow. This action cannot be undone.",
+    "PauseConfirmTitle": "Pause Workflow?",
+    "PauseConfirmMessage": "You can resume this workflow later.",
+    "ResumeConfirmTitle": "Resume Workflow?",
+    "ResumeConfirmMessage": "This will resume the paused workflow.",
+    "WorkflowCancelled": "Workflow cancelled successfully",
+    "WorkflowPaused": "Workflow paused",
+    "WorkflowResumed": "Workflow resumed",
+    "CancelFailed": "Failed to cancel workflow",
+    "PauseFailed": "Failed to pause workflow",
+    "ResumeFailed": "Failed to resume workflow",
+    "WorkflowActions": "Workflow Actions",
+    "ActionFailed": "Action Failed",
+    "ActionFailedDescription": "Failed to perform action. Please try again.",
+    "PauseConfirmation": "You can resume this workflow later. Are you sure you want to pause?",
+    "ResumeConfirmation": "This will resume the workflow from where it was paused.",
+    "CancelConfirmation": "This will permanently cancel the workflow. This action cannot be undone."
   },
   "Verifier": {
     "UseVerifierCapability": "Use Verifier capability?",

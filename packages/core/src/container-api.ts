@@ -26,6 +26,7 @@ import { PINExplainerProps } from './screens/PINExplainer'
 import { CredentialListFooterProps } from './types/credential-list-footer'
 import { ContactListItemProps } from './components/listItems/ContactListItem'
 import { ContactCredentialListItemProps } from './components/listItems/ContactCredentialListItem'
+import { CredentialOfferAcceptProps } from './screens/CredentialOfferAccept'
 import { InlineErrorConfig } from './types/error'
 import { BifoldLogger } from './services/logger'
 import { AgentSetupReturnType } from './hooks/useBifoldAgentSetup'
@@ -69,6 +70,7 @@ export const SCREEN_TOKENS = {
   SCREEN_PIN_EXPLAINER: 'screen.pin-explainer',
   SCREEN_PIN_CREATE: 'screen.pin-create',
   SCREEN_PIN_ENTER: 'screen.pin-enter',
+  SCREEN_CHAT: 'screen.chat',
 } as const
 
 export const NAV_TOKENS = {
@@ -91,6 +93,7 @@ export const COMPONENT_TOKENS = {
   COMPONENT_CONTACT_LIST_ITEM: 'component.contact-list-item',
   COMPONENT_CONTACT_DETAILS_CRED_LIST_ITEM: 'component.contact-details-cred-list-item',
   COMPONENT_CONNECTION_ALERT: 'component.connection-alert',
+  COMPONENT_CREDENTIAL_OFFER_ACCEPT: 'component.credential-offer-accept',
 } as const
 
 export const NOTIFICATION_TOKENS = {
@@ -196,6 +199,7 @@ export type TokenMapping = {
   [TOKENS.SCREEN_PIN_EXPLAINER]: React.FC<PINExplainerProps>
   [TOKENS.SCREEN_PIN_CREATE]: React.FC
   [TOKENS.SCREEN_PIN_ENTER]: React.FC
+  [TOKENS.SCREEN_CHAT]: React.FC<any>
   [TOKENS.HOOK_USE_AGENT_SETUP]: () => AgentSetupReturnType
   [TOKENS.FN_ONBOARDING_DONE]: FN_ONBOARDING_DONE
   [TOKENS.LOAD_STATE]: LoadStateFn
@@ -236,6 +240,7 @@ export type TokenMapping = {
   [TOKENS.CUSTOM_NAV_STACK_1]: React.FC
   [TOKENS.NAV_TAB_STACK]: React.FC
   [TOKENS.COMPONENT_CONNECTION_ALERT]: React.FC<{ connectionLabel?: string }>
+  [TOKENS.COMPONENT_CREDENTIAL_OFFER_ACCEPT]: React.FC<CredentialOfferAcceptProps>
   [TOKENS.UTIL_AGENT_BRIDGE]: AgentBridge
   [TOKENS.UTIL_REFRESH_ORCHESTRATOR]: IRefreshOrchestrator
 }

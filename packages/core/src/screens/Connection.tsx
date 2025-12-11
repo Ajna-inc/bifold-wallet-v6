@@ -15,8 +15,8 @@ import { DeviceEventEmitter, EmitterSubscription, BackHandler, View, StyleSheet 
 import { useConnectionByOutOfBandId, useOutOfBandById } from '../hooks/connections'
 import { DeliveryStackParams, Screens, Stacks, TabStacks } from '../types/navigators'
 import LoadingPlaceholder, { LoadingPlaceholderWorkflowType } from '../components/views/LoadingPlaceholder'
-import ProofRequest from './ProofRequest'
-import CredentialOffer from './CredentialOffer'
+import ESSIProofRequest from './essi/ESSIProofRequest'
+import ESSICredentialOffer from './essi/ESSICredentialOffer'
 
 import { useServices, TOKENS } from '../container-api'
 import { AttestationEventTypes } from '../types/attestation'
@@ -95,14 +95,14 @@ const Connection: React.FC<ConnectionProps> = ({ navigation, route }) => {
     try {
       if (!(agent && historyEnabled)) {
         logger.trace(
-          `[${CredentialOffer.name}]:[logHistoryRecord] Skipping history log, either history function disabled or agent undefined!`
+          `[${ESSICredentialOffer.name}]:[logHistoryRecord] Skipping history log, either history function disabled or agent undefined!`
         )
         return
       }
       const historyManager = historyManagerCurried(agent)
 
       if (!connection) {
-        logger.error(`[${CredentialOffer.name}]:[logHistoryRecord] Cannot save history, credential undefined!`)
+        logger.error(`[${ESSICredentialOffer.name}]:[logHistoryRecord] Cannot save history, credential undefined!`)
         return
       }
 
@@ -116,7 +116,7 @@ const Connection: React.FC<ConnectionProps> = ({ navigation, route }) => {
       }
       historyManager.saveHistory(recordData)
     } catch (err: unknown) {
-      logger.error(`[${CredentialOffer.name}]:[logHistoryRecord] Error saving history: ${err}`)
+      logger.error(`[${ESSICredentialOffer.name}]:[logHistoryRecord] Error saving history: ${err}`)
     }
   }, [agent, historyEnabled, logger, historyManagerCurried, connection])
 
@@ -124,10 +124,30 @@ const Connection: React.FC<ConnectionProps> = ({ navigation, route }) => {
     (connectionId: string) => {
       dispatch({ inProgress: false })
       if (enableChat) {
+        // Navigate to Chat within TabStack -> ContactStack to keep bottom nav visible
         navigation.getParent()?.dispatch(
           CommonActions.reset({
-            index: 1,
-            routes: [{ name: Stacks.TabStack }, { name: Screens.Chat, params: { connectionId } }],
+            index: 0,
+            routes: [
+              {
+                name: Stacks.TabStack,
+                state: {
+                  routes: [
+                    {
+                      name: TabStacks.ContactStack,
+                      state: {
+                        routes: [
+                          { name: Screens.Contacts },
+                          { name: Screens.Chat, params: { connectionId } },
+                        ],
+                        index: 1,
+                      },
+                    },
+                  ],
+                  index: 1, // ContactStack is at index 1 in the Tab Navigator
+                },
+              },
+            ],
           })
         )
       } else {
@@ -190,7 +210,7 @@ const Connection: React.FC<ConnectionProps> = ({ navigation, route }) => {
     }
 
     if (credentialId) {
-      navigation.setOptions({ title: t('Screens.CredentialOffer') })
+      navigation.setOptions({ headerShown: false })
       dispatch({ inProgress: false, shouldShowOfferComponent: true })
       return
     }
@@ -266,7 +286,7 @@ const Connection: React.FC<ConnectionProps> = ({ navigation, route }) => {
     if (goalCode === GoalCodes.credentialOffer) {
       logger?.info(`Connection: Handling ${goalCode} goal code, navigate to CredentialOffer`)
 
-      navigation.setOptions({ title: t('Screens.CredentialOffer') })
+      navigation.setOptions({ headerShown: false })
       dispatch({ inProgress: false, shouldShowProofComponent: false, shouldShowOfferComponent: true })
 
       return
@@ -380,11 +400,11 @@ const Connection: React.FC<ConnectionProps> = ({ navigation, route }) => {
     }
 
     if (state.shouldShowProofComponent) {
-      return <ProofRequest proofId={proofId ?? state.notificationRecord.id} navigation={navigation} />
+      return <ESSIProofRequest proofId={proofId ?? state.notificationRecord.id} navigation={navigation} />
     }
 
     if (state.shouldShowOfferComponent) {
-      return <CredentialOffer credentialId={credentialId ?? state.notificationRecord.id} navigation={navigation} />
+      return <ESSICredentialOffer credentialId={credentialId ?? state.notificationRecord.id} navigation={navigation} />
     }
   }
 

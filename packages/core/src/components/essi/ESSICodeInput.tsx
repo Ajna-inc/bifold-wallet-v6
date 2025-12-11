@@ -8,29 +8,61 @@ interface ESSICodeInputProps {
   secureTextEntry?: boolean
   testID?: string
   autoReset?: boolean
+  useCustomKeypad?: boolean
 }
 
 export interface ESSICodeInputRef {
   reset: () => void
   focus: () => void
+  addDigit: (digit: string) => void
+  deleteDigit: () => void
+  getCode: () => string
 }
 
 const ESSICodeInputComponent = (
-  { length = 6, onComplete, secureTextEntry = true, testID, autoReset = false }: ESSICodeInputProps,
+  { length = 6, onComplete, secureTextEntry = true, testID, autoReset = false, useCustomKeypad = false }: ESSICodeInputProps,
   ref: React.ForwardedRef<ESSICodeInputRef>
 ) => {
   const [code, setCode] = useState('')
   const [shouldReset, setShouldReset] = useState(false)
   const inputRef = useRef<TextInput>(null)
 
+  const handleCodeChange = (newCode: string) => {
+    setCode(newCode)
+    if (newCode.length === length) {
+      onComplete(newCode)
+      if (autoReset) {
+        setTimeout(() => {
+          setCode('')
+          setShouldReset(true)
+        }, 300)
+      }
+    }
+  }
+
   useImperativeHandle(ref, () => ({
     reset: () => {
       setCode('')
-      inputRef.current?.focus()
+      if (!useCustomKeypad) {
+        inputRef.current?.focus()
+      }
     },
     focus: () => {
       inputRef.current?.focus()
     },
+    addDigit: (digit: string) => {
+      if (code.length < length) {
+        const newCode = code + digit
+        handleCodeChange(newCode)
+      }
+    },
+    deleteDigit: () => {
+      if (code.length > 0) {
+        const newCode = code.slice(0, -1)
+        setCode(newCode)
+      }
+    },
+    getCode: () => code,
   }))
 
   useEffect(() => {
@@ -41,17 +73,7 @@ const ESSICodeInputComponent = (
 
   const handleChangeText = (text: string) => {
     const numericText = text.replace(/[^0-9]/g, '').slice(0, length)
-    setCode(numericText)
-
-    if (numericText.length === length) {
-      onComplete(numericText)
-      if (autoReset) {
-        setTimeout(() => {
-          setCode('')
-          setShouldReset(true)
-        }, 300)
-      }
-    }
+    handleCodeChange(numericText)
   }
 
   const boxes = Array.from({ length }, (_, i) => {
@@ -68,17 +90,23 @@ const ESSICodeInputComponent = (
 
   return (
     <View style={styles.container} testID={testID}>
-      <TextInput
-        ref={inputRef}
-        value={code}
-        onChangeText={handleChangeText}
-        keyboardType="number-pad"
-        maxLength={length}
-        style={styles.hiddenInput}
-        autoFocus
-        testID={`${testID}-input`}
-      />
-      <Pressable style={styles.boxes} onPress={() => inputRef.current?.focus()} testID={`${testID}-boxes`}>
+      {!useCustomKeypad && (
+        <TextInput
+          ref={inputRef}
+          value={code}
+          onChangeText={handleChangeText}
+          keyboardType="number-pad"
+          maxLength={length}
+          style={styles.hiddenInput}
+          autoFocus
+          testID={`${testID}-input`}
+        />
+      )}
+      <Pressable
+        style={styles.boxes}
+        onPress={() => !useCustomKeypad && inputRef.current?.focus()}
+        testID={`${testID}-boxes`}
+      >
         {boxes}
       </Pressable>
     </View>
@@ -92,6 +120,9 @@ export const ESSICodeInput = forwardRef<ESSICodeInputRef, ESSICodeInputProps>(ES
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
+    width: '100%',
+    // Match keypad horizontal padding so PIN boxes align with keypad width
+    paddingHorizontal: spacing.lg,
   },
   hiddenInput: {
     position: 'absolute',
@@ -101,10 +132,12 @@ const styles = StyleSheet.create({
   },
   boxes: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.xs,
+    justifyContent: 'space-between',
+    width: '100%',
   },
   box: {
-    width: 48,
+    flex: 1,
     height: 56,
     borderRadius: radius.md,
     borderWidth: 2,

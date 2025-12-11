@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next'
 
 import { TOKENS, useServices } from '../container-api'
 import { useTheme } from '../contexts/theme'
-import CredentialDetails from '../screens/CredentialDetails'
+import ESSICredentialDetails from '../screens/essi/ESSICredentialDetails'
 import { NotificationStackParams, Screens } from '../types/navigators'
+import { palette } from '../theme/essi'
 
 import { useDefaultStackOptions } from './defaultStackOptions'
 
@@ -20,13 +21,12 @@ const NotificationStack: React.FC = () => {
   ])
 
   return (
-    <Stack.Navigator screenOptions={{ ...defaultStackOptions }}>
+    <Stack.Navigator screenOptions={{ ...defaultStackOptions, headerShown: false, cardStyle: { backgroundColor: palette.background } }}>
       <Stack.Screen
         name={Screens.CredentialDetails}
-        component={CredentialDetails}
+        component={ESSICredentialDetails}
         options={{
           title: t('Screens.CredentialDetails'),
-          ...ScreenOptionsDictionary[Screens.CredentialDetails],
         }}
       />
       {customNotification && (

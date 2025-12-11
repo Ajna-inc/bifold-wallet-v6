@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { View, Text, StyleSheet, Alert, Pressable } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 
-import { ESSIScreen, ESSICodeInput } from '../../components/essi'
+import { ESSIScreen, ESSICodeInput, ESSIKeypad } from '../../components/essi'
+import { ESSICodeInputRef } from '../../components/essi/ESSICodeInput'
 import { palette, spacing, typography } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 import { useAuth } from '../../contexts/auth'
@@ -18,6 +19,7 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
 
   const [attempts, setAttempts] = useState(0)
   const [isLocked, setIsLocked] = useState(false)
+  const codeInputRef = useRef<ESSICodeInputRef>(null)
 
   const handlePINComplete = async (pin: string) => {
     try {
@@ -73,6 +75,14 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
     ])
   }
 
+  const handleDigitPress = (digit: string) => {
+    codeInputRef.current?.addDigit(digit)
+  }
+
+  const handleDeletePress = () => {
+    codeInputRef.current?.deleteDigit()
+  }
+
   return (
     <ESSIScreen headerTitle={t('PIN.EnterPIN')} scrollable={false} testID={testIdWithKey('PINEnter')}>
       <View style={styles.container}>
@@ -81,10 +91,12 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
           <Text style={styles.subtitle}>{t('PIN.EnterPINToContinue')}</Text>
 
           <ESSICodeInput
+            ref={codeInputRef}
             length={6}
             onComplete={handlePINComplete}
             secureTextEntry={true}
             autoReset={true}
+            useCustomKeypad={true}
             testID={testIdWithKey('PINInput')}
           />
 
@@ -97,17 +109,18 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
           {isLocked && <Text style={styles.lockedText}>{t('PIN.AccountLocked')}</Text>}
         </View>
 
-        <View style={styles.footer}>
-          <Pressable
-            style={styles.biometricButton}
-            onPress={handleBiometricPress}
+        <View style={styles.keypadContainer}>
+          <ESSIKeypad
+            onDigitPress={handleDigitPress}
+            onDeletePress={handleDeletePress}
+            onBiometricPress={handleBiometricPress}
+            showBiometric={true}
             disabled={isLocked}
-            testID={testIdWithKey('BiometricButton')}
-          >
-            <MaterialCommunityIcons name="fingerprint" size={48} color={isLocked ? palette.muted : palette.primary} />
-            <Text style={[styles.biometricText, isLocked && styles.disabledText]}>{t('PIN.UseBiometrics')}</Text>
-          </Pressable>
+            testID={testIdWithKey('PINKeypad')}
+          />
+        </View>
 
+        <View style={styles.footer}>
           <Pressable onPress={handleForgotPIN} style={styles.forgotButton} testID={testIdWithKey('ForgotPINButton')}>
             <Text style={styles.forgotText}>{t('PIN.ForgotPIN')}</Text>
           </Pressable>
@@ -120,13 +133,12 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: spacing.gutter,
   },
   content: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingBottom: spacing.xxl,
+    paddingTop: spacing.xl,
+    paddingHorizontal: spacing.gutter,
+    marginBottom: spacing.lg,
   },
   title: {
     ...typography.title,
@@ -152,24 +164,17 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.md,
   },
+  keypadContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+  },
   footer: {
     alignItems: 'center',
     paddingBottom: spacing.xl,
-  },
-  biometricButton: {
-    alignItems: 'center',
-    padding: spacing.md,
-  },
-  biometricText: {
-    ...typography.body,
-    color: palette.primary,
-    marginTop: spacing.xs,
-  },
-  disabledText: {
-    color: palette.muted,
+    paddingTop: spacing.md,
   },
   forgotButton: {
-    marginTop: spacing.md,
     padding: spacing.sm,
   },
   forgotText: {

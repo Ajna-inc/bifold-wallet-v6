@@ -13,6 +13,7 @@ import { StackNavigationProp } from '@react-navigation/stack'
 import React, { Fragment, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking } from 'react-native'
+import type { WorkflowInstanceRecord } from '@ajna-inc/workflow'
 
 import { ChatEvent } from '../components/chat/ChatEvent'
 import { ExtendedChatMessage, CallbackType } from '../components/chat/ChatMessage'
@@ -20,6 +21,7 @@ import { useStore } from '../contexts/store'
 import { useTheme } from '../contexts/theme'
 import { useCredentialsByConnectionId } from './credentials'
 import { useProofsByConnectionId } from './proofs'
+import { useWorkflows } from './useWorkflows'
 import { Role } from '../types/chat'
 import { RootStackParams, ContactStackParams, Screens, Stacks } from '../types/navigators'
 import {
@@ -80,6 +82,7 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
   const basicMessages = useBasicMessagesByConnectionId(connection?.id)
   const credentials = useCredentialsByConnectionId(connection?.id)
   const proofs = useProofsByConnectionId(connection?.id)
+  const { instances: workflows } = useWorkflows(connection?.id)
   const [theirLabel, setTheirLabel] = useState(getConnectionName(connection, store.preferences.alternateContactNames))
 
   // This useEffect is for properly rendering changes to the alt contact name, useMemo did not pick them up
@@ -237,6 +240,33 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
       })
     )
 
+    // Add workflow messages
+    transformedMessages.push(
+      ...workflows.map((record: WorkflowInstanceRecord) => {
+        // Workflows from the peer appear on the left, ours on the right
+        const role = Role.them
+        const userLabel = theirLabel
+        const templateName = ((record as any).templateId ?? record.id)
+          .replace(/[-_]/g, ' ')
+          .replace(/\b\w/g, (c: string) => c.toUpperCase())
+        const status = (record as any).status ?? 'Active'
+        const actionLabel = `Started workflow: ${templateName}`
+
+        return {
+          _id: `workflow-${record.id}`,
+          text: actionLabel,
+          renderEvent: () => <ChatEvent role={role} userLabel={userLabel} actionLabel={`${templateName} (${status})`} />,
+          createdAt: record.createdAt,
+          type: 'WorkflowInstanceRecord',
+          user: { _id: role },
+          messageOpensCallbackType: CallbackType.Workflow,
+          onDetails: () => {
+            navigation.navigate(Screens.WorkflowDetails as any, { instanceId: record.id })
+          },
+        }
+      })
+    )
+
     const connectedMessage = connection
       ? {
           _id: 'connected',
@@ -257,7 +287,7 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
         ? [...transformedMessages.sort((a: any, b: any) => b.createdAt - a.createdAt), connectedMessage]
         : transformedMessages.sort((a: any, b: any) => b.createdAt - a.createdAt)
     )
-  }, [ColorPalette, basicMessages, theme, credentials, t, navigation, proofs, theirLabel, connection])
+  }, [ColorPalette, basicMessages, theme, credentials, t, navigation, proofs, workflows, theirLabel, connection])
 
   return messages
 }

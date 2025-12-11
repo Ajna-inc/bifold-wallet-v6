@@ -5,7 +5,7 @@ import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import { useConnections } from '@credo-ts/react-hooks'
-import { DidExchangeState } from '@credo-ts/core'
+import { ConnectionType, DidExchangeState } from '@credo-ts/core'
 
 import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
@@ -22,27 +22,28 @@ interface ConnectionItemProps {
   testID?: string
 }
 
-const getStateInfo = (state: DidExchangeState): { color: string; label: string; icon: string } => {
+const getStateInfo = (state: DidExchangeState, t: (key: string) => string): { color: string; label: string; icon: string } => {
   switch (state) {
     case DidExchangeState.Completed:
-      return { color: palette.success, label: 'Connected', icon: 'check-circle' }
+      return { color: palette.success, label: t('Contacts.StateConnected'), icon: 'check-circle' }
     case DidExchangeState.ResponseSent:
     case DidExchangeState.ResponseReceived:
     case DidExchangeState.RequestSent:
     case DidExchangeState.RequestReceived:
-      return { color: palette.warning || '#FFA500', label: 'Pending', icon: 'clock' }
+      return { color: palette.warning || '#FFA500', label: t('Contacts.StatePending'), icon: 'clock' }
     case DidExchangeState.InvitationSent:
     case DidExchangeState.InvitationReceived:
-      return { color: palette.primary, label: 'Invited', icon: 'send' }
+      return { color: palette.primary, label: t('Contacts.StateInvited'), icon: 'send' }
     case DidExchangeState.Abandoned:
-      return { color: palette.danger, label: 'Failed', icon: 'x-circle' }
+      return { color: palette.danger, label: t('Contacts.StateFailed'), icon: 'x-circle' }
     default:
       return { color: palette.muted, label: state, icon: 'help-circle' }
   }
 }
 
 const ConnectionItem: React.FC<ConnectionItemProps> = ({ name, createdAt, state, onPress, testID }) => {
-  const stateInfo = getStateInfo(state)
+  const { t } = useTranslation()
+  const stateInfo = getStateInfo(state, t)
 
   return (
     <Pressable style={styles.connectionItem} onPress={onPress} testID={testID}>
@@ -69,7 +70,12 @@ const ConnectionItem: React.FC<ConnectionItemProps> = ({ name, createdAt, state,
 const ESSIConnections: React.FC = () => {
   const { t } = useTranslation()
   const navigation = useNavigation<StackNavigationProp<ContactStackParams>>()
-  const { records: connections } = useConnections()
+  const { records: allConnections } = useConnections()
+
+  // Filter out mediator connections
+  const connections = allConnections?.filter(
+    (conn) => !conn.connectionTypes?.includes(ConnectionType.Mediator)
+  ) || []
 
   const handleScanPress = () => {
     navigation.navigate(Stacks.ConnectStack as any, { screen: Screens.Scan })

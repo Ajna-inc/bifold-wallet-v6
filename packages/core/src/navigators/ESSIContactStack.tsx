@@ -5,13 +5,19 @@ import { useTranslation } from 'react-i18next'
 import { ContactStackParams, Screens } from '../types/navigators'
 import ESSIConnections from '../screens/essi/ESSIConnections'
 import ESSICreateInvite from '../screens/essi/ESSICreateInvite'
-import Chat from '../screens/Chat'
-import ContactDetails from '../screens/ContactDetails'
+import ESSIChat from '../screens/essi/ESSIChat'
+import ESSIContactDetails from '../screens/essi/ESSIContactDetails'
+import ESSICredentialDetails from '../screens/essi/ESSICredentialDetails'
+import ESSIProofDetails from '../screens/essi/ESSIProofDetails'
 import { palette } from '../theme/essi'
+import { useTheme } from '../contexts/theme'
+import { useDefaultStackOptions } from './defaultStackOptions'
 
 const ESSIContactStack: React.FC = () => {
   const Stack = createStackNavigator<ContactStackParams>()
   const { t } = useTranslation()
+  const theme = useTheme()
+  const defaultStackOptions = useDefaultStackOptions(theme)
 
   return (
     <Stack.Navigator
@@ -36,18 +42,31 @@ const ESSIContactStack: React.FC = () => {
       />
       <Stack.Screen
         name={Screens.Chat}
-        component={Chat}
+        component={ESSIChat}
         options={{
           title: t('Screens.Chat'),
-          headerShown: true,
         }}
       />
       <Stack.Screen
         name={Screens.ContactDetails}
-        component={ContactDetails}
+        component={ESSIContactDetails}
         options={{
           title: t('Screens.ContactDetails'),
-          headerShown: true,
+        }}
+      />
+      <Stack.Screen
+        name={Screens.CredentialDetails}
+        component={ESSICredentialDetails}
+        options={{
+          title: t('Screens.CredentialDetails'),
+        }}
+      />
+      <Stack.Screen
+        name={Screens.ProofDetails}
+        component={ESSIProofDetails}
+        options={{
+          headerShown: false,
+          title: t('Screens.ProofDetails'),
         }}
       />
     </Stack.Navigator>

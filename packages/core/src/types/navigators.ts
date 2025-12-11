@@ -71,6 +71,14 @@ export enum Screens {
   POELocationProof = 'POE Location Proof',
   // ESSI Screens
   ESSICreateInvite = 'Create Invite',
+  ESSICredentialDetails = 'ESSI Credential Details',
+  // Workflow Screens
+  WorkflowList = 'Workflows',
+  WorkflowDetails = 'Workflow Details',
+  // Settings Screens
+  About = 'About',
+  PrivacyPolicy = 'Privacy Policy',
+  HelpSupport = 'Help & Support',
 }
 
 export enum Stacks {
@@ -109,6 +117,9 @@ export type RootStackParams = {
   [Screens.CredentialDetails]: { credentialId: string }
   [Screens.OpenIDCredentialDetails]: { credentialId: string; type: OpenIDCredentialType }
   [Stacks.CustomNavStack1]: undefined
+  // Workflow Screens
+  [Screens.WorkflowList]: undefined
+  [Screens.WorkflowDetails]: { instanceId: string }
 }
 
 export type TabStackParams = {
@@ -166,6 +177,7 @@ export type CredentialStackParams = {
   [Screens.ESSIGovernmentIDTypes]: undefined
   [Screens.ESSIAadharImport]: undefined
   [Screens.ESSIAadharList]: undefined
+  [Screens.ESSICredentialDetails]: { credentialId: string }
 }
 
 export type HomeStackParams = {
@@ -202,6 +214,10 @@ export type SettingStackParams = {
   [Screens.BetaFeatures]: undefined
   [Screens.POETimeProof]: undefined
   [Screens.POELocationProof]: undefined
+  // Settings Info Screens
+  [Screens.About]: undefined
+  [Screens.PrivacyPolicy]: undefined
+  [Screens.HelpSupport]: undefined
 }
 
 export type NotificationStackParams = {

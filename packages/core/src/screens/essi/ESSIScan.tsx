@@ -3,6 +3,7 @@ import { StackScreenProps } from '@react-navigation/stack'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View, Text, Linking } from 'react-native'
+import Clipboard from '@react-native-clipboard/clipboard'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import { PERMISSIONS, Permission, RESULTS, Rationale, check, request, PermissionStatus } from 'react-native-permissions'
@@ -84,57 +85,27 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
     return Platform.OS === 'android' ? PERMISSIONS.ANDROID.CAMERA : PERMISSIONS.IOS.CAMERA
   }
 
-  const handlePermissionStatus = useCallback((status: PermissionStatus) => {
-    switch (status) {
-      case RESULTS.GRANTED:
-      case RESULTS.LIMITED:
+  const requestCameraPermission = useCallback(async () => {
+    try {
+      const permission = getCameraPermission()
+      logger.info('Requesting camera permission...')
+      const status = await request(permission)
+      logger.info(`Camera permission request result: ${status}`)
+
+      if (status === RESULTS.GRANTED || status === RESULTS.LIMITED) {
         setPermissionState('granted')
         setShowDisclosureModal(false)
         setShowBlockedModal(false)
-        break
-      case RESULTS.DENIED:
-        // On iOS, DENIED means not yet requested or denied but can request again
-        // On Android, DENIED means denied once but can request again
-        setPermissionState('denied')
-        setShowDisclosureModal(true)
-        break
-      case RESULTS.BLOCKED:
-        // User denied and selected "Don't ask again" - must go to settings
+      } else if (status === RESULTS.BLOCKED) {
         setPermissionState('blocked')
         setShowBlockedModal(true)
-        break
-      case RESULTS.UNAVAILABLE:
-        setPermissionState('unavailable')
-        Toast.show({
-          type: ToastType.Error,
-          text1: t('Global.Failure'),
-          text2: t('CameraDisclosure.CameraUnavailable') || 'Camera is not available on this device',
-          visibilityTime: 3000,
-          position: 'bottom',
-        })
-        break
-    }
-  }, [t])
+        setShowDisclosureModal(false)
+      } else {
+        // Still denied - show disclosure modal for retry
+        setPermissionState('denied')
+        setShowDisclosureModal(true)
+      }
 
-  const checkCameraPermission = useCallback(async () => {
-    try {
-      const permission = getCameraPermission()
-      const status = await check(permission)
-      logger.info(`Camera permission check result: ${status}`)
-      handlePermissionStatus(status)
-    } catch (error) {
-      logger.error(`Failed to check camera permission: ${error}`)
-      setPermissionState('denied')
-      setShowDisclosureModal(true)
-    }
-  }, [handlePermissionStatus, logger])
-
-  const requestCameraUse = async (rationale?: Rationale): Promise<boolean> => {
-    try {
-      const permission = getCameraPermission()
-      const status = await request(permission, rationale)
-      logger.info(`Camera permission request result: ${status}`)
-      handlePermissionStatus(status)
       return status === RESULTS.GRANTED || status === RESULTS.LIMITED
     } catch (error) {
       logger.error(`Failed to request camera permission: ${error}`)
@@ -147,12 +118,79 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
       })
       return false
     }
+  }, [logger, t])
+
+  const checkCameraPermission = useCallback(async () => {
+    try {
+      const permission = getCameraPermission()
+      const status = await check(permission)
+      logger.info(`Camera permission check result: ${status}`)
+
+      if (status === RESULTS.GRANTED || status === RESULTS.LIMITED) {
+        setPermissionState('granted')
+        setShowDisclosureModal(false)
+        setShowBlockedModal(false)
+      } else if (status === RESULTS.BLOCKED) {
+        setPermissionState('blocked')
+        setShowBlockedModal(true)
+      } else if (status === RESULTS.DENIED) {
+        // Permission not yet requested or can be requested again
+        // Automatically request it
+        await requestCameraPermission()
+      } else if (status === RESULTS.UNAVAILABLE) {
+        setPermissionState('unavailable')
+        Toast.show({
+          type: ToastType.Error,
+          text1: t('Global.Failure'),
+          text2: t('CameraDisclosure.CameraUnavailable') || 'Camera is not available on this device',
+          visibilityTime: 3000,
+          position: 'bottom',
+        })
+      }
+    } catch (error) {
+      logger.error(`Failed to check camera permission: ${error}`)
+      // Try requesting permission as fallback
+      await requestCameraPermission()
+    }
+  }, [logger, requestCameraPermission, t])
+
+  const requestCameraUse = async (rationale?: Rationale): Promise<boolean> => {
+    return requestCameraPermission()
   }
 
   const handleOpenSettings = async () => {
     await Linking.openSettings()
     navigation.goBack()
   }
+
+  const handlePasteFromClipboard = useCallback(async () => {
+    try {
+      const clipboardContent = await Clipboard.getString()
+
+      if (!clipboardContent || clipboardContent.trim().length === 0) {
+        Toast.show({
+          type: ToastType.Warn,
+          text1: t('Scan.ClipboardEmpty'),
+          text2: t('Scan.ClipboardEmptyDescription'),
+          visibilityTime: 2000,
+          position: 'bottom',
+        })
+        return
+      }
+
+      // Process the pasted content as an invitation
+      await handleCodeScan(clipboardContent.trim())
+    } catch (error) {
+      logger.error(`Failed to read clipboard: ${error}`)
+      Toast.show({
+        type: ToastType.Error,
+        text1: t('Global.Failure'),
+        text2: t('Scan.ClipboardError'),
+        visibilityTime: 2000,
+        position: 'bottom',
+      })
+    }
+  }, [handleCodeScan, logger, t])
 
   useEffect(() => {
     const initPermission = async () => {
@@ -266,6 +304,14 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
               style={styles.controlButton}
             >
               <FeatherIcon name="help-circle" size={24} color={palette.text} />
+            </Pressable>
+            <Pressable
+              onPress={handlePasteFromClipboard}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              testID={testIdWithKey('PasteFromClipboard')}
+              style={styles.controlButton}
+            >
+              <FeatherIcon name="clipboard" size={24} color={palette.text} />
             </Pressable>
             <Pressable
               onPress={() => setTorchActive(!torchActive)}

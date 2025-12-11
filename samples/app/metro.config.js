@@ -14,7 +14,11 @@ const packageDirs = [
 
 const watchFolders = [...packageDirs]
 
-const extraExclusionlist = []
+const extraExclusionlist = [
+  // Block @ajna-inc/payments from being bundled - it has Node.js dependencies (ethers, ws)
+  // that don't work with React Native/Metro bundler
+  path.join(__dirname, 'node_modules/@ajna-inc/payments'),
+]
 const extraNodeModules = {}
 
 for (const packageDir of packageDirs) {

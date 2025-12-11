@@ -6,6 +6,9 @@ import { SettingStackParams, Screens } from '../types/navigators'
 import ESSISettings from '../screens/essi/ESSISettings'
 import ESSIBiometry from '../screens/essi/ESSIBiometry'
 import ESSITerms from '../screens/essi/ESSITerms'
+import ESSIAbout from '../screens/essi/ESSIAbout'
+import ESSIPrivacyPolicy from '../screens/essi/ESSIPrivacyPolicy'
+import ESSIHelp from '../screens/essi/ESSIHelp'
 import Language from '../screens/Language'
 import PINChange from '../screens/PINChange'
 import PINChangeSuccess from '../screens/PINChangeSuccess'
@@ -147,6 +150,30 @@ const ESSISettingStack: React.FC = () => {
         component={POELocationProof}
         options={{
           title: t('Screens.POELocationProof'),
+        }}
+      />
+      <Stack.Screen
+        name={Screens.About}
+        component={ESSIAbout}
+        options={{
+          title: t('Settings.AboutApp'),
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name={Screens.PrivacyPolicy}
+        component={ESSIPrivacyPolicy}
+        options={{
+          title: t('Settings.PrivacyPolicy'),
+          headerShown: false,
+        }}
+      />
+      <Stack.Screen
+        name={Screens.HelpSupport}
+        component={ESSIHelp}
+        options={{
+          title: t('Settings.Help'),
+          headerShown: false,
         }}
       />
     </Stack.Navigator>

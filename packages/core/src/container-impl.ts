@@ -39,12 +39,14 @@ import OnboardingPages from './screens/OnboardingPages'
 import PINExplainer from './screens/PINExplainer'
 import PINCreate from './screens/PINCreate'
 import PINEnter from './screens/PINEnter'
+import ESSIChat from './screens/essi/ESSIChat'
 import Preface from './screens/Preface'
 import Scan from './screens/Scan'
 import Splash from './screens/Splash'
 import ScreenTerms, { TermsVersion } from './screens/Terms'
 import ToggleBiometry from './screens/ToggleBiometry'
 import UpdateAvailable from './screens/UpdateAvailable'
+import ESSICredentialOfferAccept from './screens/essi/ESSICredentialOfferAccept'
 import { loadLoginAttempt } from './services/keychain'
 import { BifoldLogger } from './services/logger'
 import { bifoldLoggerInstance } from './services/bifoldLogger'
@@ -142,6 +144,7 @@ export class MainContainer implements Container {
     this._container.registerInstance(TOKENS.SCREEN_PIN_EXPLAINER, PINExplainer)
     this._container.registerInstance(TOKENS.SCREEN_PIN_CREATE, PINCreate)
     this._container.registerInstance(TOKENS.SCREEN_PIN_ENTER, PINEnter)
+    this._container.registerInstance(TOKENS.SCREEN_CHAT, ESSIChat)
     this._container.registerInstance(TOKENS.HOOK_USE_AGENT_SETUP, useBifoldAgentSetup)
     this._container.registerInstance(TOKENS.STACK_ONBOARDING, OnboardingStack)
     this._container.registerInstance(TOKENS.NAV_TAB_STACK, TabStack)
@@ -175,6 +178,7 @@ export class MainContainer implements Container {
     this._container.registerInstance(TOKENS.COMPONENT_CONTACT_LIST_ITEM, ContactListItem)
     this._container.registerInstance(TOKENS.COMPONENT_CONTACT_DETAILS_CRED_LIST_ITEM, ContactCredentialListItem)
     this._container.registerInstance(TOKENS.COMPONENT_CONNECTION_ALERT, ConnectionAlert)
+    this._container.registerInstance(TOKENS.COMPONENT_CREDENTIAL_OFFER_ACCEPT, ESSICredentialOfferAccept)
     this._container.registerInstance(TOKENS.CACHE_CRED_DEFS, [])
     this._container.registerInstance(TOKENS.CACHE_SCHEMAS, [])
     this._container.registerInstance(TOKENS.INLINE_ERRORS, {

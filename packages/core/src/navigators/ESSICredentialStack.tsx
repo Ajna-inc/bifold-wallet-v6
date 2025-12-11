@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { CredentialStackParams, Screens } from '../types/navigators'
 import ESSICredentials from '../screens/essi/ESSICredentials'
+import ESSICredentialDetails from '../screens/essi/ESSICredentialDetails'
 import ESSIGovernmentIDTypes from '../screens/essi/ESSIGovernmentIDTypes'
 import ESSIAadharImport from '../screens/essi/ESSIAadharImport'
 import ESSIAadharList from '../screens/essi/ESSIAadharList'
@@ -25,6 +26,13 @@ const ESSICredentialStack: React.FC = () => {
         component={ESSICredentials}
         options={{
           title: t('Screens.Credentials'),
+        }}
+      />
+      <Stack.Screen
+        name={Screens.ESSICredentialDetails}
+        component={ESSICredentialDetails as React.ComponentType<any>}
+        options={{
+          title: t('Screens.CredentialDetails'),
         }}
       />
       <Stack.Screen

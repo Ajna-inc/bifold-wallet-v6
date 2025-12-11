@@ -1,6 +1,6 @@
 import { CredentialState } from '@credo-ts/core'
 import { useCredentialById, useAgent } from '@credo-ts/react-hooks'
-import { useNavigation } from '@react-navigation/native'
+import { CommonActions, useNavigation } from '@react-navigation/native'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native'
@@ -10,7 +10,7 @@ import Button, { ButtonType } from '../components/buttons/Button'
 import SafeAreaModal from '../components/modals/SafeAreaModal'
 import { useAnimatedComponents } from '../contexts/animated-components'
 import { useTheme } from '../contexts/theme'
-import { Screens, TabStacks } from '../types/navigators'
+import { Screens, Stacks, TabStacks } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 import { TOKENS, useServices } from '../container-api'
 import { ThemedText } from '../components/texts/ThemedText'
@@ -71,13 +71,36 @@ const CredentialOfferAccept: React.FC<CredentialOfferAcceptProps> = ({ visible, 
     throw new Error('Unable to fetch credential from Credo')
   }
 
-  const onBackToHomeTouched = useCallback(() => {
-    navigation.getParent()?.navigate(TabStacks.HomeStack, { screen: Screens.Home })
+  // Get root navigator by traversing up the parent chain
+  const getRootNavigator = useCallback(() => {
+    let nav = navigation
+    while (nav.getParent()) {
+      nav = nav.getParent()!
+    }
+    return nav
   }, [navigation])
 
+  const onBackToHomeTouched = useCallback(() => {
+    // Use reset to properly dismiss the modal and navigate
+    const rootNav = getRootNavigator()
+    rootNav.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: Stacks.TabStack, state: { routes: [{ name: TabStacks.HomeStack }] } }],
+      })
+    )
+  }, [getRootNavigator])
+
   const onDoneTouched = useCallback(() => {
-    navigation.getParent()?.navigate(TabStacks.CredentialStack, { screen: Screens.Credentials })
-  }, [navigation])
+    // Use reset to properly dismiss the modal and navigate to credentials
+    const rootNav = getRootNavigator()
+    rootNav.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: Stacks.TabStack, state: { routes: [{ name: TabStacks.CredentialStack }] } }],
+      })
+    )
+  }, [getRootNavigator])
 
   useEffect(() => {
     if (!credential) {

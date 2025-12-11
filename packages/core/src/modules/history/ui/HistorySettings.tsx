@@ -2,7 +2,7 @@ import { useAgent } from '@credo-ts/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet, View, Alert } from 'react-native'
 
 // eslint-disable-next-line import/no-named-as-default
 import { ButtonType } from '../../../components/buttons/Button-api'
@@ -89,24 +89,22 @@ const HistorySettings: React.FC<HistorySettingsProps> = () => {
       } else {
         await historyManager.handleStoreHistorySettings(historyOptionSelected)
       }
-      //TODO: Impliment Alert
-      //   setShowWarningDisclaimer(false)
-      //   setIsSuccess(true)
-      //   scrollViewRef.current?.scrollTo({
-      //     y: 0,
-      //     animated: true,
-      //   })
-      // console.log('History option saved')
+      // Show success alert
+      Alert.alert(
+        t('Global.Success'),
+        t('ActivityHistory.SettingsSaved') || 'Your history settings have been saved.',
+        [{ text: t('Global.Okay') }]
+      )
     } catch (e: unknown) {
-      //TODO: Impliment Alert
-      // console.log('Error:', e)
-      //   log(`[${SettingsActivityHistory.name}]: Handle history save: ${e}`, LogLevel.error)
-      //   Toast.show({
-      //     type: 'error',
-      //     text1: (e as Error)?.message || t('Global.Failure'),
-      //   })
+      // Show error alert
+      Alert.alert(
+        t('Global.Failure'),
+        (e as Error)?.message || t('Global.SomethingWentWrong'),
+        [{ text: t('Global.Okay') }]
+      )
+      logger.error(`[${HistorySettings.name}]: Handle history save: ${e}`)
     }
-  }, [historyManager, logger, historyOptionSelected, initialHistory])
+  }, [historyManager, logger, historyOptionSelected, initialHistory, t])
 
   /**
    * Find current set history
@@ -165,11 +163,35 @@ const HistorySettings: React.FC<HistorySettingsProps> = () => {
           <View style={{ marginBottom: 10 }} />
           <Button
             title={t('ActivityHistory.StopKeepingHistory')}
-            testID={actionButtonTestId}
-            accessibilityLabel={actionButtonLabel}
+            testID={testIdWithKey('StopKeepingHistory')}
+            accessibilityLabel={t('ActivityHistory.StopKeepingHistory')}
             buttonType={ButtonType.Secondary}
-            onPress={async () => {
-              // console.log('save history')
+            onPress={() => {
+              Alert.alert(
+                t('ActivityHistory.StopActivityHistoryScreen.Title') || 'Stop Activity History?',
+                t('ActivityHistory.StopActivityHistoryScreen.Description') || 'Your wallet will no longer keep activity history. This action cannot be undone.',
+                [
+                  { text: t('Global.Cancel'), style: 'cancel' },
+                  {
+                    text: t('Global.Confirm'),
+                    style: 'destructive',
+                    onPress: async () => {
+                      if (historyManager) {
+                        try {
+                          await historyManager.handleStoreHistorySettings({ id: 'Never', key: 0, value: 0 })
+                          Alert.alert(
+                            t('Global.Success'),
+                            t('ActivityHistory.HistoryDisabled') || 'Activity history has been disabled.',
+                            [{ text: t('Global.Okay') }]
+                          )
+                        } catch (e) {
+                          Alert.alert(t('Global.Failure'), (e as Error)?.message || t('Global.SomethingWentWrong'))
+                        }
+                      }
+                    },
+                  },
+                ]
+              )
             }}
           >
             {!continueEnabled && isLoading ? <ButtonLoading /> : null}

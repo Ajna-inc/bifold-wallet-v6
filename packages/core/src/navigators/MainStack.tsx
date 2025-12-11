@@ -10,17 +10,20 @@ import IconButton, { ButtonLocation } from '../components/buttons/IconButton'
 import { TOKENS, useServices } from '../container-api'
 import { useTheme } from '../contexts/theme'
 import HistoryStack from '../modules/history/navigation/HistoryStack'
-import Chat from '../screens/Chat'
 import { RootStackParams, Screens, Stacks, TabStacks } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
 import { useStore } from '../contexts/store'
 import { useTour } from '../contexts/tour/tour-context'
 import { useDeepLinks } from '../hooks/deep-links'
-import CredentialDetails from '../screens/CredentialDetails'
+import { useInAppNotifications } from '../hooks/useInAppNotifications'
+import ESSICredentialDetails from '../screens/essi/ESSICredentialDetails'
+import ESSIWorkflowList from '../screens/essi/ESSIWorkflowList'
+import ESSIWorkflowDetails from '../screens/essi/ESSIWorkflowDetails'
 import OpenIDCredentialDetails from '../modules/openid/screens/OpenIDCredentialDetails'
+import { palette } from '../theme/essi'
 
 import ConnectStack from './ConnectStack'
-import ContactStack from './ContactStack'
+import ESSIContactStack from './ESSIContactStack'
 import DeliveryStack from './DeliveryStack'
 import NotificationStack from './NotificationStack'
 import ProofRequestStack from './ProofRequestStack'
@@ -34,13 +37,15 @@ const MainStack: React.FC = () => {
   const [store] = useStore()
   const { agent } = useAgent()
   const defaultStackOptions = useDefaultStackOptions(theme)
-  const [CustomNavStack1, ScreenOptionsDictionary, TabStack] = useServices([
+  const [CustomNavStack1, ScreenOptionsDictionary, TabStack, ChatScreen] = useServices([
     TOKENS.CUSTOM_NAV_STACK_1,
     TOKENS.OBJECT_SCREEN_CONFIG,
     TOKENS.NAV_TAB_STACK,
+    TOKENS.SCREEN_CHAT,
   ])
   const declinedProofs = useProofByState([ProofState.Declined, ProofState.Abandoned])
   useDeepLinks()
+  useInAppNotifications()
 
   // remove connection on mobile verifier proofs if proof is rejected
   useEffect(() => {
@@ -76,11 +81,10 @@ const MainStack: React.FC = () => {
         <Stack.Screen name={Stacks.TabStack} component={TabStack} />
         <Stack.Screen
           name={Screens.CredentialDetails}
-          component={CredentialDetails}
+          component={ESSICredentialDetails}
           options={{
-            title: t('Screens.CredentialDetails'),
-            headerShown: true,
-            ...ScreenOptionsDictionary[Screens.CredentialDetails],
+            headerShown: false,
+            cardStyle: { backgroundColor: palette.background },
           }}
         />
         <Stack.Screen
@@ -93,22 +97,10 @@ const MainStack: React.FC = () => {
         />
         <Stack.Screen
           name={Screens.Chat}
-          component={Chat}
-          options={({ navigation }) => ({
-            headerShown: true,
-            title: t('Screens.CredentialOffer'),
-            headerLeft: () => (
-              <IconButton
-                buttonLocation={ButtonLocation.Left}
-                accessibilityLabel={t('Global.Back')}
-                testID={testIdWithKey('BackButton')}
-                onPress={() => {
-                  navigation.navigate(TabStacks.HomeStack, { screen: Screens.Home })
-                }}
-                icon="arrow-left"
-              />
-            ),
-          })}
+          component={ChatScreen}
+          options={{
+            headerShown: false,
+          }}
         />
         <Stack.Screen name={Stacks.ConnectStack} component={ConnectStack} />
         <Stack.Screen
@@ -118,7 +110,7 @@ const MainStack: React.FC = () => {
             cardStyleInterpolator: forFade,
           }}
         />
-        <Stack.Screen name={Stacks.ContactStack} component={ContactStack} />
+        <Stack.Screen name={Stacks.ContactStack} component={ESSIContactStack} />
         <Stack.Screen name={Stacks.NotificationStack} component={NotificationStack} />
         <Stack.Screen
           name={Stacks.ConnectionStack}
@@ -138,6 +130,22 @@ const MainStack: React.FC = () => {
           }}
         />
         {CustomNavStack1 ? <Stack.Screen name={Stacks.CustomNavStack1} component={CustomNavStack1} /> : null}
+        <Stack.Screen
+          name={Screens.WorkflowList}
+          component={ESSIWorkflowList}
+          options={{
+            headerShown: false,
+            cardStyle: { backgroundColor: palette.background },
+          }}
+        />
+        <Stack.Screen
+          name={Screens.WorkflowDetails}
+          component={ESSIWorkflowDetails}
+          options={{
+            headerShown: false,
+            cardStyle: { backgroundColor: palette.background },
+          }}
+        />
       </Stack.Navigator>
     </View>
   )

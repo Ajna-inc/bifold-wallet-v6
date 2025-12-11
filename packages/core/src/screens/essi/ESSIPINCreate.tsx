@@ -1,10 +1,11 @@
-import React, { useState } from 'react'
+import React, { useState, useRef } from 'react'
 import { View, Text, StyleSheet, Alert } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 
-import { ESSIScreen, ESSICodeInput, ESSIButton, ESSIProgressDots } from '../../components/essi'
+import { ESSIScreen, ESSICodeInput, ESSIProgressDots, ESSIKeypad } from '../../components/essi'
+import { ESSICodeInputRef } from '../../components/essi/ESSICodeInput'
 import { palette, spacing, typography } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 import { useAuth } from '../../contexts/auth'
@@ -31,6 +32,7 @@ const ESSIPINCreate: React.FC<ESSIPINCreateProps> = ({ setAuthenticated }) => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [confirmPIN, setConfirmPIN] = useState('')
   const [isProcessing, setIsProcessing] = useState(false)
+  const codeInputRef = useRef<ESSICodeInputRef>(null)
 
   const handleInitialPINComplete = (pin: string) => {
     setInitialPIN(pin)
@@ -91,6 +93,14 @@ const ESSIPINCreate: React.FC<ESSIPINCreateProps> = ({ setAuthenticated }) => {
     }
   }
 
+  const handleDigitPress = (digit: string) => {
+    codeInputRef.current?.addDigit(digit)
+  }
+
+  const handleDeletePress = () => {
+    codeInputRef.current?.deleteDigit()
+  }
+
   return (
     <ESSIScreen
       headerTitle={t('PIN.CreatePIN')}
@@ -109,28 +119,25 @@ const ESSIPINCreate: React.FC<ESSIPINCreateProps> = ({ setAuthenticated }) => {
           </Text>
 
           <ESSICodeInput
+            ref={codeInputRef}
             key={step}
             length={6}
             onComplete={step === PINStep.CREATE ? handleInitialPINComplete : handleConfirmPINComplete}
             secureTextEntry={true}
+            autoReset={true}
+            useCustomKeypad={true}
             testID={testIdWithKey('PINInput')}
           />
         </View>
 
-        {isProcessing && (
-          <View style={styles.footer}>
-            <ESSIButton
-              variant="primary"
-              loading={true}
-              disabled={true}
-              fullWidth={true}
-              onPress={() => {}}
-              testID={testIdWithKey('ProcessingButton')}
-            >
-              {t('Global.Processing')}
-            </ESSIButton>
-          </View>
-        )}
+        <View style={styles.keypadContainer}>
+          <ESSIKeypad
+            onDigitPress={handleDigitPress}
+            onDeletePress={handleDeletePress}
+            disabled={isProcessing}
+            testID={testIdWithKey('PINKeypad')}
+          />
+        </View>
       </View>
     </ESSIScreen>
   )
@@ -139,14 +146,12 @@ const ESSIPINCreate: React.FC<ESSIPINCreateProps> = ({ setAuthenticated }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingHorizontal: spacing.gutter,
-    paddingTop: spacing.xl,
   },
   content: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingBottom: spacing.xxl,
+    paddingTop: spacing.lg,
+    paddingHorizontal: spacing.gutter,
+    marginBottom: spacing.lg,
   },
   title: {
     ...typography.title,
@@ -160,8 +165,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: spacing.xl,
   },
-  footer: {
-    paddingBottom: spacing.xl,
+  keypadContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
   },
 })
 

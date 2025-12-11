@@ -118,15 +118,16 @@ const ESSISettings: React.FC = () => {
   }
 
   const handleBackupPress = () => {
+    // Backup feature coming soon - show toast
     // TODO: Navigate to backup screen when implemented
   }
 
   const handleAboutPress = () => {
-    // TODO: Navigate to about screen when implemented
+    navigation.navigate(Screens.About as any)
   }
 
   const handlePrivacyPress = () => {
-    // TODO: Navigate to privacy policy screen
+    navigation.navigate(Screens.PrivacyPolicy as any)
   }
 
   const handleTermsPress = () => {
@@ -134,7 +135,7 @@ const ESSISettings: React.FC = () => {
   }
 
   const handleHelpPress = () => {
-    // TODO: Navigate to help/support screen
+    navigation.navigate(Screens.HelpSupport as any)
   }
 
   return (

@@ -13,7 +13,7 @@ import { useStore } from '../contexts/store'
 import { useTheme } from '../contexts/theme'
 import { useOnboardingState } from '../hooks/useOnboardingState'
 import AttemptLockout from '../screens/AttemptLockout'
-import NameWallet from '../screens/NameWallet'
+import ESSINameWallet from '../screens/essi/ESSINameWallet'
 import { createCarouselStyle } from '../screens/OnboardingPages'
 import PushNotifications from '../screens/PushNotifications'
 import { Config } from '../types/config'
@@ -171,7 +171,7 @@ const OnboardingStack: React.FC<OnboardingStackProps> = ({ initializeAgent, agen
         Preface,
         UpdateAvailableScreen,
         Terms,
-        NameWallet,
+        NameWallet: ESSINameWallet,
         Biometry,
         PushNotifications,
         AttemptLockout,

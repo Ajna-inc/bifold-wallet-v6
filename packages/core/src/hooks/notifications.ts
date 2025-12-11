@@ -11,6 +11,7 @@ import {
 import { useBasicMessages, useCredentialByState, useProofByState } from '@credo-ts/react-hooks'
 import { ProofCustomMetadata, ProofMetadata } from '@bifold/verifier'
 import { useEffect, useState } from 'react'
+import type { WorkflowInstanceRecord } from '@ajna-inc/workflow'
 
 import {
   BasicMessageMetadata,
@@ -22,6 +23,7 @@ import { useOpenID } from '../modules/openid/hooks/openid'
 import { CustomNotification } from '../types/notification'
 import { OpenId4VPRequestRecord } from '../modules/openid/types'
 import { useReplacementNotifications } from '../modules/openid/hooks/useReplacementNotifications'
+import { usePendingWorkflows } from './useWorkflows'
 
 export type NotificationsInputProps = {
   openIDUri?: string
@@ -37,6 +39,7 @@ export type NotificationItemType =
   | W3cCredentialRecord
   | MdocRecord
   | OpenId4VPRequestRecord
+  | WorkflowInstanceRecord
 
 export type NotificationReturnType = Array<NotificationItemType>
 
@@ -53,6 +56,7 @@ export const useNotifications = ({
   const proofsDone = useProofByState([ProofState.Done, ProofState.PresentationReceived])
   const openIDCredRecieved = useOpenID({ openIDUri: openIDUri, openIDPresentationUri: openIDPresentationUri })
   const replacementNotifs = useReplacementNotifications()
+  const { pendingWorkflows } = usePendingWorkflows()
 
   useEffect(() => {
     // get all unseen messages
@@ -103,6 +107,7 @@ export const useNotifications = ({
       ...revoked,
       ...openIDCreds,
       ...replacementNotifs,
+      ...pendingWorkflows,
     ].sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
 
     setNotifications(notif)
@@ -115,6 +120,7 @@ export const useNotifications = ({
     credsDone,
     openIDCredRecieved,
     replacementNotifs,
+    pendingWorkflows,
   ])
 
   return notifications

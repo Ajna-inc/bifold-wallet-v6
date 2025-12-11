@@ -6,7 +6,7 @@ export const fontFamilies = {
 } as const
 
 export const typography: Record<
-  'hero' | 'title' | 'headline' | 'body' | 'bodyBold' | 'caption' | 'overline',
+  'hero' | 'title' | 'headline' | 'body' | 'bodyBold' | 'caption' | 'overline' | 'h1' | 'h2',
   TextStyle
 > = {
   hero: {
@@ -14,6 +14,18 @@ export const typography: Record<
     fontSize: 40,
     lineHeight: 48,
     fontWeight: '700',
+  },
+  h1: {
+    fontFamily: fontFamilies.display,
+    fontSize: 28,
+    lineHeight: 36,
+    fontWeight: '700',
+  },
+  h2: {
+    fontFamily: fontFamilies.display,
+    fontSize: 24,
+    lineHeight: 32,
+    fontWeight: '600',
   },
   title: {
     fontFamily: fontFamilies.display,

@@ -6,10 +6,11 @@ export const spacing = {
   lg: 20,
   xl: 28,
   xxl: 36,
-  gutter: 24,
+  gutter: 16,
 } as const
 
 export const radius = {
+  xs: 6,
   sm: 10,
   md: 16,
   lg: 24,
