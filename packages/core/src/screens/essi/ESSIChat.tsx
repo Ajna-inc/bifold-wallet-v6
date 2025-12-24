@@ -14,7 +14,7 @@ import { useStore } from '../../contexts/store'
 import { useChatMessagesByConnection } from '../../hooks/chat-messages'
 import { Role } from '../../types/chat'
 import { BasicMessageMetadata, basicMessageCustomMetadata } from '../../types/metadata'
-import { ContactStackParams, Screens, Stacks, TabStacks } from '../../types/navigators'
+import { ContactStackParams, RootStackParams, Screens, Stacks, TabStacks } from '../../types/navigators'
 import { getConnectionName } from '../../utils/helpers'
 import { formatTime } from '../../utils/helpers'
 import { palette, spacing, typography, radius } from '../../theme/essi'
@@ -38,7 +38,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const [store] = useStore()
   const { t } = useTranslation()
   const { agent } = useAgent()
-  const navigation = useNavigation<StackNavigationProp<ContactStackParams>>()
+  const navigation = useNavigation<StackNavigationProp<ContactStackParams & RootStackParams>>()
   const connection = useConnectionById(connectionId) as ConnectionRecord
   const basicMessages = useBasicMessagesByConnectionId(connectionId)
   const chatMessages = useChatMessagesByConnection(connection)
@@ -228,9 +228,19 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
             {theirLabel}
           </Text>
         </View>
-        <Pressable onPress={handleInfoPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <FeatherIcon name="info" size={24} color={palette.text} />
-        </Pressable>
+        <View style={styles.headerRight}>
+          {/* Video Call Button */}
+          <Pressable
+            onPress={() => navigation.navigate(Screens.VideoCall, { connectionId })}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            style={styles.headerButton}
+          >
+            <FeatherIcon name="video" size={22} color={palette.text} />
+          </Pressable>
+          <Pressable onPress={handleInfoPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <FeatherIcon name="info" size={24} color={palette.text} />
+          </Pressable>
+        </View>
       </View>
 
       {/* Chat Content */}
@@ -297,6 +307,14 @@ const styles = StyleSheet.create({
     ...typography.bodyBold,
     color: palette.text,
     maxWidth: 200,
+  },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  headerButton: {
+    padding: spacing.xxs,
   },
   chatContainer: {
     flex: 1,

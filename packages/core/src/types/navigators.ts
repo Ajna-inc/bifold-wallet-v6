@@ -79,6 +79,9 @@ export enum Screens {
   About = 'About',
   PrivacyPolicy = 'Privacy Policy',
   HelpSupport = 'Help & Support',
+  // Video Call Screens
+  VideoCall = 'Video Call',
+  IncomingCall = 'Incoming Call',
 }
 
 export enum Stacks {
@@ -120,6 +123,9 @@ export type RootStackParams = {
   // Workflow Screens
   [Screens.WorkflowList]: undefined
   [Screens.WorkflowDetails]: { instanceId: string }
+  // Video Call Screens
+  [Screens.VideoCall]: { connectionId: string; threadId?: string; isIncoming?: boolean; remoteSdp?: string; iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }> }
+  [Screens.IncomingCall]: { connectionId: string; threadId: string; sdp: string; callerLabel?: string; iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }> }
 }
 
 export type TabStackParams = {

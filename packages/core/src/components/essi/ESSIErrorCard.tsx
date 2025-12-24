@@ -50,7 +50,7 @@ const ESSIErrorCard: React.FC<ESSIErrorCardProps> = ({
   const errorMessage = message ?? (error instanceof Error ? error.message : error) ?? t('Global.SomethingWentWrong')
 
   // Determine the title
-  const displayTitle = title ?? (variant === 'error' ? t('Global.Failure') : variant === 'warning' ? t('Global.Warning') : t('Global.Info'))
+  const displayTitle = title ?? (variant === 'error' ? String(t('Global.Failure')) : variant === 'warning' ? 'Warning' : 'Info')
 
   return (
     <View
@@ -74,19 +74,17 @@ const ESSIErrorCard: React.FC<ESSIErrorCardProps> = ({
           <View style={styles.actions}>
             {onRetry && (
               <ESSIButton
-                title={retryLabel ?? t('Global.Retry')}
+                title={retryLabel ?? 'Retry'}
                 onPress={onRetry}
                 variant="primary"
-                size="small"
                 testID={testIdWithKey('ErrorCardRetry')}
               />
             )}
             {onDismiss && (
               <ESSIButton
-                title={dismissLabel ?? t('Global.Dismiss')}
+                title={dismissLabel ?? 'Dismiss'}
                 onPress={onDismiss}
                 variant="outline"
-                size="small"
                 testID={testIdWithKey('ErrorCardDismiss')}
               />
             )}

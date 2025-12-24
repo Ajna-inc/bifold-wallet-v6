@@ -38,6 +38,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@ajna-inc/webrtc": "0.2.1",
     "@babel/core": "~7.22.20",
     "@babel/runtime": "~7.23.9",
     "@bifold/oca": "2.11.4",
@@ -147,6 +148,7 @@
     "react-native-uuid": "~2.0.3",
     "react-native-vector-icons": "~10.0.3",
     "react-native-vision-camera": "~4.3.2",
+    "react-native-webrtc": "^124.0.4",
     "react-test-renderer": "~18.2.0",
     "rimraf": "~5.0.10",
     "tsyringe": "~4.8.0",
@@ -155,6 +157,7 @@
     "zustand": "^4.5.2"
   },
   "peerDependencies": {
+    "@ajna-inc/webrtc": "0.2.1",
     "@ajna-inc/workflow": "0.5.34",
     "@credo-ts/anoncreds": "0.5.17",
     "@credo-ts/askar": "0.5.17",
@@ -226,6 +229,7 @@
     "react-native-uuid": "~2.0.3",
     "react-native-vector-icons": "~10.0.3",
     "react-native-vision-camera": "*",
+    "react-native-webrtc": "^124.0.4",
     "tsyringe": "~4.8.0",
     "uuid": "~9.0.1"
   },

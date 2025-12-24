@@ -83,7 +83,8 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
       }
 
       try {
-        const { groupedProof, retrievedCredentials, fullCredentials, descriptorMetadata } = await credProofPromise
+        const result = await credProofPromise as any
+        const { groupedProof, retrievedCredentials, fullCredentials, descriptorMetadata } = result || {}
 
         setRetrievedCredentials(retrievedCredentials)
         setDescriptorMetadata(descriptorMetadata)
@@ -104,12 +105,12 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
         const schemaIds = new Set(
           fullCredentials
             .map((c: CredentialExchangeRecord) => getCredentialSchemaIdForRecord(c))
-            .filter((id) => id !== null)
+            .filter((id: any) => id !== null)
         )
         const credDefIds = new Set(
           fullCredentials
             .map((c: CredentialExchangeRecord) => getCredentialDefinitionIdForRecord(c))
-            .filter((id) => id !== null)
+            .filter((id: any) => id !== null)
         )
 
         const allAvailable = activeCredentials.every((cred: any) =>

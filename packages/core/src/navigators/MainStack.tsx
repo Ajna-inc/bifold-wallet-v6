@@ -19,8 +19,11 @@ import { useInAppNotifications } from '../hooks/useInAppNotifications'
 import ESSICredentialDetails from '../screens/essi/ESSICredentialDetails'
 import ESSIWorkflowList from '../screens/essi/ESSIWorkflowList'
 import ESSIWorkflowDetails from '../screens/essi/ESSIWorkflowDetails'
+import ESSIVideoCall from '../screens/essi/ESSIVideoCall'
+import ESSIIncomingCall from '../screens/essi/ESSIIncomingCall'
 import OpenIDCredentialDetails from '../modules/openid/screens/OpenIDCredentialDetails'
 import { palette } from '../theme/essi'
+import { useIncomingCallHandler } from '../hooks/useIncomingCallHandler'
 
 import ConnectStack from './ConnectStack'
 import ESSIContactStack from './ESSIContactStack'
@@ -46,6 +49,7 @@ const MainStack: React.FC = () => {
   const declinedProofs = useProofByState([ProofState.Declined, ProofState.Abandoned])
   useDeepLinks()
   useInAppNotifications()
+  useIncomingCallHandler({ enabled: true })
 
   // remove connection on mobile verifier proofs if proof is rejected
   useEffect(() => {
@@ -143,6 +147,27 @@ const MainStack: React.FC = () => {
           component={ESSIWorkflowDetails}
           options={{
             headerShown: false,
+            cardStyle: { backgroundColor: palette.background },
+          }}
+        />
+        {/* Video Call Screens */}
+        <Stack.Screen
+          name={Screens.VideoCall}
+          component={ESSIVideoCall}
+          options={{
+            headerShown: false,
+            presentation: 'modal',
+            gestureEnabled: false,
+            cardStyle: { backgroundColor: '#000' },
+          }}
+        />
+        <Stack.Screen
+          name={Screens.IncomingCall}
+          component={ESSIIncomingCall}
+          options={{
+            headerShown: false,
+            presentation: 'modal',
+            gestureEnabled: false,
             cardStyle: { backgroundColor: palette.background },
           }}
         />

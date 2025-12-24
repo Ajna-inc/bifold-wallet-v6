@@ -38,7 +38,9 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Camera used for in-app QR Code scanning</string>
+	<string>Camera is used for QR code scanning and video calls</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone is used for video calls</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>$(PRODUCT_NAME) Wants to use your FaceID/TouchID to Authenticate your Identity</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

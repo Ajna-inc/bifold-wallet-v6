@@ -38,6 +38,7 @@ import { anoncreds } from '@hyperledger/anoncreds-react-native'
 import { ariesAskar } from '@hyperledger/aries-askar-react-native'
 import { EthereumLedgerService, KanonAnonCredsRegistry, KanonDIDRegistrar, KanonDIDResolver, KanonModule, KanonModuleConfig } from 'kanon-react-native'
 import { WorkflowModule } from '@ajna-inc/workflow'
+import { WebRTCModule } from '@ajna-inc/webrtc'
 
 interface GetAgentModulesOptions {
   indyNetworks?: IndyVdrPoolConfig[]
@@ -135,6 +136,24 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
       enablePaymentsEventMapping: false,
       enableAutoDiscoverOnStart: true,
       discoveryTimeoutMs: 30000,
+    }),
+    webrtc: new WebRTCModule({
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        {
+          urls: 'turn:turn.essi.studio:3478',
+          username: 'PgD0XG8eEWXQmCPe',
+          credential: 'MxMQqkMxtNi5y2ibEAURNEyw7al3Eb1e',
+        },
+        {
+          urls: 'turn:turn.essi.studio:3478?transport=tcp',
+          username: 'PgD0XG8eEWXQmCPe',
+          credential: 'MxMQqkMxtNi5y2ibEAURNEyw7al3Eb1e',
+        },
+      ],
+      defaultPolicy: 'all',
+      defaultTrickle: true,
     }),
   }
 }

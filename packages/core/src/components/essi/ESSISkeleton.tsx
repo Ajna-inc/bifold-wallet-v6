@@ -47,7 +47,7 @@ const ESSISkeleton: React.FC<ESSISkeletonProps> = ({
       style={[
         styles.skeleton,
         {
-          width,
+          width: width as any,
           height,
           borderRadius,
           opacity,

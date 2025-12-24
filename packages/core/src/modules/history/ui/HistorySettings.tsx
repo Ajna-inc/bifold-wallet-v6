@@ -178,10 +178,10 @@ const HistorySettings: React.FC<HistorySettingsProps> = () => {
                     onPress: async () => {
                       if (historyManager) {
                         try {
-                          await historyManager.handleStoreHistorySettings({ id: 'Never', key: 0, value: 0 })
+                          await historyManager.handleStoreHistorySettings({ id: 'Never', key: 0, value: '0' })
                           Alert.alert(
-                            t('Global.Success'),
-                            t('ActivityHistory.HistoryDisabled') || 'Activity history has been disabled.',
+                            String(t('Global.Success')),
+                            'Activity history has been disabled.',
                             [{ text: t('Global.Okay') }]
                           )
                         } catch (e) {
