@@ -21,7 +21,7 @@
   "dependencies": {
     "@ajna-inc/poe-proofs": "0.2.0",
     "@ajna-inc/webrtc": "0.2.1",
-    "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.5.34#~/.yarn/patches/@ajna-inc-workflow-npm-0.5.34-7b79117bcf.patch",
+    "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.5.37#~/.yarn/patches/@ajna-inc-workflow-npm-0.5.37-rncompat.patch",
     "@bifold/core": "2.11.4",
     "@bifold/oca": "2.11.4",
     "@credo-ts/anoncreds": "0.5.17",

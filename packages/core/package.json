@@ -158,7 +158,7 @@
   },
   "peerDependencies": {
     "@ajna-inc/webrtc": "0.2.1",
-    "@ajna-inc/workflow": "0.5.34",
+    "@ajna-inc/workflow": "0.5.37",
     "@credo-ts/anoncreds": "0.5.17",
     "@credo-ts/askar": "0.5.17",
     "@credo-ts/core": "0.5.17",
@@ -247,7 +247,7 @@
   },
   "dependencies": {
     "@ajna-inc/poe-proofs": "0.2.0",
-    "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.5.34#~/.yarn/patches/@ajna-inc-workflow-npm-0.5.34-7b79117bcf.patch",
+    "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.5.37#~/.yarn/patches/@ajna-inc-workflow-npm-0.5.37-rncompat.patch",
     "@types/base-64": "^1.0.2",
     "react-native-document-picker": "^9.3.1",
     "react-native-sha256": "^1.4.10",

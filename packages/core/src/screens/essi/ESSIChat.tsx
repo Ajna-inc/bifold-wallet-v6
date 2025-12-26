@@ -12,6 +12,7 @@ import FeatherIcon from 'react-native-vector-icons/Feather'
 import { useNetwork } from '../../contexts/network'
 import { useStore } from '../../contexts/store'
 import { useChatMessagesByConnection } from '../../hooks/chat-messages'
+import { useConnectionCapabilities } from '../../hooks/useConnectionCapabilities'
 import { Role } from '../../types/chat'
 import { BasicMessageMetadata, basicMessageCustomMetadata } from '../../types/metadata'
 import { ContactStackParams, RootStackParams, Screens, Stacks, TabStacks } from '../../types/navigators'
@@ -46,6 +47,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const { assertNetworkConnected, silentAssertConnectedNetwork } = useNetwork()
   const [theirLabel, setTheirLabel] = useState(getConnectionName(connection, store.preferences.alternateContactNames))
   const insets = useSafeAreaInsets()
+  const { capabilities } = useConnectionCapabilities(connectionId)
 
   // Bottom safe area for devices with home indicator
   // Since chat is full screen (no tab bar visible), we only need safe area
@@ -229,14 +231,22 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
           </Text>
         </View>
         <View style={styles.headerRight}>
-          {/* Video Call Button */}
-          <Pressable
-            onPress={() => navigation.navigate(Screens.VideoCall, { connectionId })}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={styles.headerButton}
-          >
-            <FeatherIcon name="video" size={22} color={palette.text} />
-          </Pressable>
+          {/* Video Call Button - only shown if peer supports WebRTC */}
+          {capabilities.supportsWebRTC && (
+            <Pressable
+              onPress={() => navigation.navigate(Screens.VideoCall, { connectionId })}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={styles.headerButton}
+            >
+              <FeatherIcon name="video" size={22} color={palette.text} />
+            </Pressable>
+          )}
+          {/* Show loading indicator while discovering capabilities */}
+          {capabilities.isLoading && (
+            <View style={styles.headerButton}>
+              <FeatherIcon name="loader" size={22} color={palette.muted} />
+            </View>
+          )}
           <Pressable onPress={handleInfoPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <FeatherIcon name="info" size={24} color={palette.text} />
           </Pressable>

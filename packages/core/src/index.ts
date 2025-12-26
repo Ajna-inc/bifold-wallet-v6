@@ -90,6 +90,13 @@ export { useDeepLinks } from './hooks/deep-links'
 export { useCallService } from './hooks/useCallService'
 export { useWebRTCEvents } from './hooks/useWebRTCEvents'
 export { useIncomingCallHandler } from './hooks/useIncomingCallHandler'
+export {
+  useConnectionCapabilities,
+  checkWebRTCSupport,
+  clearCapabilityCache,
+  ProtocolURIs,
+  type ConnectionCapabilities,
+} from './hooks/useConnectionCapabilities'
 export { CallService, type CallState, type CallServiceOptions } from './services/CallService'
 export { initLanguages, initStoredLanguage, Locales, translationResources } from './localization'
 export * from './navigators'

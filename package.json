@@ -79,7 +79,7 @@
     "expo-modules-core@npm:2.2.3": "patch:expo-modules-core@npm%3A2.2.3#~/.yarn/patches/expo-modules-core-npm-2.2.3-81f40f33f5.patch",
     "@2060.io/ffi-napi@npm:^4.0.9": "patch:@2060.io/ffi-napi@npm%3A4.0.9#~/.yarn/patches/@2060.io-ffi-napi-npm-4.0.9-80e718cd52.patch",
     "@ajna-inc/payments@npm:0.5.18": "patch:@ajna-inc/payments@npm%3A0.5.18#~/.yarn/patches/@ajna-inc-payments-npm-0.5.18-c108c60921.patch",
-    "@ajna-inc/workflow@npm:0.5.34": "patch:@ajna-inc/workflow@npm%3A0.5.34#~/.yarn/patches/@ajna-inc-workflow-npm-0.5.34-7b79117bcf.patch"
+    "@ajna-inc/workflow@npm:0.5.37": "patch:@ajna-inc/workflow@npm%3A0.5.37#~/.yarn/patches/@ajna-inc-workflow-npm-0.5.37-rncompat.patch"
   },
   "dependencies": {
     "ethers": "6.13.7",
