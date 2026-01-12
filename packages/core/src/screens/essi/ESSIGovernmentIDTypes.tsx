@@ -29,12 +29,21 @@ const GOVERNMENT_ID_TYPES: GovernmentIDType[] = [
     screen: Screens.ESSIAadharImport,
   },
   {
+    id: 'aadhar-digilocker',
+    name: 'Aadhar via DigiLocker',
+    description: 'Fetch Aadhaar details directly from DigiLocker',
+    icon: 'shield',
+    enabled: false,
+    comingSoon: true,
+    screen: Screens.ESSIDigilockerImport,
+  },
+  {
     id: 'pan',
     name: 'PAN Card',
     description: 'Link your PAN card details',
     icon: 'file-text',
-    enabled: false,
-    comingSoon: true,
+    enabled: true,
+    screen: Screens.ESSIDigilockerImport,
   },
   {
     id: 'passport',
@@ -49,8 +58,8 @@ const GOVERNMENT_ID_TYPES: GovernmentIDType[] = [
     name: 'Driving License',
     description: 'Import your driving license',
     icon: 'book-open',
-    enabled: false,
-    comingSoon: true,
+    enabled: true,
+    screen: Screens.ESSIDigilockerImport,
   },
   {
     id: 'voter-id',
@@ -67,9 +76,74 @@ const ESSIGovernmentIDTypes: React.FC = () => {
 
   const handleSelectIDType = (idType: GovernmentIDType) => {
     if (!idType.enabled || !idType.screen) {
+      console.warn('[GovernmentID] Selection blocked', {
+        id: idType.id,
+        enabled: idType.enabled,
+        screen: idType.screen,
+      })
       return
     }
 
+    // Pass document-specific params to the DigiLocker screen when applicable
+    if (idType.id === 'pan') {
+      const params = {
+        title: 'Import PAN via DigiLocker',
+        description: 'Fetch PAN details directly from DigiLocker.',
+        reqDoctype: 'PANCR',
+        scopes: 'openid',
+        acr: 'pan',
+      }
+      console.log('[GovernmentID] Navigate', { id: idType.id, screen: idType.screen, params })
+      navigation.navigate(idType.screen as any, {
+        title: 'Import PAN via DigiLocker',
+        description: 'Fetch PAN details directly from DigiLocker.',
+        reqDoctype: 'PANCR',
+        scopes: 'openid',
+        acr: 'pan',
+      })
+      return
+    }
+
+    if (idType.id === 'aadhar-digilocker') {
+      const params = {
+        title: 'Import Aadhaar via DigiLocker',
+        description: 'Fetch Aadhaar details directly from DigiLocker.',
+        reqDoctype: 'ADHAR',
+        scopes: 'openid',
+        acr: 'aadhaar',
+      }
+      console.log('[GovernmentID] Navigate', { id: idType.id, screen: idType.screen, params })
+      navigation.navigate(idType.screen as any, {
+        title: 'Import Aadhaar via DigiLocker',
+        description: 'Fetch Aadhaar details directly from DigiLocker.',
+        reqDoctype: 'ADHAR',
+        scopes: 'openid',
+        acr: 'aadhaar',
+      })
+      return
+    }
+
+    if (idType.id === 'driving-license') {
+      const params = {
+        title: 'Import Driving License via DigiLocker',
+        description: 'Fetch Driving License details directly from DigiLocker.',
+        reqDoctype: 'DRVLC',
+        scopes: 'openid',
+        acr: 'driving_licence',
+      }
+      console.log('[GovernmentID] Navigate', { id: idType.id, screen: idType.screen, params })
+      navigation.navigate(idType.screen as any, {
+        title: 'Import Driving License via DigiLocker',
+        description: 'Fetch Driving License details directly from DigiLocker.',
+        reqDoctype: 'DRVLC',
+        scopes: 'openid',
+        acr: 'driving_licence',
+      })
+      return
+    }
+
+    // Default navigation
+    console.log('[GovernmentID] Navigate', { id: idType.id, screen: idType.screen })
     navigation.navigate(idType.screen as any)
   }
 
