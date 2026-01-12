@@ -65,6 +65,7 @@ export enum Screens {
   ESSIGovernmentIDTypes = 'Government ID Types',
   ESSIAadharImport = 'Import Aadhar KYC',
   ESSIAadharList = 'Aadhar KYC Documents',
+  ESSIDigilockerImport = 'Import via DigiLocker',
   // POE Beta Features
   BetaFeatures = 'Beta Features',
   POETimeProof = 'POE Time Proof',
@@ -183,6 +184,14 @@ export type CredentialStackParams = {
   [Screens.ESSIGovernmentIDTypes]: undefined
   [Screens.ESSIAadharImport]: undefined
   [Screens.ESSIAadharList]: undefined
+  [Screens.ESSIDigilockerImport]: {
+    title?: string
+    description?: string
+    reqDoctype?: string
+    scopes?: string
+    acr?: string
+    viewIssued?: boolean
+  }
   [Screens.ESSICredentialDetails]: { credentialId: string }
 }
 
@@ -191,6 +200,14 @@ export type HomeStackParams = {
   [Screens.ESSIGovernmentIDTypes]: undefined
   [Screens.ESSIAadharImport]: undefined
   [Screens.ESSIAadharList]: undefined
+  [Screens.ESSIDigilockerImport]: {
+    title?: string
+    description?: string
+    reqDoctype?: string
+    scopes?: string
+    acr?: string
+    viewIssued?: boolean
+  }
 }
 
 export type ConnectStackParams = {

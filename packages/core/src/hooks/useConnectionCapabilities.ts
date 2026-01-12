@@ -117,7 +117,7 @@ export function useConnectionCapabilities(
       console.log('[useConnectionCapabilities] Querying capabilities for connection:', connectionId)
 
       // Use V2 Discover Features protocol to query all protocols
-      const result = await agent.discoverFeatures.queryFeatures({
+      const result = await agent.discovery.queryFeatures({
         connectionId,
         protocolVersion: 'v2',
         queries: [
@@ -230,7 +230,7 @@ export async function checkWebRTCSupport(
   }
 
   try {
-    const result = await agent.discoverFeatures.queryFeatures({
+    const result = await agent.discovery.queryFeatures({
       connectionId,
       protocolVersion: 'v2',
       queries: [

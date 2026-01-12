@@ -8,6 +8,7 @@ import ESSICredentialDetails from '../screens/essi/ESSICredentialDetails'
 import ESSIGovernmentIDTypes from '../screens/essi/ESSIGovernmentIDTypes'
 import ESSIAadharImport from '../screens/essi/ESSIAadharImport'
 import ESSIAadharList from '../screens/essi/ESSIAadharList'
+import ESSIDigilockerImport from '../screens/essi/ESSIDigilockerImport'
 import { palette } from '../theme/essi'
 
 const ESSICredentialStack: React.FC = () => {
@@ -54,6 +55,13 @@ const ESSICredentialStack: React.FC = () => {
         component={ESSIAadharList}
         options={{
           title: 'My Documents',
+        }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIDigilockerImport}
+        component={ESSIDigilockerImport}
+        options={{
+          title: 'Import via DigiLocker',
         }}
       />
     </Stack.Navigator>
