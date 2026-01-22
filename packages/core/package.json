@@ -38,6 +38,7 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@ajna-inc/openbadges": "0.1.13",
     "@ajna-inc/webrtc": "0.2.1",
     "@babel/core": "~7.22.20",
     "@babel/runtime": "~7.23.9",
@@ -159,6 +160,7 @@
     "zustand": "^4.5.2"
   },
   "peerDependencies": {
+    "@ajna-inc/openbadges": "0.1.13",
     "@ajna-inc/webrtc": "0.2.1",
     "@ajna-inc/workflow": "0.5.37",
     "@credo-ts/anoncreds": "0.5.17",
@@ -248,7 +250,7 @@
     ]
   },
   "dependencies": {
-    "@ajna-inc/poe-proofs": "0.2.0",
+    "@ajna-inc/poe-proofs": "0.2.1",
     "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.5.37#~/.yarn/patches/@ajna-inc-workflow-npm-0.5.37-rncompat.patch",
     "@types/base-64": "^1.0.2",
     "react-native-document-picker": "^9.3.1",

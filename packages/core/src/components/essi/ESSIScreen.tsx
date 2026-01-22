@@ -4,6 +4,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import { palette, spacing, typography } from '../../theme/essi'
 
+type SafeAreaEdge = 'top' | 'left' | 'right' | 'bottom'
+
 interface ESSIScreenProps {
   children: React.ReactNode
   headerTitle?: string
@@ -12,6 +14,7 @@ interface ESSIScreenProps {
   onHeaderLeftPress?: () => void
   scrollable?: boolean
   testID?: string
+  safeAreaEdges?: SafeAreaEdge[]
 }
 
 export const ESSIScreen: React.FC<ESSIScreenProps> = ({
@@ -22,6 +25,7 @@ export const ESSIScreen: React.FC<ESSIScreenProps> = ({
   onHeaderLeftPress,
   scrollable = true,
   testID,
+  safeAreaEdges = ['left', 'right', 'bottom'],
 }) => {
   const renderHeaderLeft = () => {
     if (headerLeft === 'back') {
@@ -62,7 +66,7 @@ export const ESSIScreen: React.FC<ESSIScreenProps> = ({
   return (
     <View style={styles.container} testID={testID}>
       <StatusBar barStyle="light-content" backgroundColor={palette.background} />
-      <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+      <SafeAreaView style={styles.safeArea} edges={safeAreaEdges}>
         {(headerTitle || headerLeft || headerRight) && (
           <View style={styles.header}>
             <View style={styles.headerLeft}>{renderHeaderLeft()}</View>

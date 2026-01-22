@@ -92,7 +92,7 @@ def jscFlavor = 'org.webkit:android-jsc:+'
 def nativeArchitectures = project.getProperties().get("reactNativeDebugArchitectures")
 
 android {
-    namespace "inc.ajna.esse" 
+    namespace "inc.ajna.esse"
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
@@ -110,10 +110,21 @@ android {
         applicationId "inc.ajna.esse"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 23
-        versionName "23"
+        versionCode 29
+        versionName "29"
 
         missingDimensionStrategy 'react-native-camera', 'general'
+
+        // 16KB page size alignment for Android 15+
+        // Only arm64-v8a for production (x86_64 libs don't support 16KB pages)
+        ndk {
+            abiFilters "arm64-v8a"
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags "-Wl,-z,max-page-size=16384"
+            }
+        }
     }
     signingConfigs {
         debug {
@@ -155,6 +166,12 @@ android {
         pickFirst '**/libjsi.so'
         pickFirst '**/libreact_featureflagsjni.so'
         pickFirst '**/libreact_newarchdefaults.so'
+
+        // Exclude non-compliant architectures for 16KB page alignment (Android 15+)
+        // Only arm64-v8a libraries support 16KB pages from all dependencies
+        exclude '**/armeabi-v7a/**'
+        exclude '**/x86/**'
+        exclude '**/x86_64/**'
     }
 }
 
@@ -185,5 +202,10 @@ configurations.all {
     resolutionStrategy {
         force 'com.lambdapioneer.argon2kt:argon2kt:1.6.0'
         force 'com.google.mlkit:barcode-scanning:17.3.0'
+        force 'net.java.dev.jna:jna:5.14.0'
+        force 'androidx.camera:camera-core:1.4.2'
+        force 'androidx.camera:camera-camera2:1.4.2'
+        force 'androidx.camera:camera-lifecycle:1.4.2'
+        force 'androidx.camera:camera-view:1.4.2'
     }
 }

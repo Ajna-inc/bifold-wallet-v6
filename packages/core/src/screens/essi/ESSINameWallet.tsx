@@ -50,6 +50,7 @@ const ESSINameWallet: React.FC = () => {
     <ESSIScreen
       testID={testIdWithKey('ESSINameWallet')}
       scrollable={false}
+      safeAreaEdges={['top', 'left', 'right', 'bottom']}
     >
       <View style={styles.container}>
         <View style={styles.content}>

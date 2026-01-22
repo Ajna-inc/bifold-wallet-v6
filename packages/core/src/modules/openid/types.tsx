@@ -108,6 +108,7 @@ export enum OpenIDCredentialType {
   W3cCredential,
   SdJwtVc,
   Mdoc,
+  OpenBadge,
 }
 
 export interface RefreshResponse {

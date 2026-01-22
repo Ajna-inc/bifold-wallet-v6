@@ -218,7 +218,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   return (
     <View style={styles.container}>
       {/* Custom Header */}
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+      <View style={[styles.header, { paddingTop: spacing.sm }]}>
         <Pressable onPress={handleBackPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
           <FeatherIcon name="arrow-left" size={24} color={palette.text} />
         </Pressable>

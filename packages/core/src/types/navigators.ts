@@ -83,6 +83,8 @@ export enum Screens {
   // Video Call Screens
   VideoCall = 'Video Call',
   IncomingCall = 'Incoming Call',
+  // OpenBadge Screens
+  OpenBadgeDetails = 'OpenBadge Details',
 }
 
 export enum Stacks {
@@ -125,8 +127,10 @@ export type RootStackParams = {
   [Screens.WorkflowList]: undefined
   [Screens.WorkflowDetails]: { instanceId: string }
   // Video Call Screens
-  [Screens.VideoCall]: { connectionId: string; threadId?: string; isIncoming?: boolean; remoteSdp?: string; iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }> }
+  [Screens.VideoCall]: { connectionId: string; threadId?: string; video?: boolean; isIncoming?: boolean; remoteSdp?: string; iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }> }
   [Screens.IncomingCall]: { connectionId: string; threadId: string; sdp: string; callerLabel?: string; iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }> }
+  // OpenBadge Screens
+  [Screens.OpenBadgeDetails]: { credentialId: string }
 }
 
 export type TabStackParams = {

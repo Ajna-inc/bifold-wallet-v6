@@ -22,6 +22,7 @@ import ESSIWorkflowDetails from '../screens/essi/ESSIWorkflowDetails'
 import ESSIVideoCall from '../screens/essi/ESSIVideoCall'
 import ESSIIncomingCall from '../screens/essi/ESSIIncomingCall'
 import OpenIDCredentialDetails from '../modules/openid/screens/OpenIDCredentialDetails'
+import OpenBadgeDetails from '../modules/openid/screens/OpenBadgeDetails'
 import { palette } from '../theme/essi'
 import { useIncomingCallHandler } from '../hooks/useIncomingCallHandler'
 
@@ -97,6 +98,14 @@ const MainStack: React.FC = () => {
           options={{
             title: t('Screens.CredentialDetails'),
             ...ScreenOptionsDictionary[Screens.OpenIDCredentialDetails],
+          }}
+        />
+        <Stack.Screen
+          name={Screens.OpenBadgeDetails}
+          component={OpenBadgeDetails}
+          options={{
+            title: t('Screens.OpenBadgeDetails'),
+            ...ScreenOptionsDictionary[Screens.OpenBadgeDetails],
           }}
         />
         <Stack.Screen

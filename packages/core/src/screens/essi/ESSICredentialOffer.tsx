@@ -219,6 +219,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
         headerTitle={t('Screens.CredentialOffer')}
         headerLeft="back"
         onHeaderLeftPress={() => navigation.goBack()}
+        safeAreaEdges={['top', 'left', 'right', 'bottom']}
         testID={testIdWithKey('CredentialOffer')}
         scrollable={false}
       >

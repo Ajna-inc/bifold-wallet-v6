@@ -82,6 +82,7 @@
     "@ajna-inc/workflow@npm:0.5.37": "patch:@ajna-inc/workflow@npm%3A0.5.37#~/.yarn/patches/@ajna-inc-workflow-npm-0.5.37-rncompat.patch"
   },
   "dependencies": {
+    "@ajna-inc/poe-proofs": "0.2.1",
     "ethers": "6.13.7",
     "kanon-react-native": "^0.0.7"
   }

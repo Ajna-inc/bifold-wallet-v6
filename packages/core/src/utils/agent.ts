@@ -18,7 +18,9 @@ import {
   CredentialsModule,
   DidsModule,
   DifPresentationExchangeProofFormatService,
+  JwkDidRegistrar,
   JwkDidResolver,
+  KeyDidRegistrar,
   KeyDidResolver,
   MediationRecipientModule,
   MediatorPickupStrategy,
@@ -27,6 +29,7 @@ import {
   V2CredentialProtocol,
   V2ProofProtocol,
   WebDidResolver,
+  X509Module,
 } from '@credo-ts/core'
 import { IndyVdrAnonCredsRegistry, IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
 import { indyVdr } from '@hyperledger/indy-vdr-react-native'
@@ -39,11 +42,13 @@ import { ariesAskar } from '@hyperledger/aries-askar-react-native'
 import { EthereumLedgerService, KanonAnonCredsRegistry, KanonDIDRegistrar, KanonDIDResolver, KanonModule, KanonModuleConfig } from 'kanon-react-native'
 import { WorkflowModule } from '@ajna-inc/workflow'
 import { WebRTCModule } from '@ajna-inc/webrtc'
+import { OpenBadgesModule } from '@ajna-inc/openbadges'
 
 interface GetAgentModulesOptions {
   indyNetworks?: IndyVdrPoolConfig[]
   mediatorInvitationUrl?: string
   txnCache?: { capacity: number; expiryOffsetMs: number; path?: string }
+  trustedX509Certificates?: string[]
 }
 
 export type BifoldAgent = Agent<ReturnType<typeof getAgentModules>>
@@ -55,7 +60,7 @@ export type BifoldAgent = Agent<ReturnType<typeof getAgentModules>>
  * @param txnCache optional local cache config for indyvdr
  * @returns modules to be used in agent setup
  */
-export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache: _txnCache }: GetAgentModulesOptions) {
+export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache: _txnCache, trustedX509Certificates }: GetAgentModulesOptions) {
   const indyCredentialFormat = new LegacyIndyCredentialFormatService()
   const indyProofFormat = new LegacyIndyProofFormatService()
 
@@ -128,7 +133,11 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
         new PeerDidResolver(),
         new KanonDIDResolver(ledgerService)
       ],
-      registrars: [new KanonDIDRegistrar(ledgerService)],
+      registrars: [
+        new JwkDidRegistrar(),
+        new KeyDidRegistrar(),
+        new KanonDIDRegistrar(ledgerService),
+      ],
     }),
     basicMessages: new BasicMessagesModule(),
     workflow: new WorkflowModule({
@@ -154,6 +163,12 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
       ],
       defaultPolicy: 'all',
       defaultTrickle: true,
+    }),
+    openbadges: new OpenBadgesModule({}),
+    x509: new X509Module({
+      trustedCertificates: trustedX509Certificates && trustedX509Certificates.length > 0
+        ? trustedX509Certificates as [string, ...string[]]
+        : undefined,
     }),
   }
 }

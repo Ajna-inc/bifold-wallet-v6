@@ -160,11 +160,78 @@ function getCredentialDisplay(
   return credentialDisplay
 }
 
+// ============================================================
+// OpenBadges Detection & Display Utilities
+// ============================================================
+
+/**
+ * Check if credential is an OpenBadge (OBv3)
+ */
+export function isOpenBadgeCredential(credential: W3cCredentialJson): boolean {
+  return (
+    credential.type?.includes('OpenBadgeCredential') ||
+    credential.type?.includes('AchievementCredential')
+  )
+}
+
+/**
+ * OpenBadge-specific display data
+ */
+export interface OpenBadgeDisplayData {
+  achievementName: string
+  achievementDescription?: string
+  achievementImage?: string
+  achievementType?: string
+  criteria?: string
+  issuerName?: string
+  issuerImage?: string
+}
+
+/**
+ * Extract OpenBadge-specific display data from credential
+ */
+export function getOpenBadgeDisplayData(credential: W3cCredentialJson): OpenBadgeDisplayData {
+  const subject = Array.isArray(credential.credentialSubject)
+    ? credential.credentialSubject[0]
+    : credential.credentialSubject
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const achievement = (subject as any)?.achievement
+  const issuer =
+    typeof credential.issuer === 'string' ? { id: credential.issuer } : credential.issuer
+
+  return {
+    achievementName: achievement?.name || 'Badge',
+    achievementDescription: achievement?.description,
+    achievementImage: achievement?.image?.id || achievement?.image,
+    achievementType: achievement?.achievementType || 'Badge',
+    criteria: achievement?.criteria?.narrative,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    issuerName: (issuer as any)?.name,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    issuerImage: (issuer as any)?.image?.id || (issuer as any)?.image,
+  }
+}
+
 function getW3cCredentialDisplay(
   credential: W3cCredentialJson,
   openId4VcMetadata?: OpenId4VcCredentialMetadata | null
 ) {
   const credentialDisplay: Partial<CredentialDisplay> = getCredentialDisplay(credential, openId4VcMetadata)
+
+  // OpenBadge-specific handling - extract achievement info
+  if (isOpenBadgeCredential(credential)) {
+    const badge = getOpenBadgeDisplayData(credential)
+    if (!credentialDisplay.name) {
+      credentialDisplay.name = badge.achievementName
+    }
+    if (!credentialDisplay.description) {
+      credentialDisplay.description = badge.achievementDescription
+    }
+    if (!credentialDisplay.logo && badge.achievementImage) {
+      credentialDisplay.logo = { url: badge.achievementImage }
+    }
+  }
 
   // If openid metadata is not available, try to extract display metadata from the credential based on JFF metadata
   const jffCredential = credential as JffW3cCredentialJson
@@ -291,7 +358,7 @@ export function filterAndMapSdJwtKeys(sdJwtVcPayload: Record<string, unknown>) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { _sd_alg, _sd_hash, iss, vct, cnf, iat, exp, nbf, ...visibleProperties } = sdJwtVcPayload as SdJwtVcPayload
 
-  const holder = cnf.kid ?? cnf.jwk ? safeCalculateJwkThumbprint(cnf.jwk as JwkJson) : undefined
+  const holder = (cnf?.kid as string | undefined) ?? (cnf?.jwk ? safeCalculateJwkThumbprint(cnf.jwk as JwkJson) : undefined)
   const credentialMetadata: CredentialMetadata = {
     type: vct,
     issuer: iss,

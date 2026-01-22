@@ -136,7 +136,7 @@ const ESSIBiometry: React.FC = () => {
   ])
 
   return (
-    <SafeAreaView style={styles.container} edges={['bottom']}>
+    <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
       {/* Header */}
       <View style={styles.header}>
         {!isOnboarding && (

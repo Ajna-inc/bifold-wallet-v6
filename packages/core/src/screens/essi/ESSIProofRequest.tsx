@@ -291,6 +291,7 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
         headerTitle={t('Screens.ProofRequest')}
         headerLeft="back"
         onHeaderLeftPress={() => navigation.goBack()}
+        safeAreaEdges={['top', 'left', 'right', 'bottom']}
         testID={testIdWithKey('ESSIProofRequest')}
         scrollable={false}
       >

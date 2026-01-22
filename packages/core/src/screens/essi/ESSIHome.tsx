@@ -9,7 +9,7 @@ import { ConnectionType, DidExchangeState } from '@credo-ts/core'
 
 import { ESSIScreen } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
-import { Screens, Stacks } from '../../types/navigators'
+import { Screens, Stacks, TabStacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { TOKENS, useServices } from '../../container-api'
 import { NotificationType } from '../../components/listItems/NotificationListItem'
@@ -129,7 +129,7 @@ const ESSIHome: React.FC = () => {
           {hasConnections ? (
             <Pressable
               style={styles.card}
-              onPress={() => navigation.navigate(Stacks.ContactStack as any)}
+              onPress={() => navigation.navigate(TabStacks.ContactStack as any)}
             >
               <FeatherIcon name="users" size={36} color={palette.text} />
               <View style={{ flex: 1 }}>

@@ -535,7 +535,11 @@
     "AddGovernmentID": "Add Government ID",
     "UnknownCredential": "Unknown Credential",
     "UnknownIssuer": "Unknown Issuer",
-    "MoreAttributes": "+{{count}} more"
+    "MoreAttributes": "+{{count}} more",
+    "DigitalCredential": "Digital Credential",
+    "SdJwtCredential": "SD-JWT Verifiable Credential",
+    "MdocCredential": "Mobile Document (mDL)",
+    "W3cCredential": "W3C Verifiable Credential"
   },
   "GovernmentID": {
     "SecureIDStorage": "Secure ID Storage",
@@ -623,7 +627,10 @@
     "RemoveCredential": "Remove Credential",
     "NavigateToIssuerDetailsHint": "Tap to navigate to issuer details",
     "Active": "Active",
-    "Attributes": "Attributes"
+    "Attributes": "Attributes",
+    "Details": "Details",
+    "Expires": "Expires",
+    "CredentialType": "Credential Type"
   },
   "Home": {
     "Notification": "Notification",
@@ -995,7 +1002,8 @@
     "JSONDetails": "JSON details",
     "BetaFeatures": "Beta Features",
     "POETimeProof": "Time Proof",
-    "POELocationProof": "Location Proof"
+    "POELocationProof": "Location Proof",
+    "OpenBadgeDetails": "Badge Details"
   },
   "Loading": {
     "TakingTooLong": "This is taking longer than usual. You can return to home or continue waiting.",
@@ -1198,6 +1206,14 @@
     "TimeProofDescription": "Prove your device time is synchronized with blockchain",
     "GenerateLocationProof": "Generate Location Proof",
     "LocationProofDescription": "Prove your location without revealing exact coordinates"
+  },
+  "OpenBadge": {
+    "OpenBadge": "Open Badge",
+    "Description": "Description",
+    "Criteria": "Criteria",
+    "Achievement": "Achievement",
+    "AchievementType": "Type",
+    "IssuedBy": "Issued by"
   },
   "POE": {
     "WhatIsTimeProof": "What is a Time Proof?",

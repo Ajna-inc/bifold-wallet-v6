@@ -11,6 +11,7 @@ import {
   W3cCredentialRecord,
   W3cCredentialRepository,
 } from '@credo-ts/core'
+import { OpenBadgeCredentialRecord } from '@ajna-inc/openbadges'
 import { useAgent } from '@credo-ts/react-hooks'
 import { recordsAddedByType, recordsRemovedByType } from '@credo-ts/react-hooks/build/recordUtils'
 import { useTranslation } from 'react-i18next'
@@ -26,9 +27,10 @@ export type OpenIDCredentialContext = {
   getW3CCredentialById: (id: string) => Promise<W3cCredentialRecord | undefined>
   getSdJwtCredentialById: (id: string) => Promise<SdJwtVcRecord | undefined>
   getMdocCredentialById: (id: string) => Promise<MdocRecord | undefined>
+  getOpenBadgeCredentialById: (id: string) => Promise<OpenBadgeCredentialRecord | undefined>
   storeCredential: (cred: W3cCredentialRecord | SdJwtVcRecord | MdocRecord) => Promise<void>
   removeCredential: (
-    cred: W3cCredentialRecord | SdJwtVcRecord | MdocRecord,
+    cred: W3cCredentialRecord | SdJwtVcRecord | MdocRecord | OpenBadgeCredentialRecord,
     type: OpenIDCredentialType
   ) => Promise<void>
   resolveBundleForCredential: (
@@ -41,6 +43,7 @@ export type OpenIDCredentialRecordState = {
   w3cCredentialRecords: Array<W3cCredentialRecord>
   sdJwtVcRecords: Array<SdJwtVcRecord>
   mdocVcRecords: Array<MdocRecord>
+  openBadgeCredentialRecords: Array<OpenBadgeCredentialRecord>
   isLoading: boolean
 }
 
@@ -93,11 +96,35 @@ const removeSdJwtRecord = (record: SdJwtVcRecord, state: OpenIDCredentialRecordS
   }
 }
 
+const addOpenBadgeRecord = (record: OpenBadgeCredentialRecord, state: OpenIDCredentialRecordState): OpenIDCredentialRecordState => {
+  const newRecordsState = [...state.openBadgeCredentialRecords]
+  newRecordsState.unshift(record)
+
+  return {
+    ...state,
+    openBadgeCredentialRecords: newRecordsState,
+  }
+}
+
+const removeOpenBadgeRecord = (record: OpenBadgeCredentialRecord, state: OpenIDCredentialRecordState): OpenIDCredentialRecordState => {
+  const newRecordsState = [...state.openBadgeCredentialRecords]
+  const index = newRecordsState.findIndex((r) => r.id === record.id)
+  if (index > -1) {
+    newRecordsState.splice(index, 1)
+  }
+
+  return {
+    ...state,
+    openBadgeCredentialRecords: newRecordsState,
+  }
+}
+
 const defaultState: OpenIDCredentialRecordState = {
   openIDCredentialRecords: [],
   w3cCredentialRecords: [],
   sdJwtVcRecords: [],
   mdocVcRecords: [],
+  openBadgeCredentialRecords: [],
   isLoading: true,
 }
 
@@ -156,6 +183,15 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
     return await agent?.mdoc.getById(id)
   }
 
+  async function getOpenBadgeCredentialById(id: string): Promise<OpenBadgeCredentialRecord | undefined> {
+    checkAgent()
+    const openbadgesApi = (agent?.modules as any)?.openbadges
+    if (openbadgesApi?.getCredentialById) {
+      return await openbadgesApi.getCredentialById(id)
+    }
+    return undefined
+  }
+
   async function storeCredential(cred: W3cCredentialRecord | SdJwtVcRecord | MdocRecord): Promise<void> {
     checkAgent()
     if (cred instanceof W3cCredentialRecord) {
@@ -167,7 +203,7 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
     }
   }
 
-  async function deleteCredential(cred: W3cCredentialRecord | SdJwtVcRecord | MdocRecord, type: OpenIDCredentialType) {
+  async function deleteCredential(cred: W3cCredentialRecord | SdJwtVcRecord | MdocRecord | OpenBadgeCredentialRecord, type: OpenIDCredentialType) {
     checkAgent()
     if (type === OpenIDCredentialType.W3cCredential) {
       await agent?.w3cCredentials.removeCredentialRecord(cred.id)
@@ -175,6 +211,11 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
       await agent?.sdJwtVc.deleteById(cred.id)
     } else if (type === OpenIDCredentialType.Mdoc) {
       await agent?.mdoc.deleteById(cred.id)
+    } else if (type === OpenIDCredentialType.OpenBadge) {
+      const openbadgesApi = (agent?.modules as any)?.openbadges
+      if (openbadgesApi?.deleteCredential) {
+        await openbadgesApi.deleteCredential(cred.id)
+      }
     }
   }
 
@@ -234,6 +275,19 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
         isLoading: false,
       }))
     })
+
+    // Load OpenBadge credentials from DIDComm protocol
+    const openbadgesApi = (agent.modules as any).openbadges
+    if (openbadgesApi?.getAllCredentials) {
+      openbadgesApi.getAllCredentials().then((openBadgeRecords: OpenBadgeCredentialRecord[]) => {
+        setState((prev) => ({
+          ...prev,
+          openBadgeCredentialRecords: openBadgeRecords || [],
+        }))
+      }).catch((err: any) => {
+        logger.warn('[OpenIDCredentialRecordProvider] Failed to load OpenBadge credentials:', err)
+      })
+    }
   }, [agent])
 
   useEffect(() => {
@@ -267,11 +321,22 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
       setState(removeSdJwtRecord(record, state))
     })
 
+    // OpenBadge credential events
+    const openbadge_credentialAdded$ = recordsAddedByType(agent, OpenBadgeCredentialRecord).subscribe((record) => {
+      setState(addOpenBadgeRecord(record, state))
+    })
+
+    const openbadge_credentialRemoved$ = recordsRemovedByType(agent, OpenBadgeCredentialRecord).subscribe((record) => {
+      setState(removeOpenBadgeRecord(record, state))
+    })
+
     return () => {
       w3c_credentialAdded$.unsubscribe()
       w3c_credentialRemoved$.unsubscribe()
       sdjwt_credentialAdded$.unsubscribe()
       sdjwt_credentialRemoved$.unsubscribe()
+      openbadge_credentialAdded$.unsubscribe()
+      openbadge_credentialRemoved$.unsubscribe()
     }
   }, [state, agent])
 
@@ -284,6 +349,7 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
         getW3CCredentialById: getW3CCredentialById,
         getSdJwtCredentialById: getSdJwtCredentialById,
         getMdocCredentialById: getMdocCredentialById,
+        getOpenBadgeCredentialById: getOpenBadgeCredentialById,
         resolveBundleForCredential: resolveBundleForCredential,
       }}
     >

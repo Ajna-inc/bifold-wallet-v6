@@ -84,7 +84,7 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
   }
 
   return (
-    <ESSIScreen headerTitle={t('PIN.EnterPIN')} scrollable={false} testID={testIdWithKey('PINEnter')}>
+    <ESSIScreen headerTitle={t('PIN.EnterPIN')} scrollable={false} safeAreaEdges={['top', 'left', 'right', 'bottom']} testID={testIdWithKey('PINEnter')}>
       <View style={styles.container}>
         <View style={styles.content}>
           <Text style={styles.title}>{t('PIN.WelcomeBack')}</Text>

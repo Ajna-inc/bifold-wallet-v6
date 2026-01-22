@@ -128,7 +128,7 @@ const ESSICredentialOfferAccept: React.FC<ESSICredentialOfferAcceptProps> = ({
 
   return (
     <Modal visible={visible} transparent={false} animationType="fade">
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top', 'left', 'right', 'bottom']}>
         <View style={styles.content}>
           {/* Icon */}
           <View style={styles.iconContainer}>

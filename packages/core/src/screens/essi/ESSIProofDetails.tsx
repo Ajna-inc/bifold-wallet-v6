@@ -246,6 +246,7 @@ const ESSIProofDetails: React.FC<ESSIProofDetailsProps> = ({ route, navigation }
     <ESSIScreen
       headerTitle={headerTitle}
       headerLeft="back"
+      safeAreaEdges={['top', 'left', 'right', 'bottom']}
       onHeaderLeftPress={() => {
         if (isHistory) {
           navigation.goBack()

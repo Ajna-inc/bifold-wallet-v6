@@ -240,6 +240,7 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
       headerTitle={t('Screens.CredentialDetails')}
       headerLeft="back"
       onHeaderLeftPress={() => navigation.goBack()}
+      safeAreaEdges={['top', 'left', 'right', 'bottom']}
       testID={testIdWithKey('CredentialDetails')}
       scrollable={false}
     >

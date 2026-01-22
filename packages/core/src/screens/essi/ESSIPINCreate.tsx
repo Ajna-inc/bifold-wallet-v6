@@ -107,6 +107,7 @@ const ESSIPINCreate: React.FC<ESSIPINCreateProps> = ({ setAuthenticated }) => {
       headerLeft="back"
       onHeaderLeftPress={handleBack}
       scrollable={false}
+      safeAreaEdges={['top', 'left', 'right', 'bottom']}
       testID={testIdWithKey('PINCreate')}
     >
       <View style={styles.container}>

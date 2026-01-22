@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, FlatList } from 'react-native'
+import { View, Text, StyleSheet, Pressable, FlatList, Image } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import { useCredentials, useConnectionById, useAgent } from '@credo-ts/react-hooks'
-import { CredentialExchangeRecord } from '@credo-ts/core'
+import { CredentialExchangeRecord, SdJwtVcRecord, W3cCredentialRecord, MdocRecord } from '@credo-ts/core'
+import { OpenBadgeCredentialRecord } from '@ajna-inc/openbadges'
 
 import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
+import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredentialRecordProvider'
+import { OpenIDCredentialType } from '../../modules/openid/types'
 import { palette, radius, spacing, typography } from '../../theme/essi'
 import { Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
@@ -259,6 +262,68 @@ interface CredentialData {
   attributes: CredentialAttribute[]
 }
 
+// OpenBadge Card Component
+interface OpenBadgeCardProps {
+  record: OpenBadgeCredentialRecord
+  onPress: () => void
+  testID?: string
+}
+
+const OpenBadgeCard: React.FC<OpenBadgeCardProps> = ({ record, onPress, testID }) => {
+  const credential = record.credential as any
+  // Handle credentialSubject being an array (OpenBadges 3.0 spec)
+  const subject = Array.isArray(credential?.credentialSubject)
+    ? credential.credentialSubject[0]
+    : credential?.credentialSubject
+  const achievement = subject?.achievement
+  const issuer = typeof credential?.issuer === 'string'
+    ? { id: credential.issuer, name: credential.issuer }
+    : credential?.issuer
+
+  const badgeImage = achievement?.image?.id || achievement?.image
+  const badgeName = achievement?.name || record.derived?.title || 'Badge'
+  const issuerName = issuer?.name || record.derived?.issuerName || 'Issuer'
+  const badgeType = achievement?.achievementType || 'Badge'
+
+  return (
+    <Pressable
+      style={[styles.credentialCard, { backgroundColor: '#1A1F2E', borderColor: '#6366F1' + '40' }]}
+      onPress={onPress}
+      testID={testID}
+    >
+      <View style={styles.cardTopSection}>
+        {badgeImage ? (
+          <Image source={{ uri: badgeImage }} style={styles.badgeImage} resizeMode="contain" />
+        ) : (
+          <View style={[styles.credentialIcon, { backgroundColor: '#2A2F3E' }]}>
+            <FeatherIcon name="award" size={28} color="#6366F1" />
+          </View>
+        )}
+        <View style={styles.cardTopRight}>
+          <View style={[styles.typeBadge, { backgroundColor: '#6366F1' + '20' }]}>
+            <FeatherIcon name="award" size={12} color="#6366F1" />
+            <Text style={[styles.typeBadgeText, { color: '#6366F1' }]}>{badgeType}</Text>
+          </View>
+          <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
+        </View>
+      </View>
+
+      <Text style={styles.issuerTitle} numberOfLines={1}>{issuerName}</Text>
+      <Text style={[styles.credentialType, { color: '#6366F1' }]}>{badgeName}</Text>
+
+      <View style={[styles.divider, { backgroundColor: '#6366F1' + '30' }]} />
+
+      {achievement?.description && (
+        <Text style={[styles.attributeLabel, { marginBottom: spacing.sm }]} numberOfLines={2}>
+          {achievement.description}
+        </Text>
+      )}
+
+      <View style={[styles.accentLine, { backgroundColor: '#6366F1' }]} />
+    </Pressable>
+  )
+}
+
 const ESSICredentials: React.FC = () => {
   const { t } = useTranslation()
   const navigation = useNavigation<StackNavigationProp<any>>()
@@ -266,6 +331,7 @@ const ESSICredentials: React.FC = () => {
   const { agent } = useAgent()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [credentialData, setCredentialData] = useState<Record<string, CredentialData>>({})
+  const { openIdState: { openBadgeCredentialRecords, sdJwtVcRecords, w3cCredentialRecords, mdocVcRecords } } = useOpenIDCredentials()
 
   // Ensure metadata is loaded for all credentials and resolve names + attributes
   useEffect(() => {
@@ -364,11 +430,73 @@ const ESSICredentials: React.FC = () => {
     </View>
   )
 
-  const renderCredentialItem = ({ item }: { item: CredentialExchangeRecord }) => {
+  // Combine all credentials (AnonCreds + OpenID credentials)
+  const allCredentials: Array<CredentialExchangeRecord | OpenBadgeCredentialRecord | SdJwtVcRecord | W3cCredentialRecord | MdocRecord> = [
+    ...(credentials || []),
+    ...(openBadgeCredentialRecords || []),
+    ...(sdJwtVcRecords || []),
+    ...(w3cCredentialRecords || []),
+    ...(mdocVcRecords || []),
+  ]
+
+  const renderCredentialItem = ({ item }: { item: CredentialExchangeRecord | OpenBadgeCredentialRecord | SdJwtVcRecord | W3cCredentialRecord | MdocRecord }) => {
+    // Check if this is an OpenBadge credential
+    if (item instanceof OpenBadgeCredentialRecord) {
+      return (
+        <OpenBadgeCard
+          record={item}
+          onPress={() => navigation.navigate(Screens.OpenBadgeDetails as any, { credentialId: item.id })}
+          testID={testIdWithKey(`OpenBadge-${item.id}`)}
+        />
+      )
+    }
+
+    // Check if this is an SD-JWT, W3C, or mdoc credential (OpenID credentials)
+    if (item instanceof SdJwtVcRecord || item instanceof W3cCredentialRecord || item instanceof MdocRecord) {
+      // Determine the credential type for navigation
+      const credType = item instanceof SdJwtVcRecord
+        ? OpenIDCredentialType.SdJwtVc
+        : item instanceof MdocRecord
+          ? OpenIDCredentialType.Mdoc
+          : OpenIDCredentialType.W3cCredential
+      // Navigate to OpenID credential details
+      return (
+        <Pressable
+          style={[styles.credentialCard, { backgroundColor: '#1A2030', borderColor: palette.primary + '40' }]}
+          onPress={() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: credType })}
+          testID={testIdWithKey(`OpenIDCredential-${item.id}`)}
+        >
+          <View style={styles.cardTopSection}>
+            <View style={[styles.credentialIcon, { backgroundColor: '#2A3040' }]}>
+              <FeatherIcon name="file-text" size={28} color={palette.primary} />
+            </View>
+            <View style={styles.cardTopRight}>
+              <View style={[styles.typeBadge, { backgroundColor: palette.primary + '20' }]}>
+                <FeatherIcon name="shield" size={12} color={palette.primary} />
+                <Text style={[styles.typeBadgeText, { color: palette.primary }]}>
+                  {item instanceof SdJwtVcRecord ? 'SD-JWT' : item instanceof MdocRecord ? 'mDL' : 'VC'}
+                </Text>
+              </View>
+              <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
+            </View>
+          </View>
+          <Text style={styles.issuerTitle} numberOfLines={1}>
+            {t('Credentials.DigitalCredential')}
+          </Text>
+          <Text style={[styles.credentialType, { color: palette.primary }]}>
+            {item instanceof SdJwtVcRecord ? t('Credentials.SdJwtCredential') :
+             item instanceof MdocRecord ? t('Credentials.MdocCredential') : t('Credentials.W3cCredential')}
+          </Text>
+          <View style={[styles.accentLine, { backgroundColor: palette.primary }]} />
+        </Pressable>
+      )
+    }
+
+    // Regular AnonCreds credential
     const data = credentialData[item.id] || { name: t('Credentials.UnknownCredential'), attributes: [] }
     return (
       <CredentialCard
-        credential={item}
+        credential={item as CredentialExchangeRecord}
         credentialName={data.name}
         attributes={data.attributes}
         onPress={() => handleCredentialPress(item.id)}
@@ -381,7 +509,7 @@ const ESSICredentials: React.FC = () => {
     <ESSIScreen
       headerTitle={t('Screens.Credentials')}
       headerRight={
-        credentials && credentials.length > 0 ? (
+        allCredentials.length > 0 ? (
           <Pressable
             onPress={handleAddCredential}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -394,9 +522,9 @@ const ESSICredentials: React.FC = () => {
       testID={testIdWithKey('Credentials')}
       scrollable={false}
     >
-      {credentials && credentials.length > 0 ? (
+      {allCredentials.length > 0 ? (
         <FlatList
-          data={credentials}
+          data={allCredentials}
           renderItem={renderCredentialItem}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContainer}
@@ -472,6 +600,11 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  badgeImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
   },
   typeBadge: {
     flexDirection: 'row',
