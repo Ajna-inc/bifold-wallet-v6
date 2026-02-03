@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { View, Text, StyleSheet, Pressable, FlatList } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import { useCredentials, useConnectionById, useAgent } from '@credo-ts/react-hooks'
-import { CredentialExchangeRecord } from '@credo-ts/core'
+import { CredentialExchangeRecord, MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
 
 import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
@@ -13,6 +13,9 @@ import { Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { getEffectiveCredentialName, ensureCredentialMetadata } from '../../utils/credential'
 import { TOKENS, useServices } from '../../container-api'
+import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredentialRecordProvider'
+import OpenIDCredentialCard from '../../modules/openid/components/OpenIDCredentialCard'
+import { OpenIDCredentialType } from '../../modules/openid/types'
 
 interface CredentialAttribute {
   name: string
@@ -23,8 +26,8 @@ interface CredentialAttribute {
 const ISSUER_NAME_MAP: Record<string, { name: string; type: 'law' | 'education' | 'default' }> = {
   'demo-lawyer': { name: 'Law Bench', type: 'law' },
   'demo-student': { name: 'Digital University', type: 'education' },
-  'lawyer': { name: 'Law Bench', type: 'law' },
-  'student': { name: 'Digital University', type: 'education' },
+  lawyer: { name: 'Law Bench', type: 'law' },
+  student: { name: 'Digital University', type: 'education' },
 }
 
 // Clean credential name for consumer display (remove versions, technical suffixes)
@@ -266,6 +269,16 @@ const ESSICredentials: React.FC = () => {
   const { agent } = useAgent()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [credentialData, setCredentialData] = useState<Record<string, CredentialData>>({})
+  const {
+    openIdState: { w3cCredentialRecords, sdJwtVcRecords, mdocVcRecords },
+  } = useOpenIDCredentials()
+
+  const allCredentials = useMemo(() => {
+    const openIdCredentials = [...w3cCredentialRecords, ...sdJwtVcRecords, ...mdocVcRecords]
+    return [...credentials, ...openIdCredentials].sort(
+      (a, b) => new Date(b.createdAt).valueOf() - new Date(a.createdAt).valueOf()
+    )
+  }, [credentials, w3cCredentialRecords, sdJwtVcRecords, mdocVcRecords])
 
   // Ensure metadata is loaded for all credentials and resolve names + attributes
   useEffect(() => {
@@ -299,7 +312,9 @@ const ESSICredentials: React.FC = () => {
                   .filter((attr: any) => attr.value && attr.value.trim() !== '')
                   .map((attr: any) => ({ name: attr.name, value: attr.value }))
               } else if (credData) {
-                const anonCredsData = (credData.anoncreds ?? credData.indy) as { values?: Record<string, { raw: string }> } | undefined
+                const anonCredsData = (credData.anoncreds ?? credData.indy) as
+                  | { values?: Record<string, { raw: string }> }
+                  | undefined
                 if (anonCredsData?.values) {
                   attrs = Object.entries(anonCredsData.values)
                     .filter(([_, val]: [string, any]) => val?.raw && val.raw.trim() !== '')
@@ -364,7 +379,59 @@ const ESSICredentials: React.FC = () => {
     </View>
   )
 
-  const renderCredentialItem = ({ item }: { item: CredentialExchangeRecord }) => {
+  const renderCredentialItem = ({
+    item,
+  }: {
+    item: CredentialExchangeRecord | W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+  }) => {
+    if (item instanceof W3cCredentialRecord) {
+      return (
+        <View style={styles.openIdCardContainer}>
+          <OpenIDCredentialCard
+            credentialRecord={item}
+            onPress={() =>
+              navigation.navigate(Screens.OpenIDCredentialDetails as any, {
+                credentialId: item.id,
+                type: OpenIDCredentialType.W3cCredential,
+              })
+            }
+          />
+        </View>
+      )
+    }
+
+    if (item instanceof SdJwtVcRecord) {
+      return (
+        <View style={styles.openIdCardContainer}>
+          <OpenIDCredentialCard
+            credentialRecord={item}
+            onPress={() =>
+              navigation.navigate(Screens.OpenIDCredentialDetails as any, {
+                credentialId: item.id,
+                type: OpenIDCredentialType.SdJwtVc,
+              })
+            }
+          />
+        </View>
+      )
+    }
+
+    if (item instanceof MdocRecord) {
+      return (
+        <View style={styles.openIdCardContainer}>
+          <OpenIDCredentialCard
+            credentialRecord={item}
+            onPress={() =>
+              navigation.navigate(Screens.OpenIDCredentialDetails as any, {
+                credentialId: item.id,
+                type: OpenIDCredentialType.Mdoc,
+              })
+            }
+          />
+        </View>
+      )
+    }
+
     const data = credentialData[item.id] || { name: t('Credentials.UnknownCredential'), attributes: [] }
     return (
       <CredentialCard
@@ -381,7 +448,7 @@ const ESSICredentials: React.FC = () => {
     <ESSIScreen
       headerTitle={t('Screens.Credentials')}
       headerRight={
-        credentials && credentials.length > 0 ? (
+        allCredentials.length > 0 ? (
           <Pressable
             onPress={handleAddCredential}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
@@ -394,11 +461,16 @@ const ESSICredentials: React.FC = () => {
       testID={testIdWithKey('Credentials')}
       scrollable={false}
     >
-      {credentials && credentials.length > 0 ? (
+      {allCredentials.length > 0 ? (
         <FlatList
-          data={credentials}
+          data={allCredentials}
           renderItem={renderCredentialItem}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item) => {
+            if (item instanceof W3cCredentialRecord) return `w3c-${item.id}`
+            if (item instanceof SdJwtVcRecord) return `sdjwt-${item.id}`
+            if (item instanceof MdocRecord) return `mdoc-${item.id}`
+            return `anon-${item.id}`
+          }}
           contentContainerStyle={styles.listContainer}
           showsVerticalScrollIndicator={false}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -448,6 +520,19 @@ const styles = StyleSheet.create({
   },
   separator: {
     height: spacing.md,
+  },
+  openIdCardContainer: {
+    borderRadius: radius.lg,
+    backgroundColor: palette.surfaceSecondary,
+    borderWidth: 1,
+    borderColor: palette.outline,
+    padding: spacing.xs,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
   },
   credentialCard: {
     borderRadius: radius.lg,

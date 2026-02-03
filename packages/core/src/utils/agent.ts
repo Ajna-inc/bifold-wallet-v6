@@ -27,6 +27,8 @@ import {
   V2CredentialProtocol,
   V2ProofProtocol,
   WebDidResolver,
+  JwkDidRegistrar,
+  KeyDidRegistrar,
 } from '@credo-ts/core'
 import { IndyVdrAnonCredsRegistry, IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
 import { indyVdr } from '@hyperledger/indy-vdr-react-native'
@@ -128,7 +130,7 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
         new PeerDidResolver(),
         new KanonDIDResolver(ledgerService)
       ],
-      registrars: [new KanonDIDRegistrar(ledgerService)],
+      registrars: [new JwkDidRegistrar(), new KeyDidRegistrar(), new KanonDIDRegistrar(ledgerService)],
     }),
     basicMessages: new BasicMessagesModule(),
     workflow: new WorkflowModule({

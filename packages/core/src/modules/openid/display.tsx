@@ -291,7 +291,8 @@ export function filterAndMapSdJwtKeys(sdJwtVcPayload: Record<string, unknown>) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { _sd_alg, _sd_hash, iss, vct, cnf, iat, exp, nbf, ...visibleProperties } = sdJwtVcPayload as SdJwtVcPayload
 
-  const holder = cnf.kid ?? cnf.jwk ? safeCalculateJwkThumbprint(cnf.jwk as JwkJson) : undefined
+  const holder = cnf?.kid ?? (cnf?.jwk ? safeCalculateJwkThumbprint(cnf.jwk as JwkJson) : undefined)
+
   const credentialMetadata: CredentialMetadata = {
     type: vct,
     issuer: iss,

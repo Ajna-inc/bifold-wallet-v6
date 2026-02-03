@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { CredentialState } from '@credo-ts/core'
 import { useCredentialById, useAgent } from '@credo-ts/react-hooks'
 import { CommonActions, useNavigation } from '@react-navigation/native'
@@ -41,6 +42,7 @@ const CredentialOfferAccept: React.FC<CredentialOfferAcceptProps> = ({ visible, 
   const { CredentialAdded, CredentialPending } = useAnimatedComponents()
   const [{ connectionTimerDelay }, logger] = useServices([TOKENS.CONFIG, TOKENS.UTIL_LOGGER])
   const connTimerDelay = connectionTimerDelay ?? 10000 // in ms
+  const autoNavTimer = useRef<NodeJS.Timeout | null>(null)
   const styles = StyleSheet.create({
     container: {
       ...ListItems.credentialOfferBackground,
@@ -81,45 +83,84 @@ const CredentialOfferAccept: React.FC<CredentialOfferAcceptProps> = ({ visible, 
   }, [navigation])
 
   const onBackToHomeTouched = useCallback(() => {
-    // Use reset to properly dismiss the modal and navigate
     const rootNav = getRootNavigator()
     rootNav.dispatch(
       CommonActions.reset({
         index: 0,
-        routes: [{ name: Stacks.TabStack, state: { routes: [{ name: TabStacks.HomeStack }] } }],
+        routes: [
+          {
+            name: Stacks.TabStack,
+            state: { routes: [{ name: TabStacks.HomeStack }] },
+          },
+        ],
+      })
+    )
+  }, [getRootNavigator])
+
+  const goToCredentials = useCallback(() => {
+    const rootNav = getRootNavigator()
+    rootNav.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [
+          {
+            name: Stacks.TabStack,
+            state: { routes: [{ name: TabStacks.CredentialStack }] },
+          },
+        ],
       })
     )
   }, [getRootNavigator])
 
   const onDoneTouched = useCallback(() => {
-    // Use reset to properly dismiss the modal and navigate to credentials
-    const rootNav = getRootNavigator()
-    rootNav.dispatch(
-      CommonActions.reset({
-        index: 0,
-        routes: [{ name: Stacks.TabStack, state: { routes: [{ name: TabStacks.CredentialStack }] } }],
-      })
-    )
-  }, [getRootNavigator])
+    if (autoNavTimer.current) clearTimeout(autoNavTimer.current)
+    goToCredentials()
+  }, [goToCredentials])
+
+  useEffect(() => {
+    if (credentialDeliveryStatus !== DeliveryStatus.Completed) return
+
+    autoNavTimer.current = setTimeout(() => {
+      goToCredentials()
+    }, 5000) // 5 seconds
+
+    return () => {
+      if (autoNavTimer.current) clearTimeout(autoNavTimer.current)
+    }
+  }, [credentialDeliveryStatus, goToCredentials])
 
   useEffect(() => {
     if (!credential) {
       return
     }
-    if (credential.state === CredentialState.CredentialReceived || credential.state === CredentialState.Done) {
-      timer && clearTimeout(timer)
-      setCredentialDeliveryStatus(DeliveryStatus.Completed)
+    const run = async () => {
+      if (credential.state === CredentialState.Done) {
+        const all = await agent.credentials.getAll()
 
-      const restoreMetadata = async () => {
+        if (all.length === 0) {
+          throw new Error('❌ Agent has ZERO credentials after Done state')
+        }
+
+        if (!all.find((c) => c.id === credential.id)) {
+          throw new Error('❌ Credential not found in agent storage')
+        }
+
+        if (timer) {
+          clearTimeout(timer)
+        }
+
+        setCredentialDeliveryStatus(DeliveryStatus.Completed)
+
         if (agent) {
           try {
             await ensureCredentialMetadata(credential, agent, undefined, logger)
           } catch (error) {
-            logger?.warn('Failed to restore credential metadata', { error: error as Error })
+            logger?.warn('Failed to restore credential metadata', {
+              error: error as Error,
+            })
           }
         }
       }
-      restoreMetadata()
     }
   }, [credential, timer, agent, logger])
 
