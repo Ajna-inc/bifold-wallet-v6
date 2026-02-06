@@ -122,7 +122,7 @@ const CredentialOfferAccept: React.FC<CredentialOfferAcceptProps> = ({ visible, 
 
     autoNavTimer.current = setTimeout(() => {
       goToCredentials()
-    }, 5000) // 5 seconds
+    }, 10000)
 
     return () => {
       if (autoNavTimer.current) clearTimeout(autoNavTimer.current)

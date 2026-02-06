@@ -1,11 +1,11 @@
 import { BrandingOverlay } from '@bifold/oca'
 import { CredentialOverlay } from '@bifold/oca/build/legacy'
-import { W3cCredentialRecord } from '@credo-ts/core'
+import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
 import { useAgent } from '@credo-ts/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DeviceEventEmitter, StyleSheet, Text, View } from 'react-native'
+import { DeviceEventEmitter, StyleSheet, Text, TextInput, View } from 'react-native'
 import Button, { ButtonType } from '../../../components/buttons/Button'
 import CommonRemoveModal from '../../../components/modals/CommonRemoveModal'
 import Record from '../../../components/record/Record'
@@ -22,9 +22,13 @@ import OpenIDCredentialCard from '../components/OpenIDCredentialCard'
 import { useOpenIDCredentials } from '../context/OpenIDCredentialRecordProvider'
 import { getCredentialForDisplay } from '../display'
 import { NotificationEventType, useOpenId4VciNotifications } from '../notification'
-import { temporaryMetaVanillaObject } from '../metadata'
+import { setRefreshCredentialMetadata, temporaryMetaVanillaObject } from '../metadata'
 import { useAcceptReplacement } from '../hooks/useAcceptReplacement'
 import { useDeclineReplacement } from '../hooks/useDeclineReplacement'
+import { acquirePreAuthorizedAccessToken, receiveCredentialFromOpenId4VciOffer } from '../offerResolve'
+import { getCredentialConfigurationIds } from '../utils/utils'
+import { RefreshStatus } from '../refresh/types'
+import { OpenId4VciPendingCredentialOffer } from '../types'
 
 type OpenIDCredentialDetailsProps = StackScreenProps<DeliveryStackParams, Screens.OpenIDCredentialOffer>
 
@@ -32,8 +36,17 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   // FIXME: change params to accept credential id to avoid 'non-serializable' warnings
   const { credential } = route.params
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
-  const credentialDisplay = getCredentialForDisplay(credential)
-  const { display } = credentialDisplay
+  const isPendingCredentialOffer =
+    (credential as OpenId4VciPendingCredentialOffer)?.type === 'OpenId4VciPendingCredentialOffer'
+  const pendingOffer = isPendingCredentialOffer ? (credential as OpenId4VciPendingCredentialOffer) : undefined
+  const credentialDisplay = !isPendingCredentialOffer
+    ? getCredentialForDisplay(credential as W3cCredentialRecord | SdJwtVcRecord | MdocRecord)
+    : undefined
+  const display = credentialDisplay?.display
+  const issuerName =
+    display?.issuer.name ||
+    pendingOffer?.resolvedCredentialOffer.metadata.credentialIssuerMetadata.display?.[0]?.name ||
+    t('ContactDetails.AContact')
 
   // console.log('$$ ====> Credential Display', JSON.stringify(credentialDisplay))
   const { t } = useTranslation()
@@ -45,6 +58,10 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   const [isRemoveModalDisplayed, setIsRemoveModalDisplayed] = useState(false)
   const [buttonsVisible, setButtonsVisible] = useState(true)
   const [acceptModalVisible, setAcceptModalVisible] = useState(false)
+  const [txCode, setTxCode] = useState('')
+  const [txCodeError, setTxCodeError] = useState<string | undefined>(undefined)
+  const [keepTxCodeFocus, setKeepTxCodeFocus] = useState(true)
+  const txCodeInputRef = useRef<TextInput>(null)
   const { acceptNewCredential } = useAcceptReplacement()
   const { declineByNewId } = useDeclineReplacement({ logger: logger })
 
@@ -56,7 +73,7 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   })
 
   useEffect(() => {
-    if (!credential) {
+    if (!credential || isPendingCredentialOffer) {
       return
     }
 
@@ -78,6 +95,31 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
       ...TextTheme.normal,
       flexShrink: 1,
     },
+    txCodeContainer: {
+      marginBottom: 16,
+    },
+    txCodeLabel: {
+      ...TextTheme.normal,
+      marginBottom: 6,
+    },
+    txCodeInput: {
+      borderWidth: 1,
+      borderRadius: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      color: TextTheme.normal.color,
+      borderColor: ColorPalette.brand.secondaryBackground,
+      backgroundColor: ColorPalette.brand.secondaryBackground,
+    },
+    txCodeHelpText: {
+      ...TextTheme.label,
+      marginTop: 6,
+    },
+    txCodeErrorText: {
+      ...TextTheme.label,
+      marginTop: 6,
+      color: ColorPalette.semantic.error,
+    },
     footerButton: {
       paddingTop: 10,
     },
@@ -86,6 +128,11 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   const toggleDeclineModalVisible = () => setIsRemoveModalDisplayed(!isRemoveModalDisplayed)
 
   const handleDeclineTouched = async () => {
+    if (isPendingCredentialOffer) {
+      toggleDeclineModalVisible()
+      navigation.getParent()?.navigate(TabStacks.HomeStack, { screen: Screens.Home })
+      return
+    }
     await handleSendNotification(NotificationEventType.CREDENTIAL_DELETED)
     await declineByNewId(credential.id)
     toggleDeclineModalVisible()
@@ -118,6 +165,88 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
       return
     }
     try {
+      if (isPendingCredentialOffer && pendingOffer) {
+        const trimmedCode = txCode.trim()
+        const normalizedCode = trimmedCode.replace(/\s+/g, '').toUpperCase()
+        const txCodeLength = pendingOffer.txCode?.length
+        const requiresTxCode = !!pendingOffer.txCode || pendingOffer.userPinRequired
+
+        if (requiresTxCode) {
+          if (!normalizedCode) {
+            setTxCodeError('Transaction code is required.')
+            return
+          }
+          if (!/^[A-Za-z0-9]+$/.test(normalizedCode)) {
+            setTxCodeError('Transaction code must be alphanumeric.')
+            return
+          }
+          if (txCodeLength && normalizedCode.length !== txCodeLength) {
+            setTxCodeError(`Transaction code must be ${txCodeLength} characters.`)
+            return
+          }
+        }
+
+        setTxCodeError(undefined)
+        setButtonsVisible(false)
+
+        const resolvedCredentialOffer = pendingOffer.resolvedCredentialOffer
+        const preAuthGrant =
+          resolvedCredentialOffer.credentialOfferRequestWithBaseUrl?.credential_offer?.grants?.[
+            'urn:ietf:params:oauth:grant-type:pre-authorized_code'
+          ]
+        if (preAuthGrant?.tx_code && /[A-Za-z]/.test(normalizedCode)) {
+          preAuthGrant.tx_code.input_mode = 'text'
+        }
+        const tokenResponse = await acquirePreAuthorizedAccessToken({
+          agent,
+          resolvedCredentialOffer,
+          txCode: normalizedCode || undefined,
+        })
+        const refreshToken = (tokenResponse as unknown as { refreshToken?: string }).refreshToken
+
+        temporaryMetaVanillaObject.tokenResponse = tokenResponse
+
+        const credentialRecord = await receiveCredentialFromOpenId4VciOffer({
+          agent,
+          resolvedCredentialOffer,
+          tokenResponse: tokenResponse,
+        })
+
+        const authServers = resolvedCredentialOffer.metadata.credentialIssuerMetadata.authorization_servers
+        const credentialIssuer = resolvedCredentialOffer.metadata.issuer
+        const authServer = credentialIssuer
+        const configID = getCredentialConfigurationIds(resolvedCredentialOffer)?.[0]
+        const tokenEndpoint = resolvedCredentialOffer.metadata.token_endpoint
+        const issuerMetadata = resolvedCredentialOffer.metadata.credentialIssuerMetadata
+        const credentialEndpoint = resolvedCredentialOffer.metadata.credential_endpoint
+
+        if (refreshToken && authServer && configID) {
+          setRefreshCredentialMetadata(credentialRecord, {
+            authServer: authServer,
+            tokenEndpoint: tokenEndpoint,
+            refreshToken: refreshToken,
+            issuerMetadataCache: {
+              credential_issuer: credentialIssuer,
+              credential_endpoint: credentialEndpoint,
+              token_endpoint: tokenEndpoint,
+              authorization_servers: authServers,
+              credential_configurations_supported: issuerMetadata?.credential_configurations_supported,
+            },
+            credentialIssuer: credentialIssuer,
+            credentialConfigurationId: configID,
+            lastCheckedAt: Date.now(),
+            lastCheckResult: RefreshStatus.Valid,
+            attemptCount: 0,
+            resolvedCredentialOffer: resolvedCredentialOffer,
+          })
+        }
+
+        await acceptNewCredential(credentialRecord)
+        await handleSendNotification(NotificationEventType.CREDENTIAL_ACCEPTED)
+        setAcceptModalVisible(true)
+        return
+      }
+
       await acceptNewCredential(credential)
       await handleSendNotification(NotificationEventType.CREDENTIAL_ACCEPTED)
       setAcceptModalVisible(true)
@@ -154,7 +283,7 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
     return (
       <OpenIDCredentialCard
         credentialDisplay={credentialDisplay}
-        credentialRecord={credential as W3cCredentialRecord}
+        credentialRecord={credential as W3cCredentialRecord | SdJwtVcRecord | MdocRecord}
       />
     )
   }
@@ -164,11 +293,12 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
       <>
         <View style={styles.headerTextContainer}>
           <Text style={styles.headerText} testID={testIdWithKey('HeaderText')}>
-            <Text>{display.issuer.name || t('ContactDetails.AContact')}</Text>{' '}
-            {t('CredentialOffer.IsOfferingYouACredential')}
+            <Text>{issuerName}</Text> {t('CredentialOffer.IsOfferingYouACredential')}
           </Text>
         </View>
-        {credential && <View style={{ marginHorizontal: 15, marginBottom: 16 }}>{renderOpenIdCard()}</View>}
+        {!isPendingCredentialOffer && credential && (
+          <View style={{ marginHorizontal: 15, marginBottom: 16 }}>{renderOpenIdCard()}</View>
+        )}
       </>
     )
   }
@@ -187,6 +317,44 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
             backgroundColor: ColorPalette.brand.secondaryBackground,
           }}
         >
+          {isPendingCredentialOffer && (
+            <View style={styles.txCodeContainer}>
+              <Text style={styles.txCodeLabel}>Transaction code</Text>
+              <TextInput
+                ref={txCodeInputRef}
+                style={styles.txCodeInput}
+                value={txCode}
+                onChangeText={(value) => {
+                  setTxCode(value)
+                  if (txCodeError) {
+                    setTxCodeError(undefined)
+                  }
+                }}
+                placeholder="Enter transaction code"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                keyboardType="default"
+                maxLength={pendingOffer?.txCode?.length}
+                blurOnSubmit={false}
+                returnKeyType="done"
+                autoFocus
+                onBlur={() => {
+                  const expectedLength = pendingOffer?.txCode?.length
+                  if (!expectedLength) {
+                    return
+                  }
+                  const currentLength = txCode.replace(/\s+/g, '').length
+                  if (currentLength < expectedLength) {
+                    setTimeout(() => txCodeInputRef.current?.focus(), 50)
+                  }
+                }}
+              />
+              {pendingOffer?.txCode?.description && (
+                <Text style={styles.txCodeHelpText}>{pendingOffer.txCode.description}</Text>
+              )}
+              {txCodeError && <Text style={styles.txCodeErrorText}>{txCodeError}</Text>}
+            </View>
+          )}
           {footerButton(
             t('Global.Accept'),
             handleAcceptTouched,
@@ -208,14 +376,21 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
 
   return (
     <ScreenLayout screen={Screens.OpenIDCredentialDetails}>
-      <Record fields={overlay.presentationFields || []} hideFieldValues header={header} footer={footer} />
+      {isPendingCredentialOffer ? (
+        <>
+          {header()}
+          {footer()}
+        </>
+      ) : (
+        <Record fields={overlay.presentationFields || []} hideFieldValues header={header} footer={footer} />
+      )}
       <CredentialOfferAccept visible={acceptModalVisible} credentialId={''} confirmationOnly={true} />
       <CommonRemoveModal
         usage={ModalUsage.CredentialOfferDecline}
         visible={isRemoveModalDisplayed}
         onSubmit={handleDeclineTouched}
         onCancel={toggleDeclineModalVisible}
-        extraDetails={display.issuer.name}
+        extraDetails={issuerName}
       />
     </ScreenLayout>
   )
