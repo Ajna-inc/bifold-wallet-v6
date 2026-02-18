@@ -105,25 +105,27 @@ const ESSIIncomingCall: React.FC<Props> = ({ route, navigation }) => {
       {/* Action Buttons */}
       <View style={styles.actionsContainer}>
         <View style={styles.actions}>
-          {/* Reject Button */}
-          <TouchableOpacity
-            style={[styles.actionButton, styles.rejectButton]}
-            onPress={handleReject}
-            activeOpacity={0.7}
-          >
-            <FeatherIcon name="phone-off" size={32} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.actionLabel}>Decline</Text>
+          <View style={styles.actionItem}>
+            <TouchableOpacity
+              style={[styles.actionButton, styles.rejectButton]}
+              onPress={handleReject}
+              activeOpacity={0.7}
+            >
+              <FeatherIcon name="phone-off" size={32} color="#fff" />
+            </TouchableOpacity>
+            <Text style={styles.actionLabel}>Decline</Text>
+          </View>
 
-          {/* Accept Button */}
-          <TouchableOpacity
-            style={[styles.actionButton, styles.acceptButton]}
-            onPress={handleAccept}
-            activeOpacity={0.7}
-          >
-            <FeatherIcon name="phone" size={32} color="#fff" />
-          </TouchableOpacity>
-          <Text style={styles.actionLabel}>Accept</Text>
+          <View style={styles.actionItem}>
+            <TouchableOpacity
+              style={[styles.actionButton, styles.acceptButton]}
+              onPress={handleAccept}
+              activeOpacity={0.7}
+            >
+              <FeatherIcon name="phone" size={32} color="#fff" />
+            </TouchableOpacity>
+            <Text style={styles.actionLabel}>Accept</Text>
+          </View>
         </View>
       </View>
     </SafeAreaView>
@@ -191,14 +193,18 @@ const styles = StyleSheet.create({
     opacity: 1,
   },
   actionsContainer: {
-    paddingBottom: 60,
+    paddingBottom: spacing.xl,
     paddingHorizontal: spacing.gutter,
   },
   actions: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-evenly',
     alignItems: 'flex-start',
-    gap: 80,
+    width: '100%',
+  },
+  actionItem: {
+    alignItems: 'center',
+    minWidth: 110,
   },
   actionButton: {
     width: 80,

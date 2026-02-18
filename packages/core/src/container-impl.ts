@@ -95,6 +95,7 @@ export const defaultConfig: Config = {
   PINScreensConfig: {
     useNewPINDesign: false,
   },
+  webrtc: {},
 }
 
 export const defaultHistoryEventsLogger: HistoryEventsLoggerConfig = {

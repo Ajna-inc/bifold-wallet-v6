@@ -143,16 +143,6 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        {
-          urls: 'turn:turn.essi.studio:3478',
-          username: 'PgD0XG8eEWXQmCPe',
-          credential: 'MxMQqkMxtNi5y2ibEAURNEyw7al3Eb1e',
-        },
-        {
-          urls: 'turn:turn.essi.studio:3478?transport=tcp',
-          username: 'PgD0XG8eEWXQmCPe',
-          credential: 'MxMQqkMxtNi5y2ibEAURNEyw7al3Eb1e',
-        },
       ],
       defaultPolicy: 'all',
       defaultTrickle: true,

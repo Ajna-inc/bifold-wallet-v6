@@ -3,6 +3,7 @@ import { useAgent } from '@credo-ts/react-hooks'
 import type { MediaStream } from 'react-native-webrtc'
 import { CallService, CallState } from '../services/CallService'
 import type { BifoldAgent } from '../utils/agent'
+import { TOKENS, useServices } from '../container-api'
 
 interface UseCallServiceReturn {
   /** Current call state */
@@ -31,6 +32,8 @@ interface UseCallServiceReturn {
   isInCall: boolean
 }
 
+type IceServerConfig = { urls: string | string[]; username?: string; credential?: string }
+
 /**
  * React hook for managing WebRTC video/audio calls.
  *
@@ -58,6 +61,7 @@ interface UseCallServiceReturn {
  */
 export function useCallService(): UseCallServiceReturn {
   const { agent } = useAgent()
+  const [{ webrtc: webrtcConfig }] = useServices([TOKENS.CONFIG])
   const [callState, setCallState] = useState<CallState>('idle')
   const [localStream, setLocalStream] = useState<MediaStream | null>(null)
   const [remoteStream, setRemoteStream] = useState<MediaStream | null>(null)
@@ -78,6 +82,16 @@ export function useCallService(): UseCallServiceReturn {
         console.log('[useCallService] Creating CallService')
         serviceRef.current = new CallService({
           agent: bifoldAgent,
+          getIceServers: async (): Promise<IceServerConfig[] | undefined> => {
+            const url = webrtcConfig?.iceServersUrl
+            if (!url) return
+            const response = await fetch(url)
+            if (!response.ok) {
+              throw new Error(`Failed to fetch ICE servers (${response.status})`)
+            }
+            const data = await response.json()
+            return data?.iceServers as IceServerConfig[] | undefined
+          },
           onStateChange: (state) => {
             console.log('[useCallService] State changed:', state)
             setCallState(state)
@@ -115,7 +129,7 @@ export function useCallService(): UseCallServiceReturn {
         serviceRef.current = null
       }
     }
-  }, [agent])
+  }, [agent, webrtcConfig?.iceServersUrl])
 
   const startCall = useCallback(async (connectionId: string, video = true): Promise<string> => {
     if (!serviceRef.current) {

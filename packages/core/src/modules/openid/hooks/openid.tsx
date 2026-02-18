@@ -83,13 +83,14 @@ export const useOpenID = ({
           offerPayload?.user_pin_required === 'true'
 
         if (txCode || userPinRequired) {
-          return {
+          const pendingOffer: OpenId4VciPendingCredentialOffer = {
             type: 'OpenId4VciPendingCredentialOffer',
             createdAt: new Date(),
             resolvedCredentialOffer,
             txCode: txCode,
             userPinRequired,
           }
+          return pendingOffer
         }
 
         const tokenResponse = await acquirePreAuthorizedAccessToken({ agent, resolvedCredentialOffer })

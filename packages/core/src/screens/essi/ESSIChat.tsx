@@ -47,7 +47,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const { assertNetworkConnected, silentAssertConnectedNetwork } = useNetwork()
   const [theirLabel, setTheirLabel] = useState(getConnectionName(connection, store.preferences.alternateContactNames))
   const insets = useSafeAreaInsets()
-  const { capabilities } = useConnectionCapabilities(connectionId)
+  const { capabilities, refresh } = useConnectionCapabilities(connectionId)
 
   // Bottom safe area for devices with home indicator
   // Since chat is full screen (no tab bar visible), we only need safe area
@@ -99,6 +99,14 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const handleInfoPress = () => {
     navigation.navigate(Screens.ContactDetails, { connectionId })
   }
+
+  const handleRefreshCapabilities = useCallback(async () => {
+    try {
+      await refresh()
+    } catch {
+      // No-op: capability refresh errors are handled inside the hook
+    }
+  }, [refresh])
 
   const getCallbackButtonText = (callbackType: CallbackType) => {
     switch (callbackType) {
@@ -239,6 +247,16 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
               style={styles.headerButton}
             >
               <FeatherIcon name="video" size={22} color={palette.text} />
+            </Pressable>
+          )}
+          {/* Refresh capabilities if WebRTC isn't available yet */}
+          {!capabilities.supportsWebRTC && !capabilities.isLoading && (
+            <Pressable
+              onPress={handleRefreshCapabilities}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={styles.headerButton}
+            >
+              <FeatherIcon name="refresh-cw" size={20} color={palette.muted} />
             </Pressable>
           )}
           {/* Show loading indicator while discovering capabilities */}
