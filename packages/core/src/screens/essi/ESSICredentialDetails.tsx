@@ -1,30 +1,35 @@
 import type { StackScreenProps } from '@react-navigation/stack'
 
-import { CredentialExchangeRecord, CredentialPreviewAttribute } from '@credo-ts/core'
+import { CredentialExchangeRecord } from '@credo-ts/core'
 import { useAgent } from '@credo-ts/react-hooks'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Alert } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Alert, Image } from 'react-native'
 import Toast from 'react-native-toast-message'
 import FeatherIcon from 'react-native-vector-icons/Feather'
+import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 
 import { ESSIScreen, ESSIButton } from '../../components/essi'
 import { EventTypes } from '../../constants'
 import { TOKENS, useServices } from '../../container-api'
 import { BifoldError } from '../../types/error'
-import { CredentialMetadata, credentialCustomMetadata } from '../../types/metadata'
-import { RootStackParams, Screens, Stacks, TabStacks } from '../../types/navigators'
+import { CredentialMetadata } from '../../types/metadata'
+import { RootStackParams, Screens, Stacks } from '../../types/navigators'
 import {
   isValidAnonCredsCredential,
   getEffectiveCredentialName,
   ensureCredentialMetadata,
+  getCredentialIdentifiers,
+  toImageSource,
 } from '../../utils/credential'
 import { formatTime, useCredentialConnectionLabel } from '../../utils/helpers'
 import { testIdWithKey } from '../../utils/testable'
 import { ToastType } from '../../components/toast/BaseToast'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { useConnectionById } from '@credo-ts/react-hooks'
+import { BrandingOverlay } from '@bifold/oca'
+import { CredentialOverlay } from '@bifold/oca/build/legacy'
+import { useSvgTemplate } from '../../hooks/useSvgTemplate'
 
 interface CredentialAttribute {
   name: string
@@ -56,8 +61,9 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
   const { credentialId } = route.params
   const [credential, setCredential] = useState<CredentialExchangeRecord | undefined>(undefined)
   const { agent } = useAgent()
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
+  const [bundleResolver] = useServices([TOKENS.UTIL_OCA_RESOLVER])
   const [isRevoked, setIsRevoked] = useState<boolean>(false)
   const [revocationDate, setRevocationDate] = useState<string>('')
   const [credentialName, setCredentialName] = useState<string>('')
@@ -65,6 +71,9 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
   const credentialConnectionLabel = useCredentialConnectionLabel(credential)
   const connection = useConnectionById(credential?.connectionId ?? '')
   const issuerName = connection?.theirLabel || connection?.alias || credentialConnectionLabel || t('Credentials.UnknownIssuer')
+  const [overlay, setOverlay] = useState<CredentialOverlay<BrandingOverlay>>({})
+  const [identifiers, setIdentifiers] = useState<{ credentialDefinitionId?: string; schemaId?: string }>({})
+  const gradientId = `essi-detail-gradient-${credentialId}`
 
   useEffect(() => {
     // fetch credential for ID
@@ -81,6 +90,33 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
     }
     fetchCredential()
   }, [credentialId, agent, t])
+
+  useEffect(() => {
+    if (!credential) return
+    const current = getCredentialIdentifiers(credential)
+    if (current?.credentialDefinitionId || current?.schemaId) {
+      setIdentifiers(current)
+      return
+    }
+
+    const resolveIds = async () => {
+      if (!agent) return
+      try {
+        const { offer } = await agent.credentials.getFormatData(credential.id)
+        const anonOffer = (offer as any)?.anoncreds ?? (offer as any)?.indy
+        if (anonOffer?.schema_id || anonOffer?.cred_def_id) {
+          setIdentifiers({
+            schemaId: anonOffer?.schema_id,
+            credentialDefinitionId: anonOffer?.cred_def_id,
+          })
+        }
+      } catch {
+        // Ignore resolution errors
+      }
+    }
+
+    resolveIds()
+  }, [agent, credential])
 
   useEffect(() => {
     if (!agent) {
@@ -168,6 +204,35 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
   }, [credential, agent, logger, t])
 
   useEffect(() => {
+    const resolveOverlay = async () => {
+      if (!identifiers?.credentialDefinitionId && !identifiers?.schemaId) return
+
+      const params = {
+        identifiers: {
+          schemaId: identifiers?.schemaId ?? '',
+          credentialDefinitionId: identifiers?.credentialDefinitionId ?? '',
+        },
+        meta: {
+          alias: issuerName,
+          credConnectionId: credential?.connectionId ?? undefined,
+          credName: credentialName || t('Credentials.UnknownCredential'),
+        },
+        attributes,
+        language: i18n.language,
+      }
+
+      try {
+        const resolved = await bundleResolver.resolveAllBundles(params)
+        setOverlay(resolved as CredentialOverlay<BrandingOverlay>)
+      } catch {
+        // Ignore overlay resolution errors
+      }
+    }
+
+    resolveOverlay()
+  }, [attributes, bundleResolver, credential, credentialName, identifiers, issuerName, t])
+
+  useEffect(() => {
     if (!(credential && isValidAnonCredsCredential(credential))) {
       return
     }
@@ -235,6 +300,12 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
     }
   }
 
+  const { svgXml } = useSvgTemplate(
+    overlay.brandingOverlay as BrandingOverlay,
+    attributes,
+    { issuer: issuerName, name: credentialName }
+  )
+
   return (
     <ESSIScreen
       headerTitle={t('Screens.CredentialDetails')}
@@ -246,6 +317,52 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Credential Card Header */}
         <View style={styles.credentialCard}>
+          <View style={StyleSheet.absoluteFill}>
+            {svgXml ? (
+              <View style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, overflow: 'hidden' }]}>
+                <SvgXml xml={svgXml} width="100%" height="100%" />
+              </View>
+            ) : (
+              <>
+                <View
+                  style={[
+                    StyleSheet.absoluteFillObject,
+                    {
+                      borderRadius: radius.lg,
+                      backgroundColor: overlay.brandingOverlay?.primaryBackgroundColor || palette.surfaceSecondary,
+                    },
+                  ]}
+                />
+                {overlay.brandingOverlay?.secondaryBackgroundColor && (
+                  <Svg height="100%" width="100%" style={StyleSheet.absoluteFill}>
+                    <Defs>
+                      <LinearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+                        <Stop offset="0%" stopColor={overlay.brandingOverlay?.primaryBackgroundColor || palette.surfaceSecondary} />
+                        <Stop
+                          offset="100%"
+                          stopColor={overlay.brandingOverlay?.secondaryBackgroundColor || overlay.brandingOverlay?.primaryBackgroundColor || palette.surfaceSecondary}
+                        />
+                      </LinearGradient>
+                    </Defs>
+                    <Rect width="100%" height="100%" rx={radius.lg} ry={radius.lg} fill={`url(#${gradientId})`} />
+                  </Svg>
+                )}
+                {overlay.brandingOverlay?.backgroundImage && (
+                  <Image
+                    source={toImageSource(overlay.brandingOverlay.backgroundImage)}
+                    style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg, opacity: 0.9 }]}
+                    resizeMode="cover"
+                    onError={(e) => {
+                      console.info('[ESSICredentialDetails] background image failed to load', {
+                        uri: overlay.brandingOverlay?.backgroundImage,
+                        error: e.nativeEvent?.error,
+                      })
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </View>
           <View style={styles.credentialIcon}>
             <FeatherIcon name="credit-card" size={32} color={palette.text} />
           </View>

@@ -18,7 +18,7 @@ import { BifoldError } from '../../../types/error'
 import { DeliveryStackParams, Screens, TabStacks } from '../../../types/navigators'
 import { ModalUsage } from '../../../types/remove'
 import { testIdWithKey } from '../../../utils/testable'
-import OpenIDCredentialCard from '../components/OpenIDCredentialCard'
+import CredentialCard from '../../../components/misc/CredentialCard'
 import { useOpenIDCredentials } from '../context/OpenIDCredentialRecordProvider'
 import { getCredentialForDisplay } from '../display'
 import { NotificationEventType, useOpenId4VciNotifications } from '../notification'
@@ -281,9 +281,9 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   const renderOpenIdCard = () => {
     if (!credentialDisplay || !credential) return null
     return (
-      <OpenIDCredentialCard
-        credentialDisplay={credentialDisplay}
-        credentialRecord={credential as W3cCredentialRecord | SdJwtVcRecord | MdocRecord}
+      <CredentialCard
+        credential={credential as W3cCredentialRecord | SdJwtVcRecord | MdocRecord}
+        brandingOverlay={overlay}
       />
     )
   }

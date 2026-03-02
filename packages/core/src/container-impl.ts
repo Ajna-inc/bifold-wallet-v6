@@ -1,4 +1,3 @@
-import { DefaultOCABundleResolver } from '@bifold/oca/build/legacy'
 import { getProofRequestTemplates } from '@bifold/verifier'
 import { Agent } from '@credo-ts/core'
 import { createContext, useContext } from 'react'
@@ -62,6 +61,7 @@ import {
   Tours as ToursState,
 } from './types/state'
 import { AgentBridge } from './services/AgentBridge'
+import { KanonOCABundleResolver } from './utils/KanonOCAResolver'
 import { IRefreshOrchestrator } from './modules/openid/refresh/types'
 import { RefreshOrchestrator } from './modules/openid/refresh/refreshOrchestrator'
 
@@ -157,7 +157,8 @@ export class MainContainer implements Container {
     this._container.registerInstance(TOKENS.OBJECT_SCREEN_CONFIG, DefaultScreenOptionsDictionary)
     this._container.registerInstance(TOKENS.OBJECT_LAYOUT_CONFIG, DefaultScreenLayoutOptions)
     this._container.registerInstance(TOKENS.UTIL_LOGGER, bifoldLoggerInstance)
-    this._container.registerInstance(TOKENS.UTIL_OCA_RESOLVER, new DefaultOCABundleResolver(bundle))
+    const ocaResolver = new KanonOCABundleResolver(bundle)
+    this._container.registerInstance(TOKENS.UTIL_OCA_RESOLVER, ocaResolver)
     this._container.registerInstance(TOKENS.UTIL_LEDGERS, defaultIndyLedgers)
     this._container.registerInstance(TOKENS.UTIL_PROOF_TEMPLATE, getProofRequestTemplates)
     this._container.registerInstance(TOKENS.UTIL_ATTESTATION_MONITOR, { useValue: undefined })
@@ -238,7 +239,9 @@ export class MainContainer implements Container {
 
     this._container.registerInstance(TOKENS.ONBOARDING, generateOnboardingWorkflowSteps)
 
-    this._container.registerInstance(TOKENS.UTIL_AGENT_BRIDGE, new AgentBridge())
+    const agentBridge = new AgentBridge()
+    this._container.registerInstance(TOKENS.UTIL_AGENT_BRIDGE, agentBridge)
+    agentBridge.onReady((agent) => ocaResolver.setAgent(agent), true)
 
     // Register OpenID Credentials Refresh Orchestrator
     const orchestrator: IRefreshOrchestrator = new RefreshOrchestrator(

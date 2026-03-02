@@ -17,6 +17,7 @@ export interface OpenId4VcCredentialMetadata {
     display?: OpenId4VciIssuerMetadataDisplay[]
     id: string
   }
+  credentialConfigurationId?: string
 }
 
 export type W3cIssuerJson = {
