@@ -116,6 +116,15 @@ export function useConnectionCapabilities(
     try {
       console.log('[useConnectionCapabilities] Querying capabilities for connection:', connectionId)
 
+      const connection = await agent.connections.getById(connectionId)
+      if (!connection.isReady) {
+        console.warn(
+          `[useConnectionCapabilities] Connection not ready (state=${connection.state}). Skipping capability query for ${connectionId}`
+        )
+        setCapabilities((prev) => ({ ...prev, isLoading: false }))
+        return
+      }
+
       // Use V2 Discover Features protocol to query all protocols
       const result = await agent.discovery.queryFeatures({
         connectionId,

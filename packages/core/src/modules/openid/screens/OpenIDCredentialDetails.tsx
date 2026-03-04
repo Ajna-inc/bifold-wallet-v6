@@ -19,12 +19,11 @@ import { TOKENS, useServices } from '../../../container-api'
 import { BrandingOverlay } from '@bifold/oca'
 import Record from '../../../components/record/Record'
 import { SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
-import { buildOverlayFromW3cCredential } from '../../../utils/oca'
+import CredentialCard from '../../../components/misc/CredentialCard'
 import CredentialDetailSecondaryHeader from '../../../components/views/CredentialDetailSecondaryHeader'
 import CredentialCardLogo from '../../../components/views/CredentialCardLogo'
 import CredentialDetailPrimaryHeader from '../../../components/views/CredentialDetailPrimaryHeader'
 import ScreenLayout from '../../../layout/ScreenLayout'
-import OpenIDCredentialCard from '../components/OpenIDCredentialCard'
 
 export enum OpenIDCredScreenMode {
   offer,
@@ -44,7 +43,8 @@ const OpenIDCredentialDetails: React.FC<OpenIDCredentialDetailsProps> = ({ navig
   const { t, i18n } = useTranslation()
   const { ColorPalette, TextTheme } = useTheme()
   const { agent } = useAgent()
-  const { removeCredential, getW3CCredentialById, getSdJwtCredentialById } = useOpenIDCredentials()
+  const { removeCredential, getW3CCredentialById, getSdJwtCredentialById, resolveBundleForCredential } =
+    useOpenIDCredentials()
   const [bundleResolver] = useServices([TOKENS.UTIL_OCA_RESOLVER])
 
   const [isRemoveModalDisplayed, setIsRemoveModalDisplayed] = useState(false)
@@ -109,22 +109,17 @@ const OpenIDCredentialDetails: React.FC<OpenIDCredentialDetailsProps> = ({ navig
   }, [credential, t])
 
   useEffect(() => {
-    if (!credentialDisplay || !bundleResolver || !i18n || !credentialDisplay.display) {
+    if (!credential || !credentialDisplay || !bundleResolver || !i18n || !credentialDisplay.display) {
       return
     }
 
     const resolveOverlay = async () => {
-      const resolvedOverlay = await buildOverlayFromW3cCredential({
-        credentialDisplay,
-        language: i18n.language,
-        resolver: bundleResolver,
-      })
-
+      const resolvedOverlay = await resolveBundleForCredential(credential)
       setOverlay(resolvedOverlay)
     }
 
     resolveOverlay()
-  }, [credentialDisplay, bundleResolver, i18n])
+  }, [credential, credentialDisplay, bundleResolver, i18n, resolveBundleForCredential])
 
   const toggleDeclineModalVisible = () => {
     if (credentialRemoved) {
@@ -166,8 +161,8 @@ const OpenIDCredentialDetails: React.FC<OpenIDCredentialDetailsProps> = ({ navig
   }
 
   const renderOpenIdCard = () => {
-    if (!credentialDisplay) return null
-    return <OpenIDCredentialCard credentialDisplay={credentialDisplay} credentialRecord={credential} />
+    if (!credential) return null
+    return <CredentialCard credential={credential} brandingOverlay={overlay} />
   }
 
   const header = () => {

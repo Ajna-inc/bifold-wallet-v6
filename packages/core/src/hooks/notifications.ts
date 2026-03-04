@@ -21,7 +21,7 @@ import {
 } from '../types/metadata'
 import { useOpenID } from '../modules/openid/hooks/openid'
 import { CustomNotification } from '../types/notification'
-import { OpenId4VPRequestRecord } from '../modules/openid/types'
+import { OpenId4VciPendingCredentialOffer, OpenId4VPRequestRecord } from '../modules/openid/types'
 import { useReplacementNotifications } from '../modules/openid/hooks/useReplacementNotifications'
 import { usePendingWorkflows } from './useWorkflows'
 
@@ -38,6 +38,7 @@ export type NotificationItemType =
   | SdJwtVcRecord
   | W3cCredentialRecord
   | MdocRecord
+  | OpenId4VciPendingCredentialOffer
   | OpenId4VPRequestRecord
   | WorkflowInstanceRecord
 
@@ -94,7 +95,9 @@ export const useNotifications = ({
       }
     })
 
-    const openIDCreds: Array<SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VPRequestRecord> = []
+    const openIDCreds: Array<
+      SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VciPendingCredentialOffer | OpenId4VPRequestRecord
+    > = []
     if (openIDCredRecieved) {
       openIDCreds.push(openIDCredRecieved)
     }

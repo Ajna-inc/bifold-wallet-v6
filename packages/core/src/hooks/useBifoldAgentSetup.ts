@@ -4,6 +4,7 @@ import { agentDependencies } from '@credo-ts/react-native'
 import { GetCredentialDefinitionRequest, GetSchemaRequest } from '@hyperledger/indy-vdr-shared'
 import { useCallback, useRef, useState } from 'react'
 import { CachesDirectoryPath } from 'react-native-fs'
+import Config from 'react-native-config'
 
 import { TOKENS, useServices } from '../container-api'
 import { DispatchAction } from '../contexts/reducers/store'
@@ -120,6 +121,8 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
   const initializeAgent = useCallback(
     async (walletSecret: WalletSecret): Promise<void> => {
       const mediatorUrl = store.preferences.selectedMediator
+      logger.info(`[Env] MEDIATOR_URL: ${Config.MEDIATOR_URL ?? ''}`)
+      logger.info(`[AgentSetup] selectedMediator: ${store.preferences.selectedMediator ?? ''}`)
       logger.info('Checking for existing agent...')
       if (agentInstanceRef.current) {
         const restartedAgent = await restartExistingAgent(agentInstanceRef.current, walletSecret)

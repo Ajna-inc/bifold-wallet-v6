@@ -84,9 +84,10 @@ const CommonRemoveModal: React.FC<CommonRemoveModalProps> = ({ usage, visible, o
       backgroundColor: ColorPalette.brand.modalPrimaryBackground,
       borderTopRightRadius: 10,
       borderTopLeftRadius: 10,
+      flex: 1,
     },
     container: {
-      height: '100%',
+      flex: 1,
       paddingTop: 10,
       paddingHorizontal: 20,
     },

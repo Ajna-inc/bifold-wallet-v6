@@ -24,13 +24,16 @@ const provisionMediationRecordFromMediatorUrl = async (
   url: string
 ): Promise<MediationRecord | undefined> => {
   try {
+    agent.config.logger.info(`Provisioning mediator from URL: ${url}`)
     const invitation = await agent.oob.parseInvitation(url)
     if (!invitation) {
       agent.config.logger.error(`No invitation found in URL: ${url}`)
       return undefined
     }
+    agent.config.logger.info(`Mediator invitation parsed: id=${invitation.id}, goal=${invitation.goalCode ?? 'unknown'}`)
 
     const outOfBandRecord = await agent.oob.findByReceivedInvitationId(invitation.id)
+    agent.config.logger.info(`Mediator out-of-band record: ${outOfBandRecord?.id ?? 'not-found'}`)
     let [connection] = outOfBandRecord ? await agent.connections.findAllByOutOfBandId(outOfBandRecord.id) : []
 
     if (!connection) {
@@ -48,8 +51,15 @@ const provisionMediationRecordFromMediatorUrl = async (
       connection = newConnection
     }
 
+    agent.config.logger.info(
+      `Mediator connection resolved: id=${connection.id}, state=${connection.state}, isReady=${connection.isReady}`
+    )
     const result = connection.isReady ? connection : await agent.connections.returnWhenIsConnected(connection.id)
-    return agent.mediationRecipient.provision(result)
+    const mediationRecord = await agent.mediationRecipient.provision(result)
+    agent.config.logger.info(
+      `Mediator provisioned: id=${mediationRecord.id}, connectionId=${mediationRecord.connectionId}, state=${mediationRecord.state}`
+    )
+    return mediationRecord
   } catch (error) {
     agent.config.logger.error(`Failed to get connection ID from mediator URL: ${error}`)
     return

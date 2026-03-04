@@ -10,6 +10,7 @@ import ESSITerms from '../../packages/core/src/screens/essi/ESSITerms'
 import ESSIBiometry from '../../packages/core/src/screens/essi/ESSIBiometry'
 import ESSIChat from '../../packages/core/src/screens/essi/ESSIChat'
 import ESSICredentialOfferAccept from '../../packages/core/src/screens/essi/ESSICredentialOfferAccept'
+import Config from 'react-native-config'
 
 export class AppContainer implements Container {
   private _container: DependencyContainer
@@ -38,6 +39,21 @@ export class AppContainer implements Container {
     this.container.registerInstance(TOKENS.SCREEN_BIOMETRY, ESSIBiometry)
     this.container.registerInstance(TOKENS.SCREEN_CHAT, ESSIChat)
     this.container.registerInstance(TOKENS.COMPONENT_CREDENTIAL_OFFER_ACCEPT, ESSICredentialOfferAccept)
+
+    const defaultConfig = this.container.resolve(TOKENS.CONFIG)
+    const useWebrtcTunnel = String(Config.USE_WEBRTC_TUNNEL).toLowerCase() === 'true'
+    const iceServersUrl =
+      (useWebrtcTunnel && Config.WEBRTC_ICE_URL_TUNNEL) ||
+      Config.WEBRTC_ICE_URL ||
+      'https://api.essi.studio/api/webrtc/turn'
+    this.log?.info(`Using WEBRTC_ICE_URL: ${iceServersUrl}`)
+    this.container.registerInstance(TOKENS.CONFIG, {
+      ...defaultConfig,
+      webrtc: {
+        ...defaultConfig.webrtc,
+        iceServersUrl,
+      },
+    })
 
     // Override screen options to hide headers for ESSI screens
     const DefaultScreenOptionsDictionary = this.container.resolve(TOKENS.OBJECT_SCREEN_CONFIG)

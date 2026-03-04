@@ -18,6 +18,10 @@ interface AppUpdateConfig {
   appleAppStoreUrl: string
   googlePlayStoreUrl: string
 }
+
+interface WebRTCConfig {
+  iceServersUrl?: string
+}
 export interface Config {
   PINSecurity: PINSecurityParams
   proofTemplateBaseUrl?: string
@@ -49,6 +53,7 @@ export interface Config {
   appUpdateConfig?: AppUpdateConfig
   preventScreenCapture?: boolean
   PINScreensConfig: PINScreensConfig
+  webrtc?: WebRTCConfig
 }
 
 export interface PINScreensConfig {

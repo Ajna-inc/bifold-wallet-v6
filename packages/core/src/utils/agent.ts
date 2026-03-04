@@ -27,7 +27,10 @@ import {
   V2CredentialProtocol,
   V2ProofProtocol,
   WebDidResolver,
+  JwkDidRegistrar,
+  KeyDidRegistrar,
 } from '@credo-ts/core'
+import Config from 'react-native-config'
 import { IndyVdrAnonCredsRegistry, IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
 import { indyVdr } from '@hyperledger/indy-vdr-react-native'
 import { OpenId4VcHolderModule } from '@credo-ts/openid4vc'
@@ -58,12 +61,13 @@ export type BifoldAgent = Agent<ReturnType<typeof getAgentModules>>
 export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache: _txnCache }: GetAgentModulesOptions) {
   const indyCredentialFormat = new LegacyIndyCredentialFormatService()
   const indyProofFormat = new LegacyIndyProofFormatService()
+  const kanonRpcUrl = Config.KANON_RPC_URL
 
   const ethConfig = new KanonModuleConfig({
     networks: [
       {
         network: 'testnet',
-        rpcUrl: 'https://ethereum-sepolia.rpc.subquery.network/public',
+        rpcUrl: kanonRpcUrl || 'https://ethereum-sepolia.rpc.subquery.network/public',
         // dummy private key since not a registrar
         privateKey: '0x00000000002a655b0cca24b8029acb27738fe32d131ceaa9a43fd9929c4e6116',
       },
@@ -128,7 +132,7 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
         new PeerDidResolver(),
         new KanonDIDResolver(ledgerService)
       ],
-      registrars: [new KanonDIDRegistrar(ledgerService)],
+      registrars: [new JwkDidRegistrar(), new KeyDidRegistrar(), new KanonDIDRegistrar(ledgerService)],
     }),
     basicMessages: new BasicMessagesModule(),
     workflow: new WorkflowModule({
@@ -141,16 +145,6 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        {
-          urls: 'turn:turn.essi.studio:3478',
-          username: 'PgD0XG8eEWXQmCPe',
-          credential: 'MxMQqkMxtNi5y2ibEAURNEyw7al3Eb1e',
-        },
-        {
-          urls: 'turn:turn.essi.studio:3478?transport=tcp',
-          username: 'PgD0XG8eEWXQmCPe',
-          credential: 'MxMQqkMxtNi5y2ibEAURNEyw7al3Eb1e',
-        },
       ],
       defaultPolicy: 'all',
       defaultTrickle: true,
