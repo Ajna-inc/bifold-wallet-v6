@@ -26,6 +26,7 @@ import {
   MediatorPickupStrategy,
   PeerDidResolver,
   ProofsModule,
+  X509Module,
   V2CredentialProtocol,
   V2ProofProtocol,
   WebDidResolver,

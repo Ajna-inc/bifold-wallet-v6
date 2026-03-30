@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useMemo } from 'react'
-import { View, StyleSheet, TouchableOpacity, Vibration, Animated, StatusBar } from 'react-native'
+import { View, SafeAreaView, StyleSheet, TouchableOpacity, Vibration, Animated, StatusBar } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { StackScreenProps } from '@react-navigation/stack'
 import FeatherIcon from 'react-native-vector-icons/Feather'
@@ -162,7 +162,7 @@ const ESSIIncomingCall: React.FC<Props> = ({ route, navigation }) => {
       alignItems: 'flex-start',
       gap: 80,
     },
-    actionButtonContainer: {
+    actionItem: {
       alignItems: 'center',
     },
     actionButton: {
@@ -192,7 +192,7 @@ const ESSIIncomingCall: React.FC<Props> = ({ route, navigation }) => {
   }), [darkBg, darkBgSecondary, textLight, textMuted, errorColor, successColor, primaryColor, insets])
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={darkBg} />
 
       <View style={styles.content}>
@@ -228,7 +228,7 @@ const ESSIIncomingCall: React.FC<Props> = ({ route, navigation }) => {
             >
               <FeatherIcon name="phone-off" size={32} color="#fff" />
             </TouchableOpacity>
-            <Text style={styles.actionLabel}>Decline</Text>
+            <ThemedText style={styles.actionLabel}>Decline</ThemedText>
           </View>
 
           <View style={styles.actionItem}>
@@ -239,112 +239,12 @@ const ESSIIncomingCall: React.FC<Props> = ({ route, navigation }) => {
             >
               <FeatherIcon name="phone" size={32} color="#fff" />
             </TouchableOpacity>
-            <Text style={styles.actionLabel}>Accept</Text>
+            <ThemedText style={styles.actionLabel}>Accept</ThemedText>
           </View>
         </View>
       </View>
     </SafeAreaView>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: palette.background,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: spacing.gutter,
-  },
-  avatarContainer: {
-    marginBottom: spacing.xl,
-  },
-  avatarRing: {
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    borderWidth: 3,
-    borderColor: palette.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-  },
-  avatar: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: palette.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  callerName: {
-    ...typography.h1,
-    color: palette.text,
-    marginBottom: spacing.xs,
-    textAlign: 'center',
-  },
-  callType: {
-    ...typography.body,
-    color: palette.muted,
-    marginBottom: spacing.lg,
-  },
-  callingIndicator: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: palette.primary,
-    opacity: 0.3,
-  },
-  dotDelay1: {
-    opacity: 0.6,
-  },
-  dotDelay2: {
-    opacity: 1,
-  },
-  actionsContainer: {
-    paddingBottom: spacing.xl,
-    paddingHorizontal: spacing.gutter,
-  },
-  actions: {
-    flexDirection: 'row',
-    justifyContent: 'space-evenly',
-    alignItems: 'flex-start',
-    width: '100%',
-  },
-  actionItem: {
-    alignItems: 'center',
-    minWidth: 110,
-  },
-  actionButton: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  rejectButton: {
-    backgroundColor: '#ff3b30',
-  },
-  acceptButton: {
-    backgroundColor: '#34c759',
-  },
-  actionLabel: {
-    ...typography.caption,
-    color: palette.muted,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-  },
-})
 
 export default ESSIIncomingCall

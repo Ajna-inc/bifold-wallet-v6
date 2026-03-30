@@ -10,8 +10,11 @@ import type { BifoldAgent } from '../utils/agent'
 
 export type CallState = 'idle' | 'calling' | 'ringing' | 'connected' | 'ended'
 
+type IceServerConfig = { urls: string | string[]; username?: string; credential?: string }
+
 export interface CallServiceOptions {
   agent: BifoldAgent
+  getIceServers?: () => Promise<IceServerConfig[] | undefined>
   onStateChange?: (state: CallState) => void
   onLocalStream?: (stream: MediaStream) => void
   onRemoteStream?: (stream: MediaStream) => void
@@ -35,9 +38,11 @@ export class CallService {
   private onLocalStream?: (stream: MediaStream) => void
   private onRemoteStream?: (stream: MediaStream) => void
   private onError?: (error: Error) => void
+  private getIceServers?: () => Promise<IceServerConfig[] | undefined>
 
   constructor(options: CallServiceOptions) {
     this.agent = options.agent
+    this.getIceServers = options.getIceServers
     this.onStateChange = options.onStateChange
     this.onLocalStream = options.onLocalStream
     this.onRemoteStream = options.onRemoteStream
@@ -142,7 +147,7 @@ export class CallService {
       this.onLocalStream?.(this.localStream)
 
       // Create peer connection with ICE servers from module
-      const iceServers = this.agent.modules.webrtc.getDefaultIceServers()
+      const iceServers = (await this.getIceServers?.()) ?? this.agent.modules.webrtc.getDefaultIceServers()
       this.pc = new RTCPeerConnection({ iceServers })
 
       // Add local tracks
@@ -243,7 +248,7 @@ export class CallService {
       this.onLocalStream?.(this.localStream)
 
       // Create peer connection - use caller's ICE servers if provided (includes TURN)
-      const defaultIceServers = this.agent.modules.webrtc.getDefaultIceServers()
+      const defaultIceServers = (await this.getIceServers?.()) ?? this.agent.modules.webrtc.getDefaultIceServers()
       const iceServers = callerIceServers && callerIceServers.length > 0 ? callerIceServers : defaultIceServers
       this.pc = new RTCPeerConnection({ iceServers })
 
