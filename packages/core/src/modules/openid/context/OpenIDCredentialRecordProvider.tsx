@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { TOKENS, useServices } from '../../../container-api'
 import { buildFieldsFromW3cCredsCredential } from '../../../utils/oca'
 import { getCredentialForDisplay } from '../display'
+import { getOpenId4VcCredentialMetadata } from '../metadata'
 import { OpenIDCredentialType } from '../types'
 
 type OpenIDCredentialRecord = W3cCredentialRecord | SdJwtVcRecord | MdocRecord | undefined
@@ -223,11 +224,14 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
     credential: SdJwtVcRecord | W3cCredentialRecord | MdocRecord
   ): Promise<CredentialOverlay<BrandingOverlay>> => {
     const credentialDisplay = getCredentialForDisplay(credential)
+    const openIdMetadata = getOpenId4VcCredentialMetadata(credential)
+    const credentialConfigurationId = openIdMetadata?.credentialConfigurationId
+
 
     const params: OCABundleResolveAllParams = {
       identifiers: {
         schemaId: '',
-        credentialDefinitionId: credentialDisplay.id,
+        credentialDefinitionId: credentialConfigurationId ?? credentialDisplay.id,
       },
       meta: {
         alias: credentialDisplay.display.issuer.name,
@@ -238,20 +242,41 @@ export const OpenIDCredentialRecordProvider: React.FC<PropsWithChildren<OpenIDCr
       language: i18n.language,
     }
 
-    const bundle = await bundleResolver.resolveAllBundles(params)
+    const [bundle] = await Promise.all([bundleResolver.resolveAllBundles(params)])
     const _bundle = bundle as CredentialOverlay<BrandingOverlay>
 
-    const brandingOverlay: BrandingOverlay = new BrandingOverlay('none', {
+    const fallbackBrandingOverlay: BrandingOverlay = new BrandingOverlay('none', {
       capture_base: 'none',
-      type: BrandingOverlayType.Branding10,
+      type: bundleResolver.getBrandingOverlayType(),
       primary_background_color: credentialDisplay.display.backgroundColor,
       background_image: credentialDisplay.display.backgroundImage?.url,
       logo: credentialDisplay.display.logo?.url,
     })
+
+    const mergeBrandingOverlay = (overlay?: BrandingOverlay): BrandingOverlay => {
+      if (!overlay) return fallbackBrandingOverlay
+
+      return new BrandingOverlay('none', {
+        capture_base: 'none',
+        type: bundleResolver.getBrandingOverlayType(),
+        primary_background_color: overlay.primaryBackgroundColor ?? fallbackBrandingOverlay.primaryBackgroundColor,
+        secondary_background_color: overlay.secondaryBackgroundColor ?? fallbackBrandingOverlay.secondaryBackgroundColor,
+        background_image: overlay.backgroundImage ?? fallbackBrandingOverlay.backgroundImage,
+        background_image_slice: overlay.backgroundImageSlice ?? fallbackBrandingOverlay.backgroundImageSlice,
+        logo: overlay.logo ?? fallbackBrandingOverlay.logo,
+        primary_attribute: overlay.primaryAttribute ?? fallbackBrandingOverlay.primaryAttribute,
+        secondary_attribute: overlay.secondaryAttribute ?? fallbackBrandingOverlay.secondaryAttribute,
+        issued_date_attribute: overlay.issuedDateAttribute ?? fallbackBrandingOverlay.issuedDateAttribute,
+        expiry_date_attribute: overlay.expiryDateAttribute ?? fallbackBrandingOverlay.expiryDateAttribute,
+      })
+    }
+
+    const preferredOverlay = _bundle.brandingOverlay
+
     const ocaBundle: CredentialOverlay<BrandingOverlay> = {
       ..._bundle,
       presentationFields: bundle.presentationFields,
-      brandingOverlay: brandingOverlay,
+      brandingOverlay: mergeBrandingOverlay(preferredOverlay),
     }
 
     return ocaBundle

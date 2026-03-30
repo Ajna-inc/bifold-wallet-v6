@@ -6,8 +6,9 @@ import startCase from 'lodash.startcase'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, Image, ImageBackground, Linking, View, ViewStyle, TouchableOpacity, ColorValue } from 'react-native'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import Icon from 'react-native-vector-icons/MaterialIcons'
-
+import { StyleSheet } from 'react-native'
 import { TOKENS, useServices } from '../../container-api'
 import { useTheme } from '../../contexts/theme'
 import { GenericFn } from '../../types/fn'
@@ -22,7 +23,7 @@ import {
   useCredentialConnectionLabel,
   isDataUrl,
   pTypeToText,
-  getSecondaryBackgroundColor,
+  // getSecondaryBackgroundColor,
 } from '../../utils/helpers'
 import { shadeIsLightOrDark, Shade } from '../../utils/luminance'
 import { testIdWithKey } from '../../utils/testable'
@@ -111,6 +112,7 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
     TOKENS.UTIL_OCA_RESOLVER,
     TOKENS.CRED_HELP_ACTION_OVERRIDES,
   ])
+  const gradientId = useMemo(() => `credential-gradient-${Math.random().toString(36).slice(2)}`, [])
   const isBranding11 = brandingOverlayType === BrandingOverlayType.Branding11
   const [helpAction, setHelpAction] = useState<GenericFn>()
   const [overlay, setOverlay] = useState<CredentialOverlay<BrandingOverlay>>({})
@@ -135,19 +137,21 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
   }, [overlay, isBranding11, t])
 
   const cardData: Field[] = useMemo(() => {
-    const fields: Field[] = displayItems ?? []
-    const primaryField = overlay?.presentationFields?.find(
-      (field) => field.name === overlay?.brandingOverlay?.primaryAttribute
-    )
-    const secondaryField = overlay?.presentationFields?.find(
-      (field) => field.name === overlay?.brandingOverlay?.secondaryAttribute
+    const fields: Field[] = []
+
+    const primary = overlay.presentationFields?.find(
+      f => f.name === overlay.brandingOverlay?.primaryAttribute
     )
 
-    primaryField && fields.push(primaryField)
-    secondaryField && fields.push(secondaryField)
+    const secondary = overlay.presentationFields?.find(
+      f => f.name === overlay.brandingOverlay?.secondaryAttribute
+    )
 
-    return fields
-  }, [displayItems, overlay])
+    primary && fields.push(primary)
+    secondary && fields.push(secondary)
+
+    return displayItems ?? fields
+  }, [overlay, displayItems])
 
   const navigation = useNavigation()
 
@@ -198,7 +202,10 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
 
   useEffect(() => {
     if (brandingOverlay) {
-      setOverlay(brandingOverlay as unknown as CredentialOverlay<BrandingOverlay>)
+      setOverlay({
+        ...(brandingOverlay as CredentialOverlay<BrandingOverlay>),
+        brandingOverlay: normalizeBrandingOverlay(brandingOverlay?.brandingOverlay),
+      })
       return
     }
 
@@ -505,15 +512,47 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
    * @return {ColorValue} - The background color for the slice.
    */
   function getSliceBackgroundColor(): ColorValue {
-    if (overlay.brandingOverlay?.secondaryBackgroundColor) {
-      return overlay.brandingOverlay.secondaryBackgroundColor
+    return (
+      overlay.brandingOverlay?.secondaryBackgroundColor ??
+      'transparent'
+    )
+  }
+
+  function normalizeBrandingOverlay(
+    overlay?: BrandingOverlay | any
+  ): BrandingOverlay | undefined {
+    if (!overlay) return overlay
+
+    // Mutate in place to preserve class + private fields
+    if (!overlay.primaryBackgroundColor && overlay.primary_background_color) {
+      overlay.primaryBackgroundColor = overlay.primary_background_color
     }
 
-    if (styles.secondaryBodyContainer.backgroundColor) {
-      return styles.secondaryBodyContainer.backgroundColor
+    if (!overlay.secondaryBackgroundColor && overlay.secondary_background_color) {
+      overlay.secondaryBackgroundColor = overlay.secondary_background_color
     }
 
-    return 'transparent'
+    if (!overlay.backgroundImage && overlay.background_image) {
+      overlay.backgroundImage = overlay.background_image
+    }
+
+    if (!overlay.primaryAttribute && overlay.primary_attribute) {
+      overlay.primaryAttribute = overlay.primary_attribute
+    }
+
+    if (!overlay.secondaryAttribute && overlay.secondary_attribute) {
+      overlay.secondaryAttribute = overlay.secondary_attribute
+    }
+
+    if (!overlay.svgTemplateUrl && overlay.svg_template_url) {
+      overlay.svgTemplateUrl = overlay.svg_template_url
+    }
+
+    if (!overlay.svgBindings && overlay.svg_bindings) {
+      overlay.svgBindings = overlay.svg_bindings
+    }
+
+    return overlay as BrandingOverlay
   }
 
   const CredentialCardSecondaryBody: React.FC = () => {
@@ -544,8 +583,7 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
           },
         ]}
       >
-        {overlay.brandingOverlay?.backgroundImageSlice &&
-        (!displayItems || brandingOverlayType === BrandingOverlayType.Branding11) ? (
+        {overlay.brandingOverlay?.backgroundImageSlice && (
           <ImageBackground
             source={toImageSource(overlay.brandingOverlay.backgroundImageSlice)}
             style={{ flexGrow: 1 }}
@@ -554,21 +592,6 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
               borderBottomLeftRadius: borderRadius,
             }}
           />
-        ) : (
-          !(proof || getSecondaryBackgroundColor(overlay, proof)) && (
-            <View
-              style={[
-                {
-                  position: 'absolute',
-                  width: logoHeight,
-                  height: '100%',
-                  borderTopLeftRadius: borderRadius,
-                  borderBottomLeftRadius: borderRadius,
-                  backgroundColor: 'rgba(0,0,0,0.24)',
-                },
-              ]}
-            />
-          )
         )}
       </View>
     )
@@ -630,8 +653,56 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
           }
         })
 
+    const baseBackgroundColor =
+      overlay.brandingOverlay?.primaryBackgroundColor ?? '#1e3a5f'
+
+    const secondaryBackgroundColor =
+      overlay.brandingOverlay?.secondaryBackgroundColor
+
+    const hasGradient = Boolean(secondaryBackgroundColor) 
+
+    // const hasGradientBackground = Boolean(overlay.brandingOverlay?.secondaryBackgroundColor)
+
     const MainCredentialBody = () => (
       <View style={styles.cardContainer} accessible={true} accessibilityLabel={accessibilityLabel}>
+        {/* Base background */}
+        <View
+          style={[
+            StyleSheet.absoluteFillObject,
+            { borderRadius, backgroundColor: baseBackgroundColor },
+          ]}
+        />
+
+        {/* Gradient (135deg) */}
+        {hasGradient && (
+          <Svg style={StyleSheet.absoluteFillObject}>
+            <Defs>
+              <LinearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+                <Stop offset="0%" stopColor={baseBackgroundColor} />
+                <Stop offset="100%" stopColor={secondaryBackgroundColor!} />
+              </LinearGradient>
+            </Defs>
+            <Rect
+              width="100%"
+              height="100%"
+              rx={borderRadius}
+              ry={borderRadius}
+              fill={`url(#${gradientId})`}
+            />
+          </Svg>
+        )}
+
+        {/* Background image (ESSI puts it ON TOP of gradient) */}
+        {overlay.brandingOverlay?.backgroundImage && (
+          <Image
+            source={toImageSource(overlay.brandingOverlay.backgroundImage)}
+            style={[
+              StyleSheet.absoluteFillObject,
+              { borderRadius, opacity: 0.9 },
+            ]}
+            resizeMode="cover"
+          />
+        )}
         <CredentialCardSecondaryBody />
         <CredentialCard11Logo noLogoText={logoText} overlay={overlay} elevated={elevated} />
         <CredentialCardPrimaryBody />
@@ -640,13 +711,7 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
     )
     return (
       <>
-        {overlay.brandingOverlay?.backgroundImage && hideSlice ? (
-          <ImageBackground source={toImageSource(overlay.brandingOverlay?.backgroundImage)}>
-            <MainCredentialBody />
-          </ImageBackground>
-        ) : (
-          <MainCredentialBody />
-        )}
+        <MainCredentialBody />
       </>
     )
   }

@@ -11,7 +11,7 @@ import {
   resolveOpenId4VciOffer,
 } from '../offerResolve'
 import { getCredentialsForProofRequest } from '../resolverProof'
-import { OpenId4VPRequestRecord } from '../types'
+import { OpenId4VciPendingCredentialOffer, OpenId4VPRequestRecord } from '../types'
 import { getCredentialConfigurationIds } from '../utils/utils'
 import { setRefreshCredentialMetadata } from '../metadata'
 import { RefreshStatus } from '../refresh/types'
@@ -25,9 +25,15 @@ type OpenIDContextProps = {
 export const useOpenID = ({
   openIDUri,
   openIDPresentationUri,
-}: OpenIDContextProps): SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VPRequestRecord | undefined => {
+}: OpenIDContextProps):
+  | SdJwtVcRecord
+  | W3cCredentialRecord
+  | MdocRecord
+  | OpenId4VPRequestRecord
+  | OpenId4VciPendingCredentialOffer
+  | undefined => {
   const [openIdRecord, setOpenIdRecord] = useState<
-    SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VPRequestRecord
+    SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VPRequestRecord | OpenId4VciPendingCredentialOffer
   >()
 
   const { agent } = useAgent()
@@ -61,6 +67,30 @@ export const useOpenID = ({
         }
         if (!credentialIssuer) {
           throw new Error('No credential issuer found in the credential offer metadata')
+        }
+
+        const offerPayload = resolvedCredentialOffer.credentialOfferPayload as {
+          grants?: Record<string, any>
+          user_pin_required?: boolean | string
+        }
+        const preAuthGrant = offerPayload?.grants?.[
+          'urn:ietf:params:oauth:grant-type:pre-authorized_code'
+        ]
+        const txCode = preAuthGrant?.tx_code
+        const userPinRequired =
+          preAuthGrant?.user_pin_required === true ||
+          offerPayload?.user_pin_required === true ||
+          offerPayload?.user_pin_required === 'true'
+
+        if (txCode || userPinRequired) {
+          const pendingOffer: OpenId4VciPendingCredentialOffer = {
+            type: 'OpenId4VciPendingCredentialOffer',
+            createdAt: new Date(),
+            resolvedCredentialOffer,
+            txCode: txCode,
+            userPinRequired,
+          }
+          return pendingOffer
         }
 
         const tokenResponse = await acquirePreAuthorizedAccessToken({ agent, resolvedCredentialOffer })

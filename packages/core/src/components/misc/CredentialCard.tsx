@@ -15,6 +15,8 @@ import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredent
 import { getCredentialForDisplay } from '../../modules/openid/display'
 import { getAttributeField } from '../../utils/oca'
 import { useCredentialErrorsFromRegistry } from '../../modules/openid/hooks/useCredentialErrorsFromRegistry'
+import { useAgent } from '@credo-ts/react-hooks'
+import { ensureCredentialMetadata } from '../../utils/credential'
 
 interface CredentialCardProps {
   credential?: GenericCredentialExchangeRecord
@@ -52,6 +54,9 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
   const { resolveBundleForCredential } = useOpenIDCredentials()
   const [extraOverlayAttribute, setExtraOverlayAttribute] = useState<Attribute | undefined>()
   const computedErrors = useCredentialErrorsFromRegistry(credential, credentialErrors)
+  const { agent } = useAgent()
+  const [logger] = useServices([TOKENS.UTIL_LOGGER])
+  const [metadataVersion, setMetadataVersion] = useState(0)
 
   useEffect(() => {
     if (brandingOverlay) {
@@ -69,8 +74,8 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
       credential instanceof SdJwtVcRecord ||
       credential instanceof MdocRecord
     ) {
-      resolveOverlay(credential)
       const credentialDisplay = getCredentialForDisplay(credential)
+      resolveOverlay(credential)
       if (credentialDisplay.display.primary_overlay_attribute) {
         const attributeValue = getAttributeField(
           credentialDisplay,
@@ -80,6 +85,15 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
       }
     }
   }, [credential, brandingOverlay, resolveBundleForCredential])
+
+  useEffect(() => {
+    if (!credential || !(credential instanceof CredentialExchangeRecord) || !agent) return
+    ensureCredentialMetadata(credential, agent, undefined, logger)
+      .then((updated) => {
+        if (updated) setMetadataVersion((prev) => prev + 1)
+      })
+      .catch(() => undefined)
+  }, [credential, agent, logger])
 
   const getCredOverlayType = (type: BrandingOverlayType) => {
     const isBranding10 = bundleResolver.getBrandingOverlayType() === BrandingOverlayType.Branding10
@@ -104,10 +118,18 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
 
     if (credential) {
       if (type === BrandingOverlayType.Branding01) {
-        return <CredentialCard10 credential={credential as CredentialExchangeRecord} style={style} onPress={onPress} />
+        return (
+          <CredentialCard10
+            key={`cred-${credential.id}-${metadataVersion}`}
+            credential={credential as CredentialExchangeRecord}
+            style={style}
+            onPress={onPress}
+          />
+        )
       } else {
         return (
           <CredentialCard11
+            key={`cred-${credential.id}-${metadataVersion}`}
             credential={credential as CredentialExchangeRecord}
             style={style}
             onPress={onPress}
@@ -120,6 +142,7 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
     } else {
       return (
         <CredentialCard11
+          key={`cred-${credential?.id ?? 'unknown'}-${metadataVersion}`}
           credDefId={credDefId}
           schemaId={schemaId}
           credName={credName}

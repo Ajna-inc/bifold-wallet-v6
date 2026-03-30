@@ -1,7 +1,7 @@
 import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
 import { NavigatorScreenParams } from '@react-navigation/native'
 import { StackNavigationOptions } from '@react-navigation/stack'
-import { OpenId4VPRequestRecord, OpenIDCredentialType } from '../modules/openid/types'
+import { OpenId4VciPendingCredentialOffer, OpenId4VPRequestRecord, OpenIDCredentialType } from '../modules/openid/types'
 import { LayoutProps } from '../layout/ScreenLayout'
 
 export enum Screens {
@@ -274,7 +274,7 @@ export type DeliveryStackParams = {
   [Screens.Declined]: { credentialId: string }
   [Screens.Chat]: { connectionId: string }
   [Screens.OpenIDCredentialOffer]: {
-    credential: SdJwtVcRecord | W3cCredentialRecord | MdocRecord
+    credential: SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VciPendingCredentialOffer
   }
   [Screens.OpenIDProofPresentation]: { credential: OpenId4VPRequestRecord }
   [Screens.OpenIDProofCredentialSelect]: {

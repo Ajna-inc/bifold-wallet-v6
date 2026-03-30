@@ -1,6 +1,7 @@
 import {
   OpenId4VciCredentialSupported,
   OpenId4VciIssuerMetadataDisplay,
+  OpenId4VciResolvedCredentialOffer,
   OpenId4VcSiopResolvedAuthorizationRequest,
 } from '@credo-ts/openid4vc'
 import { CredentialMetadata } from './display'
@@ -16,6 +17,7 @@ export interface OpenId4VcCredentialMetadata {
     display?: OpenId4VciIssuerMetadataDisplay[]
     id: string
   }
+  credentialConfigurationId?: string
 }
 
 export type W3cIssuerJson = {
@@ -95,6 +97,20 @@ export interface OpenId4VPRequestRecord extends OpenId4VcSiopResolvedAuthorizati
   createdAt: string | Date
   credentialsForRequest: DifPexCredentialsForRequest | undefined
   type: string
+}
+
+export type OpenId4VciTxCode = {
+  input_mode?: 'numeric' | 'text'
+  length?: number
+  description?: string
+}
+
+export interface OpenId4VciPendingCredentialOffer {
+  type: 'OpenId4VciPendingCredentialOffer'
+  createdAt: string | Date
+  resolvedCredentialOffer: OpenId4VciResolvedCredentialOffer
+  txCode?: OpenId4VciTxCode
+  userPinRequired?: boolean
 }
 
 interface DisplayInfo {

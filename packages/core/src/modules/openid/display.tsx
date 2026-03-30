@@ -36,7 +36,7 @@ function getOpenId4VcIssuerDisplay(openId4VcMetadata?: OpenId4VcCredentialMetada
 
       if (openidIssuerDisplay.logo) {
         issuerDisplay.logo = {
-          url: openidIssuerDisplay.logo?.url,
+          url: openidIssuerDisplay.logo?.url ?? (openidIssuerDisplay.logo as { uri?: string }).uri,
           altText: openidIssuerDisplay.logo?.alt_text,
         }
       }
@@ -46,7 +46,7 @@ function getOpenId4VcIssuerDisplay(openId4VcMetadata?: OpenId4VcCredentialMetada
     const openidCredentialDisplay = findDisplay(openId4VcMetadata.credential.display)
     if (openidCredentialDisplay && !issuerDisplay.logo && openidCredentialDisplay.logo) {
       issuerDisplay.logo = {
-        url: openidCredentialDisplay.logo?.url,
+        url: openidCredentialDisplay.logo?.url ?? (openidCredentialDisplay.logo as { uri?: string }).uri,
         altText: openidCredentialDisplay.logo?.alt_text,
       }
     }
@@ -74,16 +74,16 @@ function getIssuerDisplay(metadata: OpenId4VcCredentialMetadata | null | undefin
   issuerDisplay.name = openidIssuerDisplay?.name
   issuerDisplay.logo = openidIssuerDisplay?.logo
     ? {
-        url: openidIssuerDisplay.logo?.url,
-        altText: openidIssuerDisplay.logo?.alt_text,
-      }
+      url: openidIssuerDisplay.logo?.url ?? (openidIssuerDisplay.logo as { uri?: string }).uri,
+      altText: openidIssuerDisplay.logo?.alt_text,
+    }
     : undefined
 
   // If the credentialDisplay contains a logo, and the issuerDisplay does not, use the logo from the credentialDisplay
   const openidCredentialDisplay = findDisplay(metadata?.credential.display)
   if (openidCredentialDisplay && !issuerDisplay.logo && openidCredentialDisplay.logo) {
     issuerDisplay.logo = {
-      url: openidCredentialDisplay.logo?.url,
+      url: openidCredentialDisplay.logo?.url ?? (openidCredentialDisplay.logo as { uri?: string }).uri,
       altText: openidCredentialDisplay.logo?.alt_text,
     }
   }
@@ -121,8 +121,8 @@ function getW3cIssuerDisplay(
     issuerDisplay.logo = issuerJson?.logoUrl
       ? { url: issuerJson?.logoUrl }
       : issuerJson?.image
-      ? { url: typeof issuerJson.image === 'string' ? issuerJson.image : issuerJson.image.id }
-      : undefined
+        ? { url: typeof issuerJson.image === 'string' ? issuerJson.image : issuerJson.image.id }
+        : undefined
   }
 
   // Issuer name from JFF
@@ -147,11 +147,18 @@ function getCredentialDisplay(
     credentialDisplay.backgroundColor = openidCredentialDisplay?.background_color
     credentialDisplay.backgroundImage = openidCredentialDisplay?.background_image
       ? {
-          url: openidCredentialDisplay.background_image.url,
-          altText: openidCredentialDisplay.background_image.alt_text,
-        }
+        url:
+          openidCredentialDisplay.background_image.url ??
+          (openidCredentialDisplay.background_image as { uri?: string }).uri,
+        altText: openidCredentialDisplay.background_image.alt_text,
+      }
       : undefined
     credentialDisplay.logo = openidCredentialDisplay?.logo
+      ? {
+        url: openidCredentialDisplay.logo?.url ?? (openidCredentialDisplay.logo as { uri?: string }).uri,
+        altText: openidCredentialDisplay.logo?.alt_text,
+      }
+      : undefined
     credentialDisplay.primary_overlay_attribute = openidCredentialDisplay?.primary_overlay_attribute as
       | string
       | undefined
@@ -292,7 +299,9 @@ function getMdocCredentialDisplay(
 
       if (openidCredentialDisplay.background_image) {
         credentialDisplay.backgroundImage = {
-          url: openidCredentialDisplay.background_image.url,
+          url:
+            openidCredentialDisplay.background_image.url ??
+            (openidCredentialDisplay.background_image as { uri?: string }).uri,
           altText: openidCredentialDisplay.background_image.alt_text,
         }
       }
@@ -358,7 +367,13 @@ export function filterAndMapSdJwtKeys(sdJwtVcPayload: Record<string, unknown>) {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { _sd_alg, _sd_hash, iss, vct, cnf, iat, exp, nbf, ...visibleProperties } = sdJwtVcPayload as SdJwtVcPayload
 
-  const holder = (cnf?.kid as string | undefined) ?? (cnf?.jwk ? safeCalculateJwkThumbprint(cnf.jwk as JwkJson) : undefined)
+  const holder =
+    typeof cnf?.kid === 'string'
+      ? cnf.kid
+      : cnf?.jwk
+        ? safeCalculateJwkThumbprint(cnf.jwk as JwkJson)
+        : undefined
+
   const credentialMetadata: CredentialMetadata = {
     type: vct,
     issuer: iss,
