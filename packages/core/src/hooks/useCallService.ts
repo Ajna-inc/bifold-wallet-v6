@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { useAgent } from '@credo-ts/react-hooks'
 import type { MediaStream } from 'react-native-webrtc'
-import { CallService, CallState } from '../services/CallService'
+import { CallService, CallState, type IceServerConfig } from '../services/CallService'
 import type { BifoldAgent } from '../utils/agent'
 import { TOKENS, useServices } from '../container-api'
 
@@ -19,7 +19,13 @@ interface UseCallServiceReturn {
   /** Start an outgoing call */
   startCall: (connectionId: string, video?: boolean) => Promise<string>
   /** Accept an incoming call */
-  acceptCall: (connectionId: string, threadId: string, sdp: string, video?: boolean, iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }>) => Promise<void>
+  acceptCall: (
+    connectionId: string,
+    threadId: string,
+    sdp: string,
+    video?: boolean,
+    iceServers?: IceServerConfig[]
+  ) => Promise<void>
   /** End the current call */
   endCall: () => Promise<void>
   /** Toggle microphone mute */
@@ -31,8 +37,6 @@ interface UseCallServiceReturn {
   /** Whether a call is currently active */
   isInCall: boolean
 }
-
-type IceServerConfig = { urls: string | string[]; username?: string; credential?: string }
 
 /**
  * React hook for managing WebRTC video/audio calls.
@@ -138,12 +142,21 @@ export function useCallService(): UseCallServiceReturn {
     return serviceRef.current.startCall(connectionId, video)
   }, [])
 
-  const acceptCall = useCallback(async (connectionId: string, threadId: string, sdp: string, video = true, iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }>): Promise<void> => {
-    if (!serviceRef.current) {
-      throw new Error('CallService not initialized - agent may not be ready')
-    }
-    return serviceRef.current.acceptCall(connectionId, threadId, sdp, video, iceServers)
-  }, [])
+  const acceptCall = useCallback(
+    async (
+      connectionId: string,
+      threadId: string,
+      sdp: string,
+      video = true,
+      iceServers?: IceServerConfig[]
+    ): Promise<void> => {
+      if (!serviceRef.current) {
+        throw new Error('CallService not initialized - agent may not be ready')
+      }
+      return serviceRef.current.acceptCall(connectionId, threadId, sdp, video, iceServers)
+    },
+    []
+  )
 
   const endCall = useCallback(async (): Promise<void> => {
     if (!serviceRef.current) return

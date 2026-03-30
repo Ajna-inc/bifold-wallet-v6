@@ -9,9 +9,11 @@ import { WebRTCEvents } from '@ajna-inc/webrtc'
 import type { BifoldAgent } from '../utils/agent'
 
 export type CallState = 'idle' | 'calling' | 'ringing' | 'connected' | 'ended'
+export type IceServerConfig = { urls: string | string[]; username?: string; credential?: string }
 
 export interface CallServiceOptions {
   agent: BifoldAgent
+  getIceServers?: () => Promise<IceServerConfig[] | undefined>
   onStateChange?: (state: CallState) => void
   onLocalStream?: (stream: MediaStream) => void
   onRemoteStream?: (stream: MediaStream) => void
@@ -35,9 +37,11 @@ export class CallService {
   private onLocalStream?: (stream: MediaStream) => void
   private onRemoteStream?: (stream: MediaStream) => void
   private onError?: (error: Error) => void
+  private getIceServers?: () => Promise<IceServerConfig[] | undefined>
 
   constructor(options: CallServiceOptions) {
     this.agent = options.agent
+    this.getIceServers = options.getIceServers
     this.onStateChange = options.onStateChange
     this.onLocalStream = options.onLocalStream
     this.onRemoteStream = options.onRemoteStream
@@ -136,6 +140,15 @@ export class CallService {
     return this.state
   }
 
+  private async resolveIceServers(): Promise<IceServerConfig[]> {
+    const configuredIceServers = await this.getIceServers?.()
+    if (configuredIceServers && configuredIceServers.length > 0) {
+      return configuredIceServers
+    }
+
+    return this.agent.modules.webrtc.getDefaultIceServers() as IceServerConfig[]
+  }
+
   async startCall(connectionId: string, video: boolean = true): Promise<string> {
     console.log('[CallService] Starting call to:', connectionId, 'video:', video)
     this.connectionId = connectionId
@@ -154,7 +167,7 @@ export class CallService {
       this.onLocalStream?.(this.localStream)
 
       // Create peer connection with ICE servers from module
-      const iceServers = this.agent.modules.webrtc.getDefaultIceServers()
+      const iceServers = await this.resolveIceServers()
       console.log('[CallService] Using ICE servers:', iceServers)
       this.pc = new RTCPeerConnection({ iceServers })
 
@@ -262,7 +275,13 @@ export class CallService {
     }
   }
 
-  async acceptCall(connectionId: string, threadId: string, remoteSdp: string, video: boolean = true, callerIceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }>): Promise<void> {
+  async acceptCall(
+    connectionId: string,
+    threadId: string,
+    remoteSdp: string,
+    video: boolean = true,
+    callerIceServers?: IceServerConfig[]
+  ): Promise<void> {
     console.log('[CallService] Accepting call from:', connectionId, 'thread:', threadId)
     console.log('[CallService] Remote SDP length:', remoteSdp?.length, 'has video:', remoteSdp?.includes('m=video'))
     this.connectionId = connectionId
@@ -281,7 +300,7 @@ export class CallService {
       this.onLocalStream?.(this.localStream)
 
       // Create peer connection - use caller's ICE servers if provided (includes TURN)
-      const defaultIceServers = this.agent.modules.webrtc.getDefaultIceServers()
+      const defaultIceServers = await this.resolveIceServers()
       const iceServers = callerIceServers && callerIceServers.length > 0 ? callerIceServers : defaultIceServers
       console.log('[CallService] Using ICE servers:', iceServers?.length, 'servers (caller provided:', !!(callerIceServers?.length), ')')
       this.pc = new RTCPeerConnection({ iceServers })

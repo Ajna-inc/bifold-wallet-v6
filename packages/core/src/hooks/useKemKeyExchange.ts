@@ -25,7 +25,7 @@ export interface KemExchangeStatus {
 
 export const useKemKeyExchange = (connectionId?: string) => {
   const { agent } = useAgent()
-  const basicMessages = useBasicMessagesByConnectionId(connectionId)
+  const basicMessages = useBasicMessagesByConnectionId(connectionId ?? '')
   const [status, setStatus] = useState<KemExchangeStatus>({
     hasLocalKey: false,
     hasPeerKey: false,

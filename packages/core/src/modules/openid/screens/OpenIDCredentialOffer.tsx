@@ -31,17 +31,24 @@ import { RefreshStatus } from '../refresh/types'
 import { OpenId4VciPendingCredentialOffer } from '../types'
 
 type OpenIDCredentialDetailsProps = StackScreenProps<DeliveryStackParams, Screens.OpenIDCredentialOffer>
+type IssuedOpenIdCredential = W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+
+const isIssuedOpenIdCredential = (
+  credential: IssuedOpenIdCredential | OpenId4VciPendingCredentialOffer
+): credential is IssuedOpenIdCredential =>
+  credential instanceof W3cCredentialRecord ||
+  credential instanceof SdJwtVcRecord ||
+  credential instanceof MdocRecord
 
 const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigation, route }) => {
   // FIXME: change params to accept credential id to avoid 'non-serializable' warnings
   const { credential } = route.params
+  const { t } = useTranslation()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
-  const isPendingCredentialOffer =
-    (credential as OpenId4VciPendingCredentialOffer)?.type === 'OpenId4VciPendingCredentialOffer'
-  const pendingOffer = isPendingCredentialOffer ? (credential as OpenId4VciPendingCredentialOffer) : undefined
-  const credentialDisplay = !isPendingCredentialOffer
-    ? getCredentialForDisplay(credential as W3cCredentialRecord | SdJwtVcRecord | MdocRecord)
-    : undefined
+  const issuedCredential = isIssuedOpenIdCredential(credential) ? credential : undefined
+  const pendingOffer = isIssuedOpenIdCredential(credential) ? undefined : credential
+  const isPendingCredentialOffer = !!pendingOffer
+  const credentialDisplay = issuedCredential ? getCredentialForDisplay(issuedCredential) : undefined
   const display = credentialDisplay?.display
   const issuerName =
     display?.issuer.name ||
@@ -49,7 +56,6 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
     t('ContactDetails.AContact')
 
   // console.log('$$ ====> Credential Display', JSON.stringify(credentialDisplay))
-  const { t } = useTranslation()
   const { ColorPalette, TextTheme } = useTheme()
   const { agent } = useAgent()
   const { resolveBundleForCredential } = useOpenIDCredentials()
@@ -73,18 +79,17 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   })
 
   useEffect(() => {
-    if (!credential || isPendingCredentialOffer) {
+    if (!issuedCredential) {
       return
     }
 
     const resolveOverlay = async () => {
-      const brandingOverlay = await resolveBundleForCredential(credential)
+      const brandingOverlay = await resolveBundleForCredential(issuedCredential)
       setOverlay(brandingOverlay)
     }
 
     resolveOverlay()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [credential])
+  }, [issuedCredential, resolveBundleForCredential])
 
   const styles = StyleSheet.create({
     headerTextContainer: {
@@ -128,13 +133,13 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   const toggleDeclineModalVisible = () => setIsRemoveModalDisplayed(!isRemoveModalDisplayed)
 
   const handleDeclineTouched = async () => {
-    if (isPendingCredentialOffer) {
+    if (!issuedCredential) {
       toggleDeclineModalVisible()
       navigation.getParent()?.navigate(TabStacks.HomeStack, { screen: Screens.Home })
       return
     }
     await handleSendNotification(NotificationEventType.CREDENTIAL_DELETED)
-    await declineByNewId(credential.id)
+    await declineByNewId(issuedCredential.id)
     toggleDeclineModalVisible()
     navigation.getParent()?.navigate(TabStacks.HomeStack, { screen: Screens.Home })
   }
@@ -247,7 +252,11 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
         return
       }
 
-      await acceptNewCredential(credential)
+      if (!issuedCredential) {
+        return
+      }
+
+      await acceptNewCredential(issuedCredential)
       await handleSendNotification(NotificationEventType.CREDENTIAL_ACCEPTED)
       setAcceptModalVisible(true)
     } catch (err: unknown) {
@@ -279,10 +288,10 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   }
 
   const renderOpenIdCard = () => {
-    if (!credentialDisplay || !credential) return null
+    if (!credentialDisplay || !issuedCredential) return null
     return (
       <CredentialCard
-        credential={credential as W3cCredentialRecord | SdJwtVcRecord | MdocRecord}
+        credential={issuedCredential}
         brandingOverlay={overlay}
       />
     )
@@ -296,7 +305,7 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
             <Text>{issuerName}</Text> {t('CredentialOffer.IsOfferingYouACredential')}
           </Text>
         </View>
-        {!isPendingCredentialOffer && credential && (
+        {issuedCredential && (
           <View style={{ marginHorizontal: 15, marginBottom: 16 }}>{renderOpenIdCard()}</View>
         )}
       </>
@@ -384,7 +393,11 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
       ) : (
         <Record fields={overlay.presentationFields || []} hideFieldValues header={header} footer={footer} />
       )}
-      <CredentialOfferAccept visible={acceptModalVisible} credentialId={''} confirmationOnly={true} />
+      <CredentialOfferAccept
+        visible={acceptModalVisible}
+        credentialId={issuedCredential?.id ?? ''}
+        confirmationOnly={true}
+      />
       <CommonRemoveModal
         usage={ModalUsage.CredentialOfferDecline}
         visible={isRemoveModalDisplayed}

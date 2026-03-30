@@ -18,7 +18,7 @@ import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredent
 import OpenIDCredentialCard from '../../modules/openid/components/OpenIDCredentialCard'
 import { OpenIDCredentialType } from '../../modules/openid/types'
 import { BrandingOverlay } from '@bifold/oca'
-import { CredentialOverlay } from '@bifold/oca/build/legacy'
+import { Attribute, CredentialOverlay } from '@bifold/oca/build/legacy'
 import { useSvgTemplate } from '../../hooks/useSvgTemplate'
 
 interface CredentialAttribute {
@@ -266,8 +266,9 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
   const svgAttributes = useMemo(() => {
     if (!overlay.presentationFields || overlay.presentationFields.length === 0) return attributes
     const labelAliases = overlay.presentationFields
+      .filter((field): field is Attribute => 'value' in field)
       .filter((field) => field.label && field.label !== field.name)
-      .map((field) => ({ name: field.label as string, value: field.value }))
+      .map((field) => ({ name: field.label as string, value: String(field.value ?? '') }))
     return [...attributes, ...labelAliases]
   }, [attributes, overlay.presentationFields])
   const svgMeta = {

@@ -1,4 +1,13 @@
-import { Agent, HttpOutboundTransport, WsOutboundTransport, ConnectionEventTypes, DidExchangeState, BasicMessageEventTypes } from '@credo-ts/core'
+import {
+  Agent,
+  BasicMessageEventTypes,
+  BasicMessageRecord,
+  ConnectionEventTypes,
+  ConnectionRecord,
+  DidExchangeState,
+  HttpOutboundTransport,
+  WsOutboundTransport,
+} from '@credo-ts/core'
 import { Protocol } from '@credo-ts/core/build/agent/models/features'
 import { IndyVdrPoolService } from '@credo-ts/indy-vdr/build/pool'
 import { agentDependencies } from '@credo-ts/react-native'
@@ -60,19 +69,21 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       if (kemListenerRef.current === targetAgent) return
       kemListenerRef.current = targetAgent
 
-      targetAgent.events.on(ConnectionEventTypes.ConnectionStateChanged, async ({ payload }) => {
-        if (payload.connectionRecord.state !== DidExchangeState.Completed) return
+      targetAgent.events.on(ConnectionEventTypes.ConnectionStateChanged, async (event) => {
+        const { connectionRecord } = event.payload as { connectionRecord?: ConnectionRecord }
+        if (!connectionRecord || connectionRecord.state !== DidExchangeState.Completed) return
         try {
-          await autoKemExchangeForConnection(targetAgent, payload.connectionRecord.id)
+          await autoKemExchangeForConnection(targetAgent, connectionRecord.id)
         } catch (error) {
           logger.warn(`KEM auto-exchange failed on connection complete: ${error}`)
         }
       })
 
-      targetAgent.events.on(BasicMessageEventTypes.BasicMessageStateChanged, async ({ payload }) => {
-        const { basicMessageRecord } = payload
-        if (basicMessageRecord.role !== 'receiver') return
+      targetAgent.events.on(BasicMessageEventTypes.BasicMessageStateChanged, async (event) => {
+        const { basicMessageRecord } = event.payload as { basicMessageRecord?: BasicMessageRecord }
+        if (!basicMessageRecord || basicMessageRecord.role !== 'receiver') return
         if (!tryParseKemMessage(basicMessageRecord.content)) return
+        if (!basicMessageRecord.connectionId) return
         try {
           await autoKemExchangeForConnection(targetAgent, basicMessageRecord.connectionId)
         } catch (error) {

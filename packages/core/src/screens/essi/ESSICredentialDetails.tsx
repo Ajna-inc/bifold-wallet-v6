@@ -28,7 +28,7 @@ import { ToastType } from '../../components/toast/BaseToast'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { useConnectionById } from '@credo-ts/react-hooks'
 import { BrandingOverlay } from '@bifold/oca'
-import { CredentialOverlay } from '@bifold/oca/build/legacy'
+import { Attribute, CredentialOverlay } from '@bifold/oca/build/legacy'
 import { useSvgTemplate } from '../../hooks/useSvgTemplate'
 
 interface CredentialAttribute {
@@ -309,8 +309,9 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
   const svgAttributes = useMemo(() => {
     if (!overlay.presentationFields || overlay.presentationFields.length === 0) return attributes
     const labelAliases = overlay.presentationFields
+      .filter((field): field is Attribute => 'value' in field)
       .filter((field) => field.label && field.label !== field.name)
-      .map((field) => ({ name: field.label as string, value: field.value }))
+      .map((field) => ({ name: field.label as string, value: String(field.value ?? '') }))
     return [...attributes, ...labelAliases]
   }, [attributes, overlay.presentationFields])
 

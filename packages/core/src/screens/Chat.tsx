@@ -10,6 +10,8 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native'
 
 import InfoIcon from '../components/buttons/InfoIcon'
+import ActionSlider from '../components/chat/ActionSlider'
+import { ChatMessage } from '../components/chat/ChatMessage'
 import { renderComposer, renderInputToolbar, renderSend } from '../components/chat'
 import { renderActions } from '../components/chat/ChatActions'
 import { useNetwork } from '../contexts/network'

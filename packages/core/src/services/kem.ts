@@ -1,5 +1,6 @@
 import 'react-native-get-random-values'
 
+import type { BasicMessageRecord } from '@credo-ts/core'
 import EncryptedStorage from 'react-native-encrypted-storage'
 import { Buffer } from 'buffer'
 import { v4 as uuidv4 } from 'uuid'
@@ -41,6 +42,16 @@ export interface KemAutoExchangeResult {
   action?: 'initiated' | 'accepted' | 'skipped'
 }
 
+type KemCapableAgent = {
+  basicMessages: {
+    sendMessage: (connectionId: string, message: string) => Promise<unknown>
+    findAllByQuery: (query: Record<string, unknown>) => Promise<BasicMessageRecord[]>
+  }
+  discovery: {
+    queryFeatures: (options: any) => Promise<any>
+  }
+}
+
 export const toBase64Url = (bytes: Uint8Array): string => {
   const base64 = Buffer.from(bytes).toString('base64')
   return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
@@ -62,7 +73,7 @@ export const tryParseKemMessage = (content: string): KemMessage | null => {
 }
 
 export const syncPeerKemKeyFromMessages = async (
-  agent: { basicMessages: { findAllByQuery: (query: Record<string, unknown>) => Promise<any[]> } },
+  agent: KemCapableAgent,
   connectionId: string
 ): Promise<KemPeerKeyRecord | null> => {
   const basicMessages = await agent.basicMessages.findAllByQuery({ connectionId })
@@ -77,7 +88,7 @@ export const syncPeerKemKeyFromMessages = async (
       kid: kem.kid,
       publicKey: kem.publicKey,
       algorithm: kem.algorithm || KEM_ALGORITHM,
-      receivedAt: kem.timestamp || message.createdAt || new Date().toISOString(),
+      receivedAt: kem.timestamp || message.createdAt?.toISOString?.() || new Date().toISOString(),
     }
   }
 
@@ -92,7 +103,7 @@ export const syncPeerKemKeyFromMessages = async (
 }
 
 export const discoverKemSupport = async (
-  agent: { discovery: { queryFeatures: (options: any) => Promise<any> } },
+  agent: KemCapableAgent,
   connectionId: string,
   timeoutMs = 5000
 ): Promise<boolean> => {
@@ -113,10 +124,7 @@ export const discoverKemSupport = async (
 }
 
 export const autoKemExchangeForConnection = async (
-  agent: {
-    basicMessages: { sendMessage: (connectionId: string, message: string) => Promise<void>; findAllByQuery: (query: Record<string, unknown>) => Promise<any[]> }
-    discovery: { queryFeatures: (options: any) => Promise<any> }
-  },
+  agent: KemCapableAgent,
   connectionId: string
 ): Promise<KemAutoExchangeResult> => {
   const supported = await discoverKemSupport(agent, connectionId)

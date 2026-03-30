@@ -142,7 +142,7 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
     } else {
       return (
         <CredentialCard11
-          key={`cred-${credential?.id ?? 'unknown'}-${metadataVersion}`}
+          key={`cred-${credDefId ?? schemaId ?? credName ?? 'unknown'}-${metadataVersion}`}
           credDefId={credDefId}
           schemaId={schemaId}
           credName={credName}
