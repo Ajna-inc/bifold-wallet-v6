@@ -1,4 +1,5 @@
-import { Agent, HttpOutboundTransport, WsOutboundTransport } from '@credo-ts/core'
+import { Agent, HttpOutboundTransport, WsOutboundTransport, ConnectionEventTypes, DidExchangeState, BasicMessageEventTypes } from '@credo-ts/core'
+import { Protocol } from '@credo-ts/core/build/agent/models/features'
 import { IndyVdrPoolService } from '@credo-ts/indy-vdr/build/pool'
 import { agentDependencies } from '@credo-ts/react-native'
 import { GetCredentialDefinitionRequest, GetSchemaRequest } from '@hyperledger/indy-vdr-shared'
@@ -12,6 +13,7 @@ import { useStore } from '../contexts/store'
 import { WalletSecret } from '../types/security'
 import { createLinkSecretIfRequired, getAgentModules } from '../utils/agent'
 import { migrateToAskar } from '../utils/migration'
+import { autoKemExchangeForConnection, KEM_PROTOCOL_URI, tryParseKemMessage } from '../services/kem'
 
 export type AgentSetupReturnType = {
   agent: Agent | null
@@ -22,6 +24,7 @@ export type AgentSetupReturnType = {
 const useBifoldAgentSetup = (): AgentSetupReturnType => {
   const [agent, setAgent] = useState<Agent | null>(null)
   const agentInstanceRef = useRef<Agent | null>(null)
+  const kemListenerRef = useRef<Agent | null>(null)
   const [store, dispatch] = useStore()
   const [cacheSchemas, cacheCredDefs, logger, indyLedgers, bridge] = useServices([
     TOKENS.CACHE_SCHEMAS,
@@ -48,6 +51,49 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       }
 
       return agent
+    },
+    [logger]
+  )
+
+  const registerKemAutoExchange = useCallback(
+    (targetAgent: Agent) => {
+      if (kemListenerRef.current === targetAgent) return
+      kemListenerRef.current = targetAgent
+
+      targetAgent.events.on(ConnectionEventTypes.ConnectionStateChanged, async ({ payload }) => {
+        if (payload.connectionRecord.state !== DidExchangeState.Completed) return
+        try {
+          await autoKemExchangeForConnection(targetAgent, payload.connectionRecord.id)
+        } catch (error) {
+          logger.warn(`KEM auto-exchange failed on connection complete: ${error}`)
+        }
+      })
+
+      targetAgent.events.on(BasicMessageEventTypes.BasicMessageStateChanged, async ({ payload }) => {
+        const { basicMessageRecord } = payload
+        if (basicMessageRecord.role !== 'receiver') return
+        if (!tryParseKemMessage(basicMessageRecord.content)) return
+        try {
+          await autoKemExchangeForConnection(targetAgent, basicMessageRecord.connectionId)
+        } catch (error) {
+          logger.warn(`KEM auto-accept failed on incoming message: ${error}`)
+        }
+      })
+    },
+    [logger]
+  )
+
+  const autoKemExchangeForExistingConnections = useCallback(
+    async (targetAgent: Agent) => {
+      try {
+        const connections = await targetAgent.connections.getAll()
+        for (const connection of connections) {
+          if (connection.state !== DidExchangeState.Completed) continue
+          await autoKemExchangeForConnection(targetAgent, connection.id)
+        }
+      } catch (error) {
+        logger.warn(`KEM auto-exchange scan failed: ${error}`)
+      }
     },
     [logger]
   )
@@ -128,6 +174,17 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         const restartedAgent = await restartExistingAgent(agentInstanceRef.current, walletSecret)
         if (restartedAgent) {
           logger.info('Successfully restarted existing agent...')
+          try {
+            restartedAgent.features.register(
+              new Protocol({
+                id: KEM_PROTOCOL_URI,
+              })
+            )
+          } catch (error) {
+            logger.warn(`Failed to register KEM protocol feature: ${error}`)
+          }
+          registerKemAutoExchange(restartedAgent)
+          await autoKemExchangeForExistingConnections(restartedAgent)
           agentInstanceRef.current = restartedAgent
           setAgent(restartedAgent)
           return
@@ -142,6 +199,17 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
 
       logger.info('Initializing agent...')
       await newAgent.initialize()
+      try {
+        newAgent.features.register(
+          new Protocol({
+            id: KEM_PROTOCOL_URI,
+          })
+        )
+      } catch (error) {
+        logger.warn(`Failed to register KEM protocol feature: ${error}`)
+      }
+      registerKemAutoExchange(newAgent)
+      await autoKemExchangeForExistingConnections(newAgent)
 
       logger.info('Creating link secret if required...')
       await createLinkSecretIfRequired(newAgent)
@@ -157,6 +225,8 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
     [
       logger,
       restartExistingAgent,
+      registerKemAutoExchange,
+      autoKemExchangeForExistingConnections,
       createNewAgent,
       migrateIfRequired,
       warmUpCache,

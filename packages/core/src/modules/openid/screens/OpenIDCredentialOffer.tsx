@@ -176,8 +176,8 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
             setTxCodeError('Transaction code is required.')
             return
           }
-          if (!/^[A-Za-z0-9]+$/.test(normalizedCode)) {
-            setTxCodeError('Transaction code must be alphanumeric.')
+          if (!/^[A-Za-z0-9._/:+-]+$/.test(normalizedCode)) {
+            setTxCodeError('Transaction code may include letters, numbers, and - _ . / : +')
             return
           }
           if (txCodeLength && normalizedCode.length !== txCodeLength) {

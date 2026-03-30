@@ -33,6 +33,7 @@ import {
   getProofEventRole,
 } from '../utils/helpers'
 import { ThemedText } from '../components/texts/ThemedText'
+import { isKemMessage } from '../services/kem'
 
 /**
  * Determines the callback to be called when the button below a given chat message is pressed, if it exists.
@@ -91,7 +92,9 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
   }, [connection, store.preferences.alternateContactNames])
 
   useEffect(() => {
-    const transformedMessages: Array<ExtendedChatMessage> = basicMessages.map((record: BasicMessageRecord) => {
+    const transformedMessages: Array<ExtendedChatMessage> = basicMessages
+      .filter((record: BasicMessageRecord) => !isKemMessage(record.content))
+      .map((record: BasicMessageRecord) => {
       const role = getMessageEventRole(record)
       // eslint-disable-next-line
       const linkRegex = /(?:https?\:\/\/\w+(?:\.\w+)+\S*)|(?:[\w\d\.\_\-]+@\w+(?:\.\w+)+)/gim
@@ -135,7 +138,7 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
         type: record.type,
         user: { _id: role },
       }
-    })
+      })
 
     transformedMessages.push(
       ...credentials.map((record: CredentialExchangeRecord) => {

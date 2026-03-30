@@ -1235,5 +1235,14 @@
     "LocationPermissionRequired": "Location permission is required to generate a location proof.",
     "EnableLocation": "Enable Location",
     "ProofGenerationFailed": "Failed to generate proof. Please try again."
+  },
+  "KEM": {
+    "ExchangeKeys": "Exchange Keys",
+    "AcceptKeyExchange": "Accept Key Exchange",
+    "PendingRequest": "Key exchange requested. Accept to share your key.",
+    "ExchangePrompt": "Exchange keys to enable encrypted sharing.",
+    "WaitingForPeer": "Waiting for peer to accept key exchange.",
+    "ExchangeComplete": "Key exchange complete.",
+    "Sending": "Sending..."
   }
 }

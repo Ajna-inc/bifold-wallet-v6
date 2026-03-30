@@ -12,6 +12,7 @@ import FeatherIcon from 'react-native-vector-icons/Feather'
 import { useNetwork } from '../../contexts/network'
 import { useStore } from '../../contexts/store'
 import { useChatMessagesByConnection } from '../../hooks/chat-messages'
+import { useKemKeyExchange } from '../../hooks/useKemKeyExchange'
 import { useConnectionCapabilities } from '../../hooks/useConnectionCapabilities'
 import { Role } from '../../types/chat'
 import { BasicMessageMetadata, basicMessageCustomMetadata } from '../../types/metadata'
@@ -48,6 +49,14 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const [theirLabel, setTheirLabel] = useState(getConnectionName(connection, store.preferences.alternateContactNames))
   const insets = useSafeAreaInsets()
   const { capabilities, refresh } = useConnectionCapabilities(connectionId)
+  const {
+    status: kemStatus,
+    isExchanging,
+    isAccepting,
+    error: kemError,
+    exchangeKeys,
+    acceptKeyExchange,
+  } = useKemKeyExchange(connectionId)
 
   // Bottom safe area for devices with home indicator
   // Since chat is full screen (no tab bar visible), we only need safe area
@@ -277,6 +286,48 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 60 : 0}
       >
+        {(kemStatus.hasPendingRequest ||
+          !kemStatus.hasLocalKey ||
+          (kemStatus.hasLocalKey && !kemStatus.hasPeerKey) ||
+          kemStatus.ready) && (
+          <View style={styles.kemBanner}>
+            <View style={styles.kemBannerTextContainer}>
+              {kemStatus.hasPendingRequest && (
+                <Text style={styles.kemBannerText}>{t('KEM.PendingRequest')}</Text>
+              )}
+              {!kemStatus.hasLocalKey && !kemStatus.hasPendingRequest && (
+                <Text style={styles.kemBannerText}>{t('KEM.ExchangePrompt')}</Text>
+              )}
+              {kemStatus.hasLocalKey && !kemStatus.hasPeerKey && (
+                <Text style={styles.kemBannerText}>{t('KEM.WaitingForPeer')}</Text>
+              )}
+              {kemStatus.ready && <Text style={styles.kemBannerText}>{t('KEM.ExchangeComplete')}</Text>}
+              {kemError && <Text style={styles.kemBannerError}>{kemError.message}</Text>}
+            </View>
+            {kemStatus.hasPendingRequest && (
+              <Pressable
+                style={[styles.kemBannerButton, (isAccepting || !silentAssertConnectedNetwork()) && styles.kemBannerButtonDisabled]}
+                onPress={acceptKeyExchange}
+                disabled={isAccepting || !silentAssertConnectedNetwork()}
+              >
+                <Text style={styles.kemBannerButtonText}>
+                  {isAccepting ? t('KEM.Sending') : t('KEM.AcceptKeyExchange')}
+                </Text>
+              </Pressable>
+            )}
+            {!kemStatus.hasLocalKey && !kemStatus.hasPendingRequest && (
+              <Pressable
+                style={[styles.kemBannerButton, (isExchanging || !silentAssertConnectedNetwork()) && styles.kemBannerButtonDisabled]}
+                onPress={exchangeKeys}
+                disabled={isExchanging || !silentAssertConnectedNetwork()}
+              >
+                <Text style={styles.kemBannerButtonText}>
+                  {isExchanging ? t('KEM.Sending') : t('KEM.ExchangeKeys')}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
         <GiftedChat
           messages={chatMessages}
           onSend={onSend}
@@ -347,6 +398,44 @@ const styles = StyleSheet.create({
   chatContainer: {
     flex: 1,
     backgroundColor: palette.background,
+  },
+  kemBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: spacing.gutter,
+    paddingVertical: spacing.sm,
+    backgroundColor: palette.surfaceSecondary,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outline,
+  },
+  kemBannerTextContainer: {
+    flex: 1,
+    paddingRight: spacing.sm,
+  },
+  kemBannerText: {
+    ...typography.body,
+    color: palette.text,
+  },
+  kemBannerError: {
+    ...typography.caption,
+    color: palette.warning,
+    marginTop: spacing.xxs,
+  },
+  kemBannerButton: {
+    backgroundColor: palette.primary,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+  },
+  kemBannerButtonDisabled: {
+    backgroundColor: palette.surfaceSecondary,
+    borderWidth: 1,
+    borderColor: palette.outline,
+  },
+  kemBannerButtonText: {
+    ...typography.bodyBold,
+    color: palette.text,
   },
   messagesContainer: {
     paddingBottom: spacing.md,

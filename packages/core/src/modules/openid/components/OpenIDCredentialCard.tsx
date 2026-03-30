@@ -38,6 +38,8 @@ const paddingHorizontal = 10
 const transparent = 'rgba(0,0,0,0)'
 const borderRadius = 15
 const borderPadding = 8
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
+const maxCardWidth = 640
 
 const InvalidBadge: React.FC<{ isInvalid: boolean }> = ({ isInvalid }) => {
   const { ColorPalette, TextTheme } = useTheme()
@@ -103,8 +105,9 @@ const OpenIDCredentialCard: React.FC<CredentialCardProps> = ({
     return getAttributeField(credentialDisplay, display.primary_overlay_attribute)?.field
   }, [display, credentialDisplay])
 
-  const { width } = useWindowDimensions()
-  const cardHeight = width * 0.55 // a card height is half of the screen width
+  const { width, height } = useWindowDimensions()
+  const shortSide = Math.min(width, height)
+  const cardHeight = clamp(shortSide * 0.55, 170, 280)
   const cardHeaderHeight = cardHeight / 4 // a card has a total of 4 rows, and the header occupy 1 row
 
   const styles = StyleSheet.create({
@@ -116,6 +119,9 @@ const OpenIDCredentialCard: React.FC<CredentialCardProps> = ({
       backgroundColor: display?.backgroundColor ? display.backgroundColor : transparent,
       height: cardHeight,
       borderRadius: borderRadius,
+      width: '100%',
+      maxWidth: maxCardWidth,
+      alignSelf: 'center',
     },
     outerHeaderContainer: {
       flexDirection: 'column',

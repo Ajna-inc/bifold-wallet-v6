@@ -48,6 +48,9 @@ const applySvgBindings = (
     issuer: meta?.issuer ?? '',
     name: meta?.name ?? '',
     description: meta?.description ?? '',
+    'meta.issuer': meta?.issuer ?? '',
+    'meta.name': meta?.name ?? '',
+    'meta.description': meta?.description ?? '',
   }
 
   return svg.replace(/\{\{\s*([^}]+)\s*\}\}/g, (_, key: string) => {
@@ -115,4 +118,3 @@ export const useSvgTemplate = (
 
   return { svgXml, isLoading }
 }
-

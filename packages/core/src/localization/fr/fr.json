@@ -971,5 +971,14 @@
   },
   "Banner": {
     "AlertsLength": "You have {{ alerts }} alerts (FR)"
+  },
+  "KEM": {
+    "ExchangeKeys": "Exchange Keys (FR)",
+    "AcceptKeyExchange": "Accept Key Exchange (FR)",
+    "PendingRequest": "Key exchange requested. Accept to share your key. (FR)",
+    "ExchangePrompt": "Exchange keys to enable encrypted sharing. (FR)",
+    "WaitingForPeer": "Waiting for peer to accept key exchange. (FR)",
+    "ExchangeComplete": "Key exchange complete. (FR)",
+    "Sending": "Sending... (FR)"
   }
 }

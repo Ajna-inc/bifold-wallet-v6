@@ -2314,6 +2314,7 @@ __metadata:
     kanon-react-native: "npm:^0.0.7"
     lodash.flatten: "npm:~4.4.0"
     lodash.startcase: "npm:~4.4.0"
+    mlkem: "npm:^2.5.0"
     mockdate: "npm:~3.0.5"
     moment: "npm:~2.29.4"
     node-notifier: "npm:~10.0.1"
@@ -9355,6 +9356,7 @@ __metadata:
     lodash.flatten: "npm:~4.4.0"
     lodash.startcase: "npm:~4.4.0"
     metro-react-native-babel-transformer: "npm:~0.77.0"
+    mlkem: "npm:^2.5.0"
     moment: "npm:~2.29.4"
     pod-install: "npm:~0.1.39"
     prettier: "npm:~2.8.8"
@@ -17208,6 +17210,13 @@ __metadata:
   bin:
     mkdirp: bin/cmd.js
   checksum: 10c0/46ea0f3ffa8bc6a5bc0c7081ffc3907777f0ed6516888d40a518c5111f8366d97d2678911ad1a6882bf592fa9de6c784fea32e1687bb94e1f4944170af48a5cf
+  languageName: node
+  linkType: hard
+
+"mlkem@npm:^2.5.0":
+  version: 2.7.0
+  resolution: "mlkem@npm:2.7.0"
+  checksum: 10c0/98fc63e620c43ba7542ca88518035112a5591490d80ef0fa88276c7ef3366788bcfb2f24e7e2762678224d58cf9bc41075f049609ee9a7b49313f42d2652be60
   languageName: node
   linkType: hard
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, FlatList, Image } from 'react-native'
+import { View, Text, StyleSheet, Pressable, FlatList, Image, useWindowDimensions } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
@@ -146,6 +146,9 @@ const getDisplayCredentialName = (rawName: string, credentialType: 'law' | 'educ
   return cleaned
 }
 
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
+const maxCardWidth = 640
+
 interface CredentialCardProps {
   credential: CredentialExchangeRecord
   onPress: () => void
@@ -157,10 +160,13 @@ interface CredentialCardProps {
 
 const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, testID, credentialName, attributes = [], agent }) => {
   const { t, i18n } = useTranslation()
+  const { width, height } = useWindowDimensions()
   const connection = useConnectionById(credential?.connectionId ?? '')
   const [bundleResolver] = useServices([TOKENS.UTIL_OCA_RESOLVER])
   const [overlay, setOverlay] = useState<CredentialOverlay<BrandingOverlay>>({})
   const gradientId = `essi-cred-list-gradient-${credential.id}`
+  const shortSide = Math.min(width, height)
+  const cardHeight = clamp(shortSide * 0.5, 170, 280)
 
   // Get raw issuer from connection
   const rawIssuer = connection?.theirLabel || connection?.alias || t('Credentials.UnknownIssuer')
@@ -174,13 +180,13 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
   const displayName = getDisplayCredentialName(credentialName, credentialType)
 
   // Get first 3 attributes to display (masked)
-  const displayAttributes = attributes.slice(0, 3)
+  // const displayAttributes = attributes.slice(0, 3)
 
   // Mask attribute value - show first 2 chars and mask the rest
-  const maskValue = (value: string): string => {
-    if (!value || value.length <= 2) return '•••'
-    return value.substring(0, 2) + '•••'
-  }
+  // const maskValue = (value: string): string => {
+  //   if (!value || value.length <= 2) return '•••'
+  //   return value.substring(0, 2) + '•••'
+  // }
 
   // Get icon name based on credential type (using Feather icons)
   const getIconName = (): string => {
@@ -255,17 +261,47 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
     resolveOverlay()
   }, [agent, attributes, bundleResolver, credential, credentialName, i18n.language, rawIssuer, t])
 
-  const { svgXml } = useSvgTemplate(
-    overlay.brandingOverlay as BrandingOverlay,
-    attributes,
-    { issuer: displayIssuer, name: displayName }
-  )
+  const hideCardText = false
+  const useSvgTemplateOverride = false
+  const svgAttributes = useMemo(() => {
+    if (!overlay.presentationFields || overlay.presentationFields.length === 0) return attributes
+    const labelAliases = overlay.presentationFields
+      .filter((field) => field.label && field.label !== field.name)
+      .map((field) => ({ name: field.label as string, value: field.value }))
+    return [...attributes, ...labelAliases]
+  }, [attributes, overlay.presentationFields])
+  const svgMeta = {
+    issuer: overlay.metaOverlay?.issuer ?? displayIssuer,
+    name: overlay.metaOverlay?.name ?? displayName,
+    description: overlay.metaOverlay?.description,
+  }
+  const { svgXml: rawSvgXml } = useSvgTemplate(overlay.brandingOverlay as BrandingOverlay, svgAttributes, svgMeta)
+  const svgXml = useSvgTemplateOverride ? rawSvgXml : null
+
+  const overlayIssuer = overlay.metaOverlay?.issuer ?? displayIssuer
+  const overlayTitle = overlay.metaOverlay?.name ?? displayName
+  const getAttributeValue = (attrName?: string): string | undefined => {
+    if (!attrName) return
+    const exact = attributes.find((attr) => attr.name === attrName)?.value
+    if (exact) return exact
+    const lower = attrName.toLowerCase()
+    return attributes.find((attr) => attr.name.toLowerCase() === lower)?.value
+  }
+  const primaryValue = getAttributeValue(overlay.brandingOverlay?.primaryAttribute)
+  const secondaryValue = getAttributeValue(overlay.brandingOverlay?.secondaryAttribute)
 
   return (
     <Pressable
       style={[
         styles.credentialCard,
-        { backgroundColor: theme.gradientStart, borderColor: theme.accent + '40' }
+        {
+          backgroundColor: theme.gradientStart,
+          borderColor: theme.accent + '40',
+          minHeight: cardHeight,
+          width: '100%',
+          maxWidth: maxCardWidth,
+          alignSelf: 'center',
+        },
       ]}
       onPress={onPress}
       testID={testID}
@@ -309,12 +345,12 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
                 source={toImageSource(overlay.brandingOverlay.backgroundImage)}
                 style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg, opacity: 0.9 }]}
                 resizeMode="cover"
-                onError={(e) => {
-                  console.info('[ESSICredentials] background image failed to load', {
-                    uri: overlay.brandingOverlay?.backgroundImage,
-                    error: e.nativeEvent?.error,
-                  })
-                }}
+                // onError={(e) => {
+                //   console.info('[ESSICredentials] background image failed to load', {
+                //     uri: overlay.brandingOverlay?.backgroundImage,
+                //     error: e.nativeEvent?.error,
+                //   })
+                // }}
               />
             )}
           </>
@@ -322,8 +358,16 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
       </View>
       {/* Top Section - Icon and Badge */}
       <View style={styles.cardTopSection}>
-        <View style={[styles.credentialIcon, { backgroundColor: theme.iconBg }]}>
-          <FeatherIcon name={getIconName()} size={28} color={theme.accent} />
+        <View style={[styles.credentialIcon, { backgroundColor: 'transparent' }]}>
+          {overlay.brandingOverlay?.logo ? (
+            <Image
+              source={toImageSource(overlay.brandingOverlay.logo)}
+              style={{ width: 48, height: 48 }}
+              resizeMode="cover"
+            />
+          ) : (
+            <FeatherIcon name={getIconName()} size={28} color={theme.accent} />
+          )}
         </View>
         <View style={styles.cardTopRight}>
           {badgeInfo && (
@@ -336,30 +380,17 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
         </View>
       </View>
 
-      {/* Issuer Name - Main Title */}
-      <Text style={styles.issuerTitle} numberOfLines={1}>{displayIssuer}</Text>
-
-      {/* Credential Type - Subtitle */}
-      <Text style={[styles.credentialType, { color: theme.accent }]}>{displayName}</Text>
-
-      {/* Divider */}
-      <View style={[styles.divider, { backgroundColor: theme.accent + '30' }]} />
-
-      {/* Attributes Preview */}
-      {displayAttributes.length > 0 && (
-        <View style={styles.attributesPreview}>
-          {displayAttributes.map((attr, index) => (
-            <View key={`${attr.name}-${index}`} style={styles.attributeRow}>
-              <Text style={styles.attributeLabel} numberOfLines={1}>{attr.name}</Text>
-              <Text style={styles.attributeValue}>{maskValue(attr.value)}</Text>
-            </View>
-          ))}
-          {attributes.length > 3 && (
-            <Text style={[styles.moreAttributes, { color: theme.accent }]}>
-              {t('Credentials.MoreAttributes', { count: attributes.length - 3 })}
-            </Text>
+      {!hideCardText && (
+        <>
+          <Text style={styles.issuerTitle} numberOfLines={1}>{overlayIssuer}</Text>
+          <Text style={styles.credentialTitle} numberOfLines={2}>{overlayTitle}</Text>
+          {primaryValue && (
+            <Text style={styles.primaryValue} numberOfLines={1}>{primaryValue}</Text>
           )}
-        </View>
+          {secondaryValue && (
+            <Text style={styles.secondaryValue} numberOfLines={1}>{secondaryValue}</Text>
+          )}
+        </>
       )}
 
       {/* Bottom accent line */}
@@ -649,6 +680,9 @@ const styles = StyleSheet.create({
     borderColor: palette.outline,
     padding: spacing.xs,
     overflow: 'hidden',
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
     shadowColor: '#000',
     shadowOpacity: 0.25,
     shadowRadius: 8,
@@ -696,6 +730,23 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: palette.text,
     marginBottom: spacing.xs,
+  },
+  credentialTitle: {
+    ...typography.bodyBold,
+    fontSize: 18,
+    color: palette.text,
+    marginBottom: spacing.xs,
+  },
+  primaryValue: {
+    ...typography.body,
+    fontWeight: '600',
+    color: palette.text,
+    marginTop: spacing.xs,
+  },
+  secondaryValue: {
+    ...typography.body,
+    color: palette.muted,
+    marginTop: spacing.xs,
   },
   credentialType: {
     ...typography.body,
