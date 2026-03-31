@@ -28,6 +28,7 @@ react {
     //   skip the bundling of the JS bundle and the assets. By default is just 'debug'.
     //   If you add flavors like lite, prod, etc. you'll have to list your debuggableVariants.
     // debuggableVariants = ["liteDebug", "prodDebug"]
+    debuggableVariants = ["poeDebug", "nopoeDebug"]
 
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
@@ -56,6 +57,13 @@ react {
     //   The list of flags to pass to the Hermes compiler. By default is "-O", "-output-source-map"
     // hermesFlags = ["-O", "-output-source-map"]
 }
+
+project.ext.envConfigFiles = [
+    poeDebug: ".env.apk",
+    poeRelease: ".env.apk",
+    nopoeDebug: ".env.ipa",
+    nopoeRelease: ".env.ipa",
+]
 
 apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
 
@@ -144,6 +152,16 @@ android {
             signingConfig useDebugSigningForRelease ? signingConfigs.debug : signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
+    }
+
+    flavorDimensions "poe"
+    productFlavors {
+        poe {
+            dimension "poe"
+        }
+        nopoe {
+            dimension "poe"
         }
     }
 

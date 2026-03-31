@@ -39,14 +39,10 @@
 	</dict>
 	<key>NSCameraUsageDescription</key>
 	<string>Camera is used for QR code scanning and video calls</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>Microphone is used for video calls</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>$(PRODUCT_NAME) Wants to use your FaceID/TouchID to Authenticate your Identity</string>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Location access is used to generate cryptographic proofs of your physical location for verifiable credentials.</string>
-	<key>NSMotionUsageDescription</key>
-	<string>Motion sensor access is used to enhance location proof verification with magnetometer data.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone is used for video calls</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>MaterialIcons.ttf</string>

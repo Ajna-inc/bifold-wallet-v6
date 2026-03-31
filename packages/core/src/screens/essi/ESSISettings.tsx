@@ -11,6 +11,7 @@ import { Screens } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { useStore } from '../../contexts/store'
 import { DispatchAction } from '../../contexts/reducers/store'
+import { POE_ENABLED } from '../../utils/featureFlags'
 
 interface SettingsItemProps {
   icon: string
@@ -228,38 +229,40 @@ const ESSISettings: React.FC = () => {
           />
         </SettingsSection>
 
-        <SettingsSection title={t('Settings.BetaFeatures')}>
-          <SettingsItem
-            icon="zap"
-            title={t('BetaFeatures.EnablePOE')}
-            subtitle={t('BetaFeatures.EnablePOEDescription')}
-            showChevron={false}
-            showToggle={true}
-            toggleValue={store.preferences.usePOEFeatures}
-            onToggle={handlePOEToggle}
-            testID={testIdWithKey('POEToggle')}
-          />
-          {store.preferences.usePOEFeatures && (
-            <>
-              <View style={styles.divider} />
-              <SettingsItem
-                icon="clock"
-                title={t('Screens.POETimeProof')}
-                subtitle={t('BetaFeatures.TimeProofDescription')}
-                onPress={handlePOETimeProofPress}
-                testID={testIdWithKey('POETimeProof')}
-              />
-              <View style={styles.divider} />
-              <SettingsItem
-                icon="map-pin"
-                title={t('Screens.POELocationProof')}
-                subtitle={t('BetaFeatures.LocationProofDescription')}
-                onPress={handlePOELocationProofPress}
-                testID={testIdWithKey('POELocationProof')}
-              />
-            </>
-          )}
-        </SettingsSection>
+        {POE_ENABLED && (
+          <SettingsSection title={t('Settings.BetaFeatures')}>
+            <SettingsItem
+              icon="zap"
+              title={t('BetaFeatures.EnablePOE')}
+              subtitle={t('BetaFeatures.EnablePOEDescription')}
+              showChevron={false}
+              showToggle={true}
+              toggleValue={store.preferences.usePOEFeatures}
+              onToggle={handlePOEToggle}
+              testID={testIdWithKey('POEToggle')}
+            />
+            {store.preferences.usePOEFeatures && (
+              <>
+                <View style={styles.divider} />
+                <SettingsItem
+                  icon="clock"
+                  title={t('Screens.POETimeProof')}
+                  subtitle={t('BetaFeatures.TimeProofDescription')}
+                  onPress={handlePOETimeProofPress}
+                  testID={testIdWithKey('POETimeProof')}
+                />
+                <View style={styles.divider} />
+                <SettingsItem
+                  icon="map-pin"
+                  title={t('Screens.POELocationProof')}
+                  subtitle={t('BetaFeatures.LocationProofDescription')}
+                  onPress={handlePOELocationProofPress}
+                  testID={testIdWithKey('POELocationProof')}
+                />
+              </>
+            )}
+          </SettingsSection>
+        )}
       </ScrollView>
     </ESSIScreen>
   )

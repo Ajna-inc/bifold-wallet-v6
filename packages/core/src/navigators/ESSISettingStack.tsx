@@ -22,6 +22,7 @@ import ConfigureMediator from '../screens/ConfigureMediator'
 import POETimeProof from '../screens/POETimeProof'
 import POELocationProof from '../screens/POELocationProof'
 import { palette } from '../theme/essi'
+import { POE_ENABLED } from '../utils/featureFlags'
 
 const ESSISettingStack: React.FC = () => {
   const Stack = createStackNavigator<SettingStackParams>()
@@ -138,20 +139,24 @@ const ESSISettingStack: React.FC = () => {
           title: t('Settings.ConfigureMediator'),
         }}
       />
-      <Stack.Screen
-        name={Screens.POETimeProof}
-        component={POETimeProof}
-        options={{
-          title: t('Screens.POETimeProof'),
-        }}
-      />
-      <Stack.Screen
-        name={Screens.POELocationProof}
-        component={POELocationProof}
-        options={{
-          title: t('Screens.POELocationProof'),
-        }}
-      />
+      {POE_ENABLED && (
+        <>
+          <Stack.Screen
+            name={Screens.POETimeProof}
+            component={POETimeProof}
+            options={{
+              title: t('Screens.POETimeProof'),
+            }}
+          />
+          <Stack.Screen
+            name={Screens.POELocationProof}
+            component={POELocationProof}
+            options={{
+              title: t('Screens.POELocationProof'),
+            }}
+          />
+        </>
+      )}
       <Stack.Screen
         name={Screens.About}
         component={ESSIAbout}
