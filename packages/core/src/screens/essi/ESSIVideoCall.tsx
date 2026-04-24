@@ -92,7 +92,7 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
         <RTCView
           streamURL={remoteStream.toURL()}
           style={styles.remoteVideo}
-          objectFit="cover"
+          objectFit="contain"
           zOrder={0}
         />
       ) : (

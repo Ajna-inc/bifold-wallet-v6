@@ -1,15 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, FlatList, Image, useWindowDimensions } from 'react-native'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Animated, Dimensions, LayoutAnimation, Platform, UIManager, View, Text, StyleSheet, Pressable, FlatList, Image, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 import FeatherIcon from 'react-native-vector-icons/Feather'
+import MCIcon from 'react-native-vector-icons/MaterialCommunityIcons'
 import { useCredentials, useConnectionById, useAgent } from '@credo-ts/react-hooks'
 import { CredentialExchangeRecord, CredentialState, MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 
 import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
+import { useCredentialFavorites } from '../../hooks/useCredentialFavorites'
 import { Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { getEffectiveCredentialName, ensureCredentialMetadata, getCredentialIdentifiers, toImageSource } from '../../utils/credential'
@@ -405,6 +407,118 @@ interface CredentialData {
   attributes: CredentialAttribute[]
 }
 
+// Enable LayoutAnimation on Android
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true)
+}
+
+const SCREEN_WIDTH = Dimensions.get('window').width
+const CAROUSEL_CARD_WIDTH = SCREEN_WIDTH - 60
+const PEEK_HEIGHT = 10          // visible strip per stacked card
+const CARD_HEIGHT_EST = 190     // estimated full card height
+const STACK_NEG_MARGIN = -(CARD_HEIGHT_EST - PEEK_HEIGHT) // -138 → physical overlap
+
+interface StackItemProps {
+  isExpanded: boolean
+  marginTop: number
+  children: React.ReactNode
+  onPress: () => void
+  onToggleFavorite: () => void
+  isFavorite: boolean
+}
+
+const StackItem: React.FC<StackItemProps> = ({ isExpanded, marginTop, children, onPress, onToggleFavorite, isFavorite: fav }) => {
+  const scaleAnim = useRef(new Animated.Value(1)).current
+
+  const handlePress = useCallback(() => {
+    Animated.sequence([
+      Animated.timing(scaleAnim, { toValue: 0.97, duration: 60, useNativeDriver: true }),
+      Animated.timing(scaleAnim, { toValue: 1, duration: 100, useNativeDriver: true }),
+    ]).start(() => onPress())
+  }, [onPress, scaleAnim])
+
+  return (
+    <Animated.View
+      style={[
+        essiStyles.stackCard,
+        { marginTop },
+        isExpanded && essiStyles.expandedCard,
+        { transform: [{ scale: scaleAnim }] },
+      ]}
+    >
+      <View pointerEvents="none">{children}</View>
+      <Pressable style={StyleSheet.absoluteFillObject} onPress={handlePress} />
+      {isExpanded && (
+        <TouchableOpacity
+          style={essiStyles.starButton}
+          onPress={onToggleFavorite}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <MCIcon name={fav ? 'star' : 'star-outline'} size={20} color={fav ? '#FFD700' : 'rgba(255,255,255,0.6)'} />
+        </TouchableOpacity>
+      )}
+    </Animated.View>
+  )
+}
+
+const essiStyles = StyleSheet.create({
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  toggleBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.25)',
+  },
+  starButton: {
+    position: 'absolute',
+    bottom: 10,
+    right: 10,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderRadius: 14,
+    padding: 5,
+    zIndex: 10,
+  },
+  carouselSection: {
+    marginBottom: spacing.sm,
+  },
+  sectionLabel: {
+    ...typography.bodyBold,
+    color: palette.text,
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  stackContent: {
+    paddingHorizontal: spacing.gutter,
+    paddingTop: spacing.md,
+  },
+  stackCard: {
+    borderRadius: radius.lg,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  expandedCard: {
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    elevation: 10,
+  },
+})
+
 const ESSICredentials: React.FC = () => {
   const { t } = useTranslation()
   const navigation = useNavigation<StackNavigationProp<any>>()
@@ -412,6 +526,8 @@ const ESSICredentials: React.FC = () => {
   const { agent } = useAgent()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [credentialData, setCredentialData] = useState<Record<string, CredentialData>>({})
+  const { toggleFavorite, isFavorite, viewType, setViewType } = useCredentialFavorites()
+  const [expandedCardId, setExpandedCardId] = useState<string | null>(null)
   const {
     openIdState: { w3cCredentialRecords, sdJwtVcRecords, mdocVcRecords },
   } = useOpenIDCredentials()
@@ -431,6 +547,15 @@ const ESSICredentials: React.FC = () => {
       (a, b) => new Date(b.createdAt).valueOf() - new Date(a.createdAt).valueOf()
     )
   }, [acceptedCredentials, w3cCredentialRecords, sdJwtVcRecords, mdocVcRecords])
+
+  const favoriteCredentials = useMemo(
+    () => allCredentials.filter((c) => isFavorite(c.id)),
+    [allCredentials, isFavorite]
+  )
+  const nonFavoriteCredentials = useMemo(
+    () => allCredentials.filter((c) => !isFavorite(c.id)),
+    [allCredentials, isFavorite]
+  )
 
   // Ensure metadata is loaded for all credentials and resolve names + attributes
   useEffect(() => {
@@ -469,7 +594,7 @@ const ESSICredentials: React.FC = () => {
                   | undefined
                 if (anonCredsData?.values) {
                   attrs = Object.entries(anonCredsData.values)
-                    .filter(([_, val]: [string, any]) => val?.raw && val.raw.trim() !== '')
+                    .filter(([, val]: [string, any]) => val?.raw && val.raw.trim() !== '')
                     .map(([attrName, val]: [string, any]) => ({ name: attrName, value: val.raw }))
                 }
               }
@@ -492,9 +617,9 @@ const ESSICredentials: React.FC = () => {
     resolveCredentialData()
   }, [acceptedCredentials, agent, logger, t])
 
-  const handleCredentialPress = (credentialId: string) => {
+  const handleCredentialPress = useCallback((credentialId: string) => {
     navigation.navigate(Screens.ESSICredentialDetails as any, { credentialId })
-  }
+  }, [navigation])
 
   const handleAddCredential = () => {
     // Navigate to scan screen to scan a credential offer
@@ -531,103 +656,221 @@ const ESSICredentials: React.FC = () => {
     </View>
   )
 
+  const renderCardContent = useCallback(
+    (item: CredentialExchangeRecord | W3cCredentialRecord | SdJwtVcRecord | MdocRecord, onPress?: () => void) => {
+      if (item instanceof W3cCredentialRecord) {
+        return (
+          <View style={styles.openIdCardContainer}>
+            <OpenIDCredentialCard
+              credentialRecord={item}
+              onPress={onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.W3cCredential }))}
+            />
+          </View>
+        )
+      }
+      if (item instanceof SdJwtVcRecord) {
+        return (
+          <View style={styles.openIdCardContainer}>
+            <OpenIDCredentialCard
+              credentialRecord={item}
+              onPress={onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.SdJwtVc }))}
+            />
+          </View>
+        )
+      }
+      if (item instanceof MdocRecord) {
+        return (
+          <View style={styles.openIdCardContainer}>
+            <OpenIDCredentialCard
+              credentialRecord={item}
+              onPress={onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.Mdoc }))}
+            />
+          </View>
+        )
+      }
+      const data = credentialData[item.id] || { name: t('Credentials.UnknownCredential'), attributes: [] }
+      return (
+        <CredentialCard
+          credential={item}
+          credentialName={data.name}
+          attributes={data.attributes}
+          agent={agent}
+          onPress={onPress ?? (() => handleCredentialPress(item.id))}
+          testID={testIdWithKey(`Credential-${item.id}`)}
+        />
+      )
+    },
+    [credentialData, agent, navigation, t, handleCredentialPress]
+  )
+
   const renderCredentialItem = ({
     item,
   }: {
     item: CredentialExchangeRecord | W3cCredentialRecord | SdJwtVcRecord | MdocRecord
-  }) => {
-    if (item instanceof W3cCredentialRecord) {
-      return (
-        <View style={styles.openIdCardContainer}>
-          <OpenIDCredentialCard
-            credentialRecord={item}
-            onPress={() =>
-              navigation.navigate(Screens.OpenIDCredentialDetails as any, {
-                credentialId: item.id,
-                type: OpenIDCredentialType.W3cCredential,
-              })
-            }
-          />
-        </View>
-      )
-    }
+  }) => (
+    <View>
+      {renderCardContent(item, () => navigateToCredential(item))}
+      <TouchableOpacity
+        style={essiStyles.starButton}
+        onPress={() => toggleFavorite(item.id)}
+        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+      >
+        <MCIcon
+          name={isFavorite(item.id) ? 'star' : 'star-outline'}
+          size={20}
+          color={isFavorite(item.id) ? '#FFD700' : 'rgba(255,255,255,0.6)'}
+        />
+      </TouchableOpacity>
+    </View>
+  )
 
-    if (item instanceof SdJwtVcRecord) {
-      return (
-        <View style={styles.openIdCardContainer}>
-          <OpenIDCredentialCard
-            credentialRecord={item}
-            onPress={() =>
-              navigation.navigate(Screens.OpenIDCredentialDetails as any, {
-                credentialId: item.id,
-                type: OpenIDCredentialType.SdJwtVc,
-              })
-            }
-          />
-        </View>
-      )
-    }
-
-    if (item instanceof MdocRecord) {
-      return (
-        <View style={styles.openIdCardContainer}>
-          <OpenIDCredentialCard
-            credentialRecord={item}
-            onPress={() =>
-              navigation.navigate(Screens.OpenIDCredentialDetails as any, {
-                credentialId: item.id,
-                type: OpenIDCredentialType.Mdoc,
-              })
-            }
-          />
-        </View>
-      )
-    }
-
-    const data = credentialData[item.id] || { name: t('Credentials.UnknownCredential'), attributes: [] }
+  const renderFavoritesCarousel = () => {
+    if (favoriteCredentials.length === 0) return null
     return (
-      <CredentialCard
-        credential={item}
-        credentialName={data.name}
-        attributes={data.attributes}
-        agent={agent}
-        onPress={() => handleCredentialPress(item.id)}
-        testID={testIdWithKey(`Credential-${item.id}`)}
-      />
+      <View style={essiStyles.carouselSection}>
+        <Text style={essiStyles.sectionLabel}>Favourites</Text>
+        <FlatList
+          horizontal
+          data={favoriteCredentials}
+          keyExtractor={(item) => `fav-${item.id}`}
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={CAROUSEL_CARD_WIDTH + 12}
+          snapToAlignment="start"
+          decelerationRate="fast"
+          contentContainerStyle={{ paddingHorizontal: spacing.gutter, paddingBottom: spacing.xs }}
+          renderItem={({ item }) => (
+            <View style={{ width: CAROUSEL_CARD_WIDTH, marginRight: 12 }}>
+              {renderCardContent(item)}
+              <TouchableOpacity
+                style={essiStyles.starButton}
+                onPress={() => toggleFavorite(item.id)}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              >
+                <MCIcon name="star" size={20} color="#FFD700" />
+              </TouchableOpacity>
+            </View>
+          )}
+        />
+      </View>
     )
   }
+
+  const navigateToCredential = useCallback(
+    (item: CredentialExchangeRecord | W3cCredentialRecord | SdJwtVcRecord | MdocRecord) => {
+      if (item instanceof W3cCredentialRecord) {
+        navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.W3cCredential })
+      } else if (item instanceof SdJwtVcRecord) {
+        navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.SdJwtVc })
+      } else if (item instanceof MdocRecord) {
+        navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.Mdoc })
+      } else {
+        handleCredentialPress(item.id)
+      }
+    },
+    [navigation, handleCredentialPress]
+  )
+
+  const handleStackPress = useCallback(
+    (item: CredentialExchangeRecord | W3cCredentialRecord | SdJwtVcRecord | MdocRecord) => {
+      if (expandedCardId === item.id) {
+        navigateToCredential(item)
+      } else {
+        // Animate the card-after-expanded sliding away to reveal the expanding card
+        LayoutAnimation.configureNext({
+          duration: 320,
+          update: { type: LayoutAnimation.Types.spring, springDamping: 0.78 },
+        })
+        setExpandedCardId(item.id)
+      }
+    },
+    [expandedCardId, navigateToCredential]
+  )
+
+  const renderStackView = () => {
+    const items = nonFavoriteCredentials
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={essiStyles.stackContent}>
+        {items.map((item, index) => {
+          const isExpanded = expandedCardId === item.id
+          const prevIsExpanded = index > 0 && items[index - 1].id === expandedCardId
+          // If the card directly before this one is expanded, slide this card down to reveal it
+          const marginTop = index === 0 ? 0 : prevIsExpanded ? spacing.sm : STACK_NEG_MARGIN
+          return (
+            <StackItem
+              key={item.id}
+              isExpanded={isExpanded}
+              marginTop={marginTop}
+              onPress={() => handleStackPress(item)}
+              onToggleFavorite={() => toggleFavorite(item.id)}
+              isFavorite={isFavorite(item.id)}
+            >
+              {renderCardContent(item, () => undefined)}
+            </StackItem>
+          )
+        })}
+        <View style={{ height: 80 }} />
+      </ScrollView>
+    )
+  }
+
+  const renderViewToggle = () => (
+    <View style={essiStyles.toggleRow}>
+      <TouchableOpacity
+        style={[essiStyles.toggleBtn, viewType === 'list' && { backgroundColor: palette.primary }]}
+        onPress={() => { setViewType('list'); setExpandedCardId(null) }}
+      >
+        <MCIcon name="format-list-bulleted" size={18} color={viewType === 'list' ? '#fff' : 'rgba(255,255,255,0.6)'} />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[essiStyles.toggleBtn, viewType === 'stack' && { backgroundColor: palette.primary }]}
+        onPress={() => setViewType('stack')}
+      >
+        <MCIcon name="layers" size={18} color={viewType === 'stack' ? '#fff' : 'rgba(255,255,255,0.6)'} />
+      </TouchableOpacity>
+    </View>
+  )
 
   return (
     <ESSIScreen
       headerTitle={t('Screens.Credentials')}
       headerRight={
-        allCredentials.length > 0 ? (
-          <Pressable
-            onPress={handleAddCredential}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            testID={testIdWithKey('AddCredentialHeaderButton')}
-          >
-            <FeatherIcon name="plus" size={22} color={palette.text} />
-          </Pressable>
-        ) : null
+        <View style={essiStyles.headerRight}>
+          {renderViewToggle()}
+          {allCredentials.length > 0 && (
+            <Pressable
+              onPress={handleAddCredential}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              testID={testIdWithKey('AddCredentialHeaderButton')}
+            >
+              <FeatherIcon name="plus" size={22} color={palette.text} />
+            </Pressable>
+          )}
+        </View>
       }
       testID={testIdWithKey('Credentials')}
       scrollable={false}
     >
       {allCredentials.length > 0 ? (
-        <FlatList
-          data={allCredentials}
-          renderItem={renderCredentialItem}
-          keyExtractor={(item) => {
-            if (item instanceof W3cCredentialRecord) return `w3c-${item.id}`
-            if (item instanceof SdJwtVcRecord) return `sdjwt-${item.id}`
-            if (item instanceof MdocRecord) return `mdoc-${item.id}`
-            return `anon-${item.id}`
-          }}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-        />
+        <View style={{ flex: 1 }}>
+          {renderFavoritesCarousel()}
+          {viewType === 'stack' ? (
+            renderStackView()
+          ) : (
+            <FlatList
+              data={nonFavoriteCredentials}
+              renderItem={renderCredentialItem}
+              keyExtractor={(item) => {
+                if (item instanceof W3cCredentialRecord) return `w3c-${item.id}`
+                if (item instanceof SdJwtVcRecord) return `sdjwt-${item.id}`
+                if (item instanceof MdocRecord) return `mdoc-${item.id}`
+                return `anon-${item.id}`
+              }}
+              contentContainerStyle={styles.listContainer}
+              showsVerticalScrollIndicator={false}
+              ItemSeparatorComponent={() => <View style={styles.separator} />}
+            />
+          )}
+        </View>
       ) : (
         renderEmptyState()
       )}

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import { View, Text, StyleSheet, Alert, Pressable } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
@@ -8,6 +8,7 @@ import { ESSICodeInputRef } from '../../components/essi/ESSICodeInput'
 import { palette, spacing, typography } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 import { useAuth } from '../../contexts/auth'
+import { useStore } from '../../contexts/store'
 
 interface ESSIPINEnterProps {
   setAuthenticated: (status: boolean) => void
@@ -15,7 +16,8 @@ interface ESSIPINEnterProps {
 
 const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
   const { t } = useTranslation()
-  const { checkWalletPIN } = useAuth()
+  const { checkWalletPIN, getWalletSecret } = useAuth()
+  const [store] = useStore()
 
   const [attempts, setAttempts] = useState(0)
   const [isLocked, setIsLocked] = useState(false)
@@ -52,12 +54,22 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
   }
 
   const handleBiometricPress = async () => {
-    // Trigger biometric authentication
-    // const result = await authenticateWithBiometrics()
-    // if (result.success) {
-    //   navigation.navigate('Home')
-    // }
+    try {
+      const secret = await getWalletSecret()
+      if (secret) {
+        setAuthenticated(true)
+      }
+    } catch {
+      // User cancelled or biometric failed — stay on PIN screen
+    }
   }
+
+  useEffect(() => {
+    if (store.preferences.useBiometry) {
+      handleBiometricPress()
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleForgotPIN = () => {
     Alert.alert(t('PIN.ForgotPIN'), t('PIN.ForgotPINMessage'), [
@@ -114,7 +126,7 @@ const ESSIPINEnter: React.FC<ESSIPINEnterProps> = ({ setAuthenticated }) => {
             onDigitPress={handleDigitPress}
             onDeletePress={handleDeletePress}
             onBiometricPress={handleBiometricPress}
-            showBiometric={true}
+            showBiometric={store.preferences.useBiometry}
             disabled={isLocked}
             testID={testIdWithKey('PINKeypad')}
           />

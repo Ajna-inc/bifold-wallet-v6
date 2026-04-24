@@ -4,7 +4,7 @@ import { CredentialExchangeRecord } from '@credo-ts/core'
 import { useAgent } from '@credo-ts/react-hooks'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Alert, Image, useWindowDimensions } from 'react-native'
+import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Alert, Image, useWindowDimensions, TouchableOpacity } from 'react-native'
 import Toast from 'react-native-toast-message'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
@@ -306,6 +306,8 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
     }
   }
 
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false)
+
   const svgAttributes = useMemo(() => {
     if (!overlay.presentationFields || overlay.presentationFields.length === 0) return attributes
     const labelAliases = overlay.presentationFields
@@ -313,6 +315,22 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
       .filter((field) => field.label && field.label !== field.name)
       .map((field) => ({ name: field.label as string, value: String(field.value ?? '') }))
     return [...attributes, ...labelAliases]
+  }, [attributes, overlay.presentationFields])
+
+  // Build display attributes: prefer OCA presentation field labels over raw names
+  const displayAttributes = useMemo(() => {
+    if (!attributes.length) return []
+    const presentationMap = new Map<string, string>()
+    if (overlay.presentationFields) {
+      overlay.presentationFields
+        .filter((f): f is Attribute => 'value' in f && !!f.label)
+        .forEach((f) => presentationMap.set(f.name as string, f.label as string))
+    }
+    return attributes.map((attr) => ({
+      name: attr.name,
+      label: presentationMap.get(attr.name) ?? attr.name,
+      value: attr.value,
+    }))
   }, [attributes, overlay.presentationFields])
 
   const svgMeta = {
@@ -463,25 +481,63 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
           </View>
         )}
 
-        {/* Credential Attributes */}
-        {/* {attributes.length > 0 && (
-          <View style={styles.attributesSection}>
-            <Text style={styles.sectionTitle}>{t('CredentialDetails.Attributes')}</Text>
-            <View style={styles.attributesContainer}>
-              {attributes.map((attr, index) => (
-                <AttributeRow
+        {/* About Section */}
+        {(overlay.metaOverlay?.name || overlay.metaOverlay?.description) && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>About</Text>
+            <View style={styles.infoCard}>
+              {overlay.metaOverlay?.name && (
+                <View style={styles.aboutRow}>
+                  <Text style={styles.aboutLabel}>Type</Text>
+                  <View style={styles.aboutTypeValue}>
+                    <FeatherIcon name="info" size={14} color={palette.muted} />
+                    <Text style={styles.aboutValue}>{overlay.metaOverlay.name}</Text>
+                  </View>
+                </View>
+              )}
+              {overlay.metaOverlay?.description && (
+                <View style={[styles.aboutRow, { borderBottomWidth: 0 }]}>
+                  <TouchableOpacity activeOpacity={0.7} onPress={() => setDescriptionExpanded((v) => !v)}>
+                    <Text style={styles.descriptionText} numberOfLines={descriptionExpanded ? undefined : 3}>
+                      {overlay.metaOverlay.description}
+                    </Text>
+                    {overlay.metaOverlay.description.length > 120 && (
+                      <FeatherIcon
+                        name={descriptionExpanded ? 'chevron-up' : 'chevron-down'}
+                        size={16}
+                        color={palette.muted}
+                        style={{ alignSelf: 'center', marginTop: spacing.xs }}
+                      />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          </View>
+        )}
+
+        {/* Attributes Section */}
+        {displayAttributes.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Attributes</Text>
+            <View style={styles.infoCard}>
+              <Text style={styles.attributesGroupLabel}>Credential attributes</Text>
+              {displayAttributes.map((attr, index) => (
+                <View
                   key={`${attr.name}-${index}`}
-                  label={attr.name}
-                  value={attr.value}
+                  style={[styles.attributeRow, index === displayAttributes.length - 1 && { borderBottomWidth: 0 }]}
                   testID={testIdWithKey(`Attribute-${attr.name}`)}
-                />
+                >
+                  <Text style={styles.attributeLabel}>{attr.label}: </Text>
+                  <Text style={styles.attributeValue}>{attr.value || '-'}</Text>
+                </View>
               ))}
             </View>
           </View>
-        )} */}
+        )}
 
         {/* Issuer Section */}
-        <View style={styles.issuerSection}>
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('CredentialDetails.IssuedBy')}</Text>
           <Pressable
             style={styles.issuerCard}
@@ -623,43 +679,70 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: palette.muted,
   },
-  attributesSection: {
+  section: {
     marginBottom: spacing.lg,
   },
   sectionTitle: {
     ...typography.overline,
     color: palette.muted,
     marginBottom: spacing.md,
+    fontWeight: '700',
   },
-  attributesContainer: {
+  infoCard: {
     backgroundColor: palette.surfaceSecondary,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: palette.outline,
     overflow: 'hidden',
   },
-  attributeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  aboutRow: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
+    borderBottomWidth: 1,
+    borderBottomColor: palette.outline,
+    gap: spacing.xs,
+  },
+  aboutLabel: {
+    ...typography.caption,
+    color: palette.muted,
+  },
+  aboutTypeValue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  aboutValue: {
+    ...typography.body,
+    color: palette.text,
+  },
+  descriptionText: {
+    ...typography.body,
+    color: palette.muted,
+    lineHeight: 20,
+  },
+  attributesGroupLabel: {
+    ...typography.bodyBold,
+    color: palette.text,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  attributeRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
     borderBottomWidth: 1,
     borderBottomColor: palette.outline,
   },
   attributeLabel: {
     ...typography.bodyBold,
     color: palette.text,
-    flex: 1,
   },
   attributeValue: {
     ...typography.body,
     color: palette.muted,
-    flex: 1,
-    textAlign: 'right',
-  },
-  issuerSection: {
-    marginBottom: spacing.lg,
+    flexShrink: 1,
   },
   issuerCard: {
     flexDirection: 'row',

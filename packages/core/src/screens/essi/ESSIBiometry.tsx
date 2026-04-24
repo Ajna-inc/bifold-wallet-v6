@@ -51,18 +51,6 @@ const ESSIBiometry: React.FC = () => {
     })
   }, [biometryEnabled, commitWalletToKeychain, dispatch])
 
-  const onRequestSystemBiometrics = useCallback(async (newToggleValue: boolean) => {
-    const permissionResult: PermissionStatus = await request(BIOMETRY_PERMISSION)
-    switch (permissionResult) {
-      case RESULTS.GRANTED:
-      case RESULTS.LIMITED:
-        setBiometryEnabled(newToggleValue)
-        break
-      default:
-        break
-    }
-  }, [])
-
   const onCheckSystemBiometrics = useCallback(async (): Promise<PermissionStatus> => {
     if (Platform.OS === 'android') {
       return biometryAvailable ? RESULTS.GRANTED : RESULTS.UNAVAILABLE
@@ -72,19 +60,24 @@ const ESSIBiometry: React.FC = () => {
     return RESULTS.UNAVAILABLE
   }, [biometryAvailable])
 
+  const saveAndDispatch = useCallback(
+    async (value: boolean) => {
+      if (!isOnboarding) {
+        await commitWalletToKeychain(value)
+        dispatch({ type: DispatchAction.USE_BIOMETRY, payload: [value] })
+      }
+    },
+    [isOnboarding, commitWalletToKeychain, dispatch]
+  )
+
   const toggleSwitch = useCallback(async () => {
     const newValue = !biometryEnabled
 
+    // Optimistically update UI before async operations
+    setBiometryEnabled(newValue)
+
     if (!newValue) {
-      setBiometryEnabled(newValue)
-      // If in settings mode, save immediately
-      if (!isOnboarding) {
-        await commitWalletToKeychain(newValue)
-        dispatch({
-          type: DispatchAction.USE_BIOMETRY,
-          payload: [newValue],
-        })
-      }
+      await saveAndDispatch(newValue)
       return
     }
 
@@ -94,45 +87,38 @@ const ESSIBiometry: React.FC = () => {
     switch (permissionResult) {
       case RESULTS.GRANTED:
       case RESULTS.LIMITED:
-        setBiometryEnabled(newValue)
-        // If in settings mode, save immediately
-        if (!isOnboarding) {
-          await commitWalletToKeychain(newValue)
-          dispatch({
-            type: DispatchAction.USE_BIOMETRY,
-            payload: [newValue],
-          })
-        }
+        await saveAndDispatch(newValue)
         break
       case RESULTS.UNAVAILABLE:
         if (Platform.OS === 'ios' && supported_type === BIOMETRY_TYPE.TOUCH_ID) {
-          setBiometryEnabled(newValue)
-          // If in settings mode, save immediately
-          if (!isOnboarding) {
-            await commitWalletToKeychain(newValue)
-            dispatch({
-              type: DispatchAction.USE_BIOMETRY,
-              payload: [newValue],
-            })
-          }
+          await saveAndDispatch(newValue)
+        } else {
+          // Biometrics not available — revert
+          setBiometryEnabled(!newValue)
         }
         break
       case RESULTS.BLOCKED:
+        // Revert before opening settings so the toggle reflects the actual state
+        setBiometryEnabled(!newValue)
         await Linking.openSettings()
         break
-      case RESULTS.DENIED:
-        await onRequestSystemBiometrics(newValue)
+      case RESULTS.DENIED: {
+        const permissionResult2: PermissionStatus = await request(BIOMETRY_PERMISSION)
+        if (permissionResult2 === RESULTS.GRANTED || permissionResult2 === RESULTS.LIMITED) {
+          await saveAndDispatch(newValue)
+        } else {
+          setBiometryEnabled(!newValue)
+        }
         break
+      }
       default:
+        setBiometryEnabled(!newValue)
         break
     }
   }, [
-    onRequestSystemBiometrics,
     onCheckSystemBiometrics,
+    saveAndDispatch,
     biometryEnabled,
-    isOnboarding,
-    commitWalletToKeychain,
-    dispatch,
   ])
 
   return (
