@@ -1,4 +1,5 @@
-import { CredentialExchangeRecord, CredentialPreviewAttribute } from '@credo-ts/core'
+import type { DidCommCredentialExchangeRecord as CredentialExchangeRecord } from '@credo-ts/didcomm'
+import { DidCommCredentialPreviewAttribute as CredentialPreviewAttribute } from '@credo-ts/didcomm'
 
 import { OverlayBundle } from '../../types'
 

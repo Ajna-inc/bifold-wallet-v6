@@ -3,12 +3,12 @@ import {
   AnonCredsRequestedAttributeMatch,
   AnonCredsRequestedPredicateMatch,
 } from '@credo-ts/anoncreds'
+import { DifPexInputDescriptorToCredentials } from '@credo-ts/core'
 import {
-  CredentialExchangeRecord,
+  DidCommCredentialExchangeRecord as CredentialExchangeRecord,
   CredentialRecordBinding,
-  DifPexInputDescriptorToCredentials,
-  ProofState,
-} from '@credo-ts/core'
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
 import { useConnectionById, useProofById } from '@credo-ts/react-hooks'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -174,10 +174,10 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
             if (!selectedRecord) throw new Error(t('ProofRequest.CredentialMetadataNotFound'))
             return [descriptorId, [selectedRecord.record]]
           })
-        )
+        ) as unknown as DifPexInputDescriptorToCredentials
 
         await agent.proofs.acceptRequest({
-          proofRecordId: proof.id,
+          proofExchangeRecordId: proof.id,
           proofFormats: { presentationExchange: { credentials: selectedCredentials } },
         })
       } else {
@@ -208,7 +208,7 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
         }
 
         await agent.proofs.acceptRequest({
-          proofRecordId: proof.id,
+          proofExchangeRecordId: proof.id,
           proofFormats: { [formatToUse]: { ...credObject } },
         })
       }
@@ -255,12 +255,12 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
 
                 if (conn) {
                   await agent.proofs.sendProblemReport({
-                    proofRecordId: proof.id,
+                    proofExchangeRecordId: proof.id,
                     description: t('ProofRequest.Declined'),
                   })
                 }
 
-                await agent.proofs.declineRequest({ proofRecordId: proof.id })
+                await agent.proofs.declineRequest({ proofExchangeRecordId: proof.id })
 
                 if (connectionId && goalCode?.endsWith('verify.once')) {
                   agent.connections.deleteById(connectionId)

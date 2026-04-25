@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import Button, { ButtonType } from '../components/buttons/Button'
 import InfoBox, { InfoBoxType } from '../components/misc/InfoBox'
 import SafeAreaModal from '../components/modals/SafeAreaModal'
+import type { BifoldAgent } from '../utils/agent'
 import { TOKENS, useServices } from '../container-api'
 import { useTheme } from '../contexts/theme'
 import { ConnectStackParams } from '../types/navigators'
@@ -55,7 +56,7 @@ const PasteUrl: React.FC<PasteProps> = ({ navigation }) => {
     try {
       await connectFromScanOrDeepLink(
         pastedContent,
-        agent,
+        agent as unknown as BifoldAgent,
         logger,
         navigation?.getParent(),
         false, // isDeepLink

@@ -1,4 +1,4 @@
-import { MediationRecipientService } from '@credo-ts/core'
+import { DidCommMediationRecipientService } from '@credo-ts/didcomm'
 import { useAgent } from '@credo-ts/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useEffect, useState } from 'react'
@@ -76,9 +76,10 @@ const ConfigureMediator = ({ route }: ConfigureMediatorProps) => {
   const confirmMediatorChange = async () => {
     if (!pendingMediatorId || !agent) return
 
-    await agent.dependencyManager.resolve(MediationRecipientService).clearDefaultMediator(agent.context)
+    const mediationRecipientService = agent.dependencyManager.resolve(DidCommMediationRecipientService) as any
+    await mediationRecipientService.clearDefaultMediator(agent.context)
     agent.config.logger.info(`successfully cleared default mediator`)
-    await setMediationToDefault(agent, pendingMediatorId)
+    await setMediationToDefault(agent as any, pendingMediatorId)
     dispatch({
       type: DispatchAction.SET_SELECTED_MEDIATOR,
       payload: [pendingMediatorId],

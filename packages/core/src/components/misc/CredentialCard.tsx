@@ -1,4 +1,5 @@
-import { CredentialExchangeRecord, MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { DidCommCredentialExchangeRecord } from '@credo-ts/didcomm'
 import { Attribute, BrandingOverlayType, CredentialOverlay, Predicate } from '@bifold/oca/build/legacy'
 import React, { useEffect, useState } from 'react'
 import { ViewStyle } from 'react-native'
@@ -17,6 +18,7 @@ import { getAttributeField } from '../../utils/oca'
 import { useCredentialErrorsFromRegistry } from '../../modules/openid/hooks/useCredentialErrorsFromRegistry'
 import { useAgent } from '@credo-ts/react-hooks'
 import { ensureCredentialMetadata } from '../../utils/credential'
+import type { BifoldAgent } from '../../utils/agent'
 
 interface CredentialCardProps {
   credential?: GenericCredentialExchangeRecord
@@ -54,7 +56,8 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
   const { resolveBundleForCredential } = useOpenIDCredentials()
   const [extraOverlayAttribute, setExtraOverlayAttribute] = useState<Attribute | undefined>()
   const computedErrors = useCredentialErrorsFromRegistry(credential, credentialErrors)
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent | undefined
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [metadataVersion, setMetadataVersion] = useState(0)
 
@@ -87,7 +90,7 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
   }, [credential, brandingOverlay, resolveBundleForCredential])
 
   useEffect(() => {
-    if (!credential || !(credential instanceof CredentialExchangeRecord) || !agent) return
+    if (!credential || !(credential instanceof DidCommCredentialExchangeRecord) || !agent) return
     ensureCredentialMetadata(credential, agent, undefined, logger)
       .then((updated) => {
         if (updated) setMetadataVersion((prev) => prev + 1)
@@ -105,7 +108,7 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
           credName={credName}
           credDefId={credDefId}
           schemaId={schemaId}
-          credential={credential as CredentialExchangeRecord}
+          credential={credential as DidCommCredentialExchangeRecord}
           handleAltCredChange={handleAltCredChange}
           hasAltCredentials={hasAltCredentials}
           proof
@@ -121,7 +124,7 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
         return (
           <CredentialCard10
             key={`cred-${credential.id}-${metadataVersion}`}
-            credential={credential as CredentialExchangeRecord}
+            credential={credential as DidCommCredentialExchangeRecord}
             style={style}
             onPress={onPress}
           />
@@ -130,7 +133,7 @@ const CredentialCard: React.FC<CredentialCardProps> = ({
         return (
           <CredentialCard11
             key={`cred-${credential.id}-${metadataVersion}`}
-            credential={credential as CredentialExchangeRecord}
+            credential={credential as DidCommCredentialExchangeRecord}
             style={style}
             onPress={onPress}
             credentialErrors={credentialErrors ?? []}

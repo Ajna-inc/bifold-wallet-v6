@@ -43,8 +43,9 @@
     "typescript": "~5.5.4"
   },
   "dependencies": {
-    "@credo-ts/anoncreds": "0.5.17",
-    "@credo-ts/core": "0.5.17",
+    "@credo-ts/anoncreds": "0.6.1",
+    "@credo-ts/core": "0.6.1",
+    "@credo-ts/didcomm": "0.6.1",
     "axios": "~1.4.0",
     "lodash.startcase": "~4.4.0",
     "react-native-fs": "~2.20.0"

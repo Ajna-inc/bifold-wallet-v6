@@ -5,7 +5,7 @@ import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import { useConnections } from '@credo-ts/react-hooks'
-import { ConnectionType, DidExchangeState } from '@credo-ts/core'
+import { DidCommConnectionType as ConnectionType, DidCommDidExchangeState as DidExchangeState } from '@credo-ts/didcomm'
 
 import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'

@@ -1,4 +1,4 @@
-import { ProofExchangeRecord, ProofState } from '@credo-ts/core'
+import { DidCommProofExchangeRecord as ProofExchangeRecord, DidCommProofState as ProofState } from '@credo-ts/didcomm'
 import { useConnectionById } from '@credo-ts/react-hooks'
 import { isPresentationReceived, useProofsByTemplateId } from '@bifold/verifier'
 import { StackNavigationProp, StackScreenProps } from '@react-navigation/stack'

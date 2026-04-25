@@ -226,7 +226,7 @@ export class MobileWorkflowService {
     const status = await this.getStatus(instanceId)
 
     // Get agent's DID
-    const agentDid = this.agent.config.label // Fallback to label if no DID available
+    const agentDid = (this.agent as any).config.label // Fallback to label if no DID available
 
     // Check if we're the holder (receiver) or issuer (sender)
     const holderDid = (status as any).participants?.holder?.did

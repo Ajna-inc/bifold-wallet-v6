@@ -2,25 +2,17 @@ import {
   OpenId4VcCredentialHolderBinding,
   OpenId4VciCredentialBindingOptions,
   OpenId4VciCredentialFormatProfile,
-  OpenId4VciCredentialSupportedWithId,
   OpenId4VciRequestTokenResponse,
   OpenId4VciResolvedCredentialOffer,
 } from '@credo-ts/openid4vc'
 import {
   Agent,
   DidJwk,
-  DidKey,
-  getJwkFromKey,
-  JwaSignatureAlgorithm,
-  JwkDidCreateOptions,
-  KeyBackend,
-  KeyDidCreateOptions,
-  Mdoc,
+  type Kms,
   MdocRecord,
   SdJwtVcRecord,
   W3cCredentialRecord,
-  W3cJsonLdVerifiableCredential,
-  W3cJwtVerifiableCredential,
+  W3cV2CredentialRecord,
 } from '@credo-ts/core'
 import {
   extractOpenId4VcCredentialMetadata,
@@ -83,15 +75,10 @@ export async function acquirePreAuthorizedAccessToken({
 
 export const customCredentialBindingResolver = async ({
   agent,
-  supportedDidMethods,
-  keyType,
-  supportsAllDidMethods,
-  supportsJwk,
-  credentialFormat,
-  supportedCredentialId,
-  resolvedCredentialOffer,
+  resolvedCredentialOffer: _resolvedCredentialOffer,
   pidSchemes,
-}: Partial<OpenId4VciCredentialBindingOptions> & {
+  ...options
+}: OpenId4VciCredentialBindingOptions & {
   agent: Agent
   resolvedCredentialOffer: OpenId4VciResolvedCredentialOffer
   pidSchemes?: { sdJwtVcVcts: Array<string>; msoMdocDoctypes: Array<string> }
@@ -99,22 +86,20 @@ export const customCredentialBindingResolver = async ({
   // First, we try to pick a did method
   // Prefer did:jwk, otherwise use did:key, otherwise use undefined
   let didMethod: 'key' | 'jwk' | undefined =
-    supportsAllDidMethods || supportedDidMethods?.includes('did:jwk')
+    options.supportsAllDidMethods || options.supportedDidMethods?.includes('did:jwk')
       ? 'jwk'
-      : supportedDidMethods?.includes('did:key')
+      : options.supportedDidMethods?.includes('did:key')
       ? 'key'
       : undefined
 
   // If supportedDidMethods is undefined, and supportsJwk is false, we will default to did:key
   // this is important as part of MATTR launchpad support which MUST use did:key but doesn't
   // define which did methods they support
-  if (!supportedDidMethods && !supportsJwk) {
+  if (!options.supportedDidMethods && !options.supportsJwk) {
     didMethod = 'key'
   }
 
-  const offeredCredentialConfiguration = supportedCredentialId
-    ? resolvedCredentialOffer.offeredCredentialConfigurations[supportedCredentialId]
-    : undefined
+  const offeredCredentialConfiguration = options.credentialConfiguration
 
   const shouldKeyBeHardwareBackedForMsoMdoc =
     offeredCredentialConfiguration?.format === OpenId4VciCredentialFormatProfile.MsoMdoc &&
@@ -122,24 +107,35 @@ export const customCredentialBindingResolver = async ({
 
   const shouldKeyBeHardwareBackedForSdJwtVc =
     offeredCredentialConfiguration?.format === 'vc+sd-jwt' &&
-    pidSchemes?.sdJwtVcVcts.includes(offeredCredentialConfiguration.vct)
+    (offeredCredentialConfiguration.vct
+      ? pidSchemes?.sdJwtVcVcts.includes(offeredCredentialConfiguration.vct)
+      : false)
 
   const shouldKeyBeHardwareBacked = shouldKeyBeHardwareBackedForSdJwtVc || shouldKeyBeHardwareBackedForMsoMdoc
 
-  if (!keyType) {
-    throw new Error('keyType is required!')
-  }
+  // NOTE: Credo 0.6.x moved key creation to KMS.
+  // We select a signature algorithm based on what the issuer supports, then create a key for it.
+  const supportedAlgorithms: Kms.KnownJwaSignatureAlgorithm[] = [
+    ...(options.proofTypes.jwt?.supportedSignatureAlgorithms ?? []),
+    ...(options.proofTypes.attestation?.supportedSignatureAlgorithms ?? []),
+  ]
+  const algorithm: Kms.KnownJwaSignatureAlgorithm = supportedAlgorithms[0] ?? 'EdDSA'
 
-  const key = await agent.wallet.createKey({
-    keyType,
-    keyBackend: shouldKeyBeHardwareBacked ? KeyBackend.SecureElement : KeyBackend.Software,
-  })
+  // TODO: map shouldKeyBeHardwareBacked to a KMS backend (if/when we configure one)
+  void shouldKeyBeHardwareBacked
+
+  const createKeyType =
+    algorithm === 'ES256'
+      ? ({ kty: 'EC', crv: 'P-256' } as const)
+      : ({ kty: 'OKP', crv: 'Ed25519' } as const)
 
   if (didMethod) {
-    const didResult = await agent.dids.create<JwkDidCreateOptions | KeyDidCreateOptions>({
+    const didResult = await agent.dids.create({
       method: didMethod,
       options: {
-        key,
+        createKey: {
+          type: createKeyType,
+        },
       },
     })
 
@@ -148,36 +144,37 @@ export const customCredentialBindingResolver = async ({
     }
 
     let verificationMethodId: string
+    const did = didResult.didState.did
     if (didMethod === 'jwk') {
-      const didJwk = DidJwk.fromDid(didResult.didState.did)
+      const didJwk = DidJwk.fromDid(did)
       verificationMethodId = didJwk.verificationMethodId
     } else {
-      const didKey = DidKey.fromDid(didResult.didState.did)
-      verificationMethodId = `${didKey.did}#${didKey.key.fingerprint}`
+      verificationMethodId = `${did}#${did.split('did:key:')[1]}`
     }
 
     return {
-      didUrl: verificationMethodId,
+      didUrls: [verificationMethodId],
       method: 'did',
     }
   }
 
   // Otherwise we also support plain jwk for sd-jwt only
   if (
-    supportsJwk &&
-    (credentialFormat === OpenId4VciCredentialFormatProfile.SdJwtVc ||
-      credentialFormat === OpenId4VciCredentialFormatProfile.MsoMdoc)
+    options.supportsJwk &&
+    (options.credentialFormat === OpenId4VciCredentialFormatProfile.SdJwtVc ||
+      options.credentialFormat === OpenId4VciCredentialFormatProfile.MsoMdoc)
   ) {
+    const { publicJwk } = await agent.kms.createKeyForSignatureAlgorithm({ algorithm })
     return {
       method: 'jwk',
-      jwk: getJwkFromKey(key),
+      keys: [publicJwk as any],
     }
   }
 
   throw new Error(
     `No supported binding method could be found. Supported methods are did:key and did:jwk, or plain jwk for sd-jwt/mdoc. Issuer supports ${
-      supportsJwk ? 'jwk, ' : ''
-    }${supportedDidMethods?.join(', ') ?? 'Unknown'}`
+      options.supportsJwk ? 'jwk, ' : ''
+    }${options.supportedDidMethods?.join(', ') ?? 'Unknown'}`
   )
 }
 
@@ -196,47 +193,56 @@ export const receiveCredentialFromOpenId4VciOffer = async ({
   clientId?: string
   pidSchemes?: { sdJwtVcVcts: Array<string>; msoMdocDoctypes: Array<string> }
 }) => {
-  const offeredCredentialsToRequest = credentialConfigurationIdsToRequest
-    ? resolvedCredentialOffer.offeredCredentials.filter((offered) =>
-        credentialConfigurationIdsToRequest.includes(offered.id)
-      )
-    : [resolvedCredentialOffer.offeredCredentials[0]]
+  const offeredCredentialConfigurationIds = Object.keys(resolvedCredentialOffer.offeredCredentialConfigurations)
+  const credentialConfigurationIds = credentialConfigurationIdsToRequest ?? [offeredCredentialConfigurationIds[0]]
 
-  if (offeredCredentialsToRequest.length === 0) {
+  if (credentialConfigurationIds.some((id) => !resolvedCredentialOffer.offeredCredentialConfigurations[id])) {
     throw new Error(
       `Parameter 'credentialConfigurationIdsToRequest' with values ${credentialConfigurationIdsToRequest} is not a credential_configuration_id in the credential offer.`
     )
   }
 
-  const credentials = await agent.modules.openId4VcHolder.requestCredentials({
+  const { credentials } = await agent.modules.openId4VcHolder.requestCredentials({
     resolvedCredentialOffer,
-    ...tokenResponse,
+    accessToken: tokenResponse.accessToken,
+    cNonce: tokenResponse.cNonce,
+    dpop: tokenResponse.dpop,
     clientId,
-    credentialsToRequest: credentialConfigurationIdsToRequest,
+    credentialConfigurationIds,
     verifyCredentialStatus: false,
     allowedProofOfPossessionSignatureAlgorithms: [
       // NOTE: MATTR launchpad for JFF MUST use EdDSA. So it is important that the default (first allowed one)
       // is EdDSA. The list is ordered by preference, so if no suites are defined by the issuer, the first one
       // will be used
-      JwaSignatureAlgorithm.EdDSA,
-      JwaSignatureAlgorithm.ES256,
+      'EdDSA',
+      'ES256',
     ],
     credentialBindingResolver: async ({
       supportedDidMethods,
-      keyType,
       supportsAllDidMethods,
       supportsJwk,
       credentialFormat,
-      supportedCredentialId,
+      credentialConfigurationId,
+      credentialConfiguration,
+      proofTypes,
+      metadata,
+      issuerMaxBatchSize,
+      agentContext,
+      cNonce,
     }: OpenId4VciCredentialBindingOptions) => {
       return customCredentialBindingResolver({
         agent,
         supportedDidMethods,
-        keyType,
         supportsAllDidMethods,
         supportsJwk,
         credentialFormat,
-        supportedCredentialId,
+        credentialConfigurationId,
+        credentialConfiguration,
+        proofTypes,
+        metadata,
+        issuerMaxBatchSize,
+        agentContext,
+        cNonce,
         resolvedCredentialOffer,
         pidSchemes,
       })
@@ -249,40 +255,22 @@ export const receiveCredentialFromOpenId4VciOffer = async ({
   if (!firstCredential)
     throw new Error('Error retrieving credential using pre authorized flow: firstCredential undefined!.')
 
-  let record: SdJwtVcRecord | W3cCredentialRecord | MdocRecord
+  const record: SdJwtVcRecord | W3cCredentialRecord | MdocRecord | W3cV2CredentialRecord = firstCredential.record
 
-  if (typeof firstCredential === 'string') {
-    throw new Error('Error retrieving credential using pre authorized flow: firstCredential is string.')
-  }
-
-  if ('compact' in firstCredential.credential) {
-    // TODO: add claimFormat to SdJwtVc
-    record = new SdJwtVcRecord({
-      compactSdJwtVc: firstCredential.credential.compact,
-    })
-  } else if (firstCredential.credential instanceof Mdoc) {
-    record = new MdocRecord({
-      mdoc: firstCredential.credential,
-    })
-  } else {
-    record = new W3cCredentialRecord({
-      credential: firstCredential.credential as W3cJwtVerifiableCredential | W3cJsonLdVerifiableCredential,
-      // We don't support expanded types right now, but would become problem when we support JSON-LD
-      tags: {},
-    })
-  }
-
-  const notificationMetadata = { ...firstCredential.notificationMetadata }
-  if (notificationMetadata) {
-    temporaryMetaVanillaObject.notificationMetadata = notificationMetadata
+  if (firstCredential.notificationId) {
+    temporaryMetaVanillaObject.notification = {
+      notificationId: firstCredential.notificationId,
+      metadata: resolvedCredentialOffer.metadata,
+    }
   }
 
   const openId4VcMetadata = extractOpenId4VcCredentialMetadata(
-    resolvedCredentialOffer.offeredCredentials[0] as OpenId4VciCredentialSupportedWithId,
+    firstCredential.credentialConfiguration,
     {
-      id: resolvedCredentialOffer.metadata.issuer,
-      display: resolvedCredentialOffer.metadata.credentialIssuerMetadata.display,
-    }
+      id: resolvedCredentialOffer.credentialOfferPayload.credential_issuer,
+      display: resolvedCredentialOffer.metadata.credentialIssuer.display,
+    },
+    firstCredential.credentialConfigurationId
   )
 
   setOpenId4VcCredentialMetadata(record, openId4VcMetadata)

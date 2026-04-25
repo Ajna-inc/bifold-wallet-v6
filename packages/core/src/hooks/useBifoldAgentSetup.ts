@@ -1,15 +1,15 @@
 import {
   Agent,
-  BasicMessageEventTypes,
-  BasicMessageRecord,
-  ConnectionEventTypes,
-  ConnectionRecord,
-  DidExchangeState,
-  HttpOutboundTransport,
-  WsOutboundTransport,
 } from '@credo-ts/core'
-import { Protocol } from '@credo-ts/core/build/agent/models/features'
-import { IndyVdrPoolService } from '@credo-ts/indy-vdr/build/pool'
+import {
+  DidCommBasicMessageEventTypes,
+  DidCommBasicMessageRecord,
+  DidCommConnectionEventTypes,
+  DidCommConnectionRecord,
+  DidCommDidExchangeState,
+} from '@credo-ts/didcomm'
+import { DidCommProtocol } from '@credo-ts/didcomm'
+import { IndyVdrPoolService } from '@credo-ts/indy-vdr'
 import { agentDependencies } from '@credo-ts/react-native'
 import { GetCredentialDefinitionRequest, GetSchemaRequest } from '@hyperledger/indy-vdr-shared'
 import { useCallback, useRef, useState } from 'react'
@@ -20,20 +20,19 @@ import { TOKENS, useServices } from '../container-api'
 import { DispatchAction } from '../contexts/reducers/store'
 import { useStore } from '../contexts/store'
 import { WalletSecret } from '../types/security'
-import { createLinkSecretIfRequired, getAgentModules } from '../utils/agent'
-import { migrateToAskar } from '../utils/migration'
+import { BifoldAgent, createLinkSecretIfRequired, getAgentModules } from '../utils/agent'
 import { autoKemExchangeForConnection, KEM_PROTOCOL_URI, tryParseKemMessage } from '../services/kem'
 
 export type AgentSetupReturnType = {
-  agent: Agent | null
+  agent: BifoldAgent | null
   initializeAgent: (walletSecret: WalletSecret) => Promise<void>
   shutdownAndClearAgentIfExists: () => Promise<void>
 }
 
 const useBifoldAgentSetup = (): AgentSetupReturnType => {
-  const [agent, setAgent] = useState<Agent | null>(null)
-  const agentInstanceRef = useRef<Agent | null>(null)
-  const kemListenerRef = useRef<Agent | null>(null)
+  const [agent, setAgent] = useState<BifoldAgent | null>(null)
+  const agentInstanceRef = useRef<BifoldAgent | null>(null)
+  const kemListenerRef = useRef<BifoldAgent | null>(null)
   const [store, dispatch] = useStore()
   const [cacheSchemas, cacheCredDefs, logger, indyLedgers, bridge] = useServices([
     TOKENS.CACHE_SCHEMAS,
@@ -44,34 +43,14 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
     TOKENS.UTIL_REFRESH_ORCHESTRATOR,
   ])
 
-  const restartExistingAgent = useCallback(
-    async (agent: Agent, walletSecret: WalletSecret): Promise<Agent | undefined> => {
-      try {
-        await agent.wallet.open({
-          id: walletSecret.id,
-          key: walletSecret.key,
-        })
-        await agent.initialize()
-      } catch (error) {
-        logger.warn(`Agent restart failed with error ${error}`)
-        // if the existing agents wallet cannot be opened or initialize() fails it was
-        // again not a clean shutdown and the agent should be replaced, not restarted
-        return
-      }
-
-      return agent
-    },
-    [logger]
-  )
-
   const registerKemAutoExchange = useCallback(
-    (targetAgent: Agent) => {
+    (targetAgent: BifoldAgent) => {
       if (kemListenerRef.current === targetAgent) return
       kemListenerRef.current = targetAgent
 
-      targetAgent.events.on(ConnectionEventTypes.ConnectionStateChanged, async (event) => {
-        const { connectionRecord } = event.payload as { connectionRecord?: ConnectionRecord }
-        if (!connectionRecord || connectionRecord.state !== DidExchangeState.Completed) return
+      targetAgent.events.on(DidCommConnectionEventTypes.DidCommConnectionStateChanged, async (event) => {
+        const { connectionRecord } = event.payload as { connectionRecord?: DidCommConnectionRecord }
+        if (!connectionRecord || connectionRecord.state !== DidCommDidExchangeState.Completed) return
         try {
           await autoKemExchangeForConnection(targetAgent, connectionRecord.id)
         } catch (error) {
@@ -79,8 +58,8 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         }
       })
 
-      targetAgent.events.on(BasicMessageEventTypes.BasicMessageStateChanged, async (event) => {
-        const { basicMessageRecord } = event.payload as { basicMessageRecord?: BasicMessageRecord }
+      targetAgent.events.on(DidCommBasicMessageEventTypes.DidCommBasicMessageStateChanged, async (event) => {
+        const { basicMessageRecord } = event.payload as { basicMessageRecord?: DidCommBasicMessageRecord }
         if (!basicMessageRecord || basicMessageRecord.role !== 'receiver') return
         if (!tryParseKemMessage(basicMessageRecord.content)) return
         if (!basicMessageRecord.connectionId) return
@@ -95,11 +74,11 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
   )
 
   const autoKemExchangeForExistingConnections = useCallback(
-    async (targetAgent: Agent) => {
+    async (targetAgent: BifoldAgent) => {
       try {
         const connections = await targetAgent.connections.getAll()
         for (const connection of connections) {
-          if (connection.state !== DidExchangeState.Completed) continue
+          if (connection.state !== DidCommDidExchangeState.Completed) continue
           await autoKemExchangeForConnection(targetAgent, connection.id)
         }
       } catch (error) {
@@ -110,19 +89,16 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
   )
 
   const createNewAgent = useCallback(
-    async (walletSecret: WalletSecret, mediatorUrl: string): Promise<Agent> => {
+    async (walletSecret: WalletSecret, mediatorUrl: string): Promise<BifoldAgent> => {
       const newAgent = new Agent({
         config: {
-          label: store.preferences.walletName || 'Essi Wallet',
-          walletConfig: {
-            id: walletSecret.id,
-            key: walletSecret.key,
-          },
           logger,
           autoUpdateStorageOnStartup: true,
         },
         dependencies: agentDependencies,
         modules: getAgentModules({
+          walletId: walletSecret.id,
+          walletKey: walletSecret.key,
           indyNetworks: indyLedgers,
           mediatorInvitationUrl: mediatorUrl,
           txnCache: {
@@ -130,36 +106,63 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
             expiryOffsetMs: 1000 * 60 * 60 * 24 * 7,
             path: CachesDirectoryPath + '/txn-cache',
           },
-        }),
-      })
-      const wsTransport = new WsOutboundTransport()
-      const httpTransport = new HttpOutboundTransport()
+        }) as any,
+      } as any)
+      // Credo 0.6.x exposes module apis on `agent.modules`, and DIDComm apis on `agent.didcomm`.
+      // `@credo-ts/react-hooks` and our codebase still expect `agent.connections`, `agent.credentials`, etc.
+      Object.assign(newAgent as unknown as Record<string, unknown>, newAgent.modules)
+      if (newAgent.didcomm) Object.assign(newAgent as unknown as Record<string, unknown>, newAgent.didcomm)
 
-      newAgent.registerOutboundTransport(wsTransport)
-      newAgent.registerOutboundTransport(httpTransport)
-
-      return newAgent
+      return newAgent as unknown as BifoldAgent
     },
     [store.preferences.walletName, logger, indyLedgers]
   )
 
   const migrateIfRequired = useCallback(
-    async (newAgent: Agent, walletSecret: WalletSecret) => {
+    async (newAgent: BifoldAgent, walletSecret: WalletSecret) => {
       // If we haven't migrated to Aries Askar yet, we need to do this before we initialize the agent.
       if (!store.migration.didMigrateToAskar) {
-        await migrateToAskar(walletSecret.id, walletSecret.key, newAgent)
-        // Store that we migrated to askar.
+        logger.warn(
+          '[Migration] Indy SDK to Askar migration is not supported on this Credo version. Skipping migration and marking as migrated.'
+        )
         dispatch({
           type: DispatchAction.DID_MIGRATE_TO_ASKAR,
         })
       }
     },
-    [store.migration.didMigrateToAskar, dispatch]
+    [store.migration.didMigrateToAskar, dispatch, logger]
+  )
+
+  const restartExistingAgent = useCallback(
+    async (agent: BifoldAgent, walletSecret: WalletSecret): Promise<BifoldAgent | undefined> => {
+      try {
+        // In Credo 0.6.x the wallet/store config is provided when the AskarModule is created.
+        // This means we can't "re-open" an existing agent with a new key; we need to recreate the agent.
+        try {
+          await agent.shutdown()
+        } catch (error) {
+          logger.warn(`Agent shutdown before restart failed with error ${error}`)
+        }
+
+        const mediatorUrl = store.preferences.selectedMediator
+        const restartedAgent = await createNewAgent(walletSecret, mediatorUrl)
+        await migrateIfRequired(restartedAgent, walletSecret)
+        await restartedAgent.initialize()
+
+        return restartedAgent
+      } catch (error) {
+        logger.warn(`Agent restart failed with error ${error}`)
+        // if the existing agents wallet cannot be opened or initialize() fails it was
+        // again not a clean shutdown and the agent should be replaced, not restarted
+        return
+      }
+    },
+    [createNewAgent, logger, migrateIfRequired, store.preferences.selectedMediator]
   )
 
   const warmUpCache = useCallback(
-    async (newAgent: Agent) => {
-      const poolService = newAgent.dependencyManager.resolve(IndyVdrPoolService)
+    async (newAgent: BifoldAgent) => {
+      const poolService = newAgent.dependencyManager.resolve(IndyVdrPoolService) as unknown as IndyVdrPoolService
       cacheCredDefs.forEach(async ({ did, id }) => {
         const pool = await poolService.getPoolForDid(newAgent.context, did)
         const credDefRequest = new GetCredentialDefinitionRequest({ credentialDefinitionId: id })
@@ -186,8 +189,8 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         if (restartedAgent) {
           logger.info('Successfully restarted existing agent...')
           try {
-            restartedAgent.features.register(
-              new Protocol({
+            restartedAgent.didcomm?.features.register(
+              new DidCommProtocol({
                 id: KEM_PROTOCOL_URI,
               })
             )
@@ -198,6 +201,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
           await autoKemExchangeForExistingConnections(restartedAgent)
           agentInstanceRef.current = restartedAgent
           setAgent(restartedAgent)
+          bridge.setAgent(restartedAgent)
           return
         }
       }
@@ -211,8 +215,8 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       logger.info('Initializing agent...')
       await newAgent.initialize()
       try {
-        newAgent.features.register(
-          new Protocol({
+        newAgent.didcomm?.features.register(
+          new DidCommProtocol({
             id: KEM_PROTOCOL_URI,
           })
         )

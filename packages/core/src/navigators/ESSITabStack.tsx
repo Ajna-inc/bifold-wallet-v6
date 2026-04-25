@@ -14,6 +14,7 @@ import { DispatchAction } from '../contexts/reducers/store'
 import { useStore } from '../contexts/store'
 import { BifoldError } from '../types/error'
 import { TabStackParams, TabStacks } from '../types/navigators'
+import type { BifoldAgent } from '../utils/agent'
 import { connectFromScanOrDeepLink } from '../utils/helpers'
 import { testIdWithKey } from '../utils/testable'
 import { palette } from '../theme/essi'
@@ -52,7 +53,7 @@ const ESSITabStack: React.FC = () => {
       try {
         await connectFromScanOrDeepLink(
           deepLink,
-          agent,
+          agent as unknown as BifoldAgent,
           logger,
           navigation,
           true,

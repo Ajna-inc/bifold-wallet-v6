@@ -1,7 +1,7 @@
 import type { StackScreenProps } from '@react-navigation/stack'
 
-import { CredentialExchangeRecord } from '@credo-ts/core'
 import { useAgent } from '@credo-ts/react-hooks'
+import type { DidCommCredentialExchangeRecord as CredentialExchangeRecord } from '@credo-ts/didcomm'
 import { BrandingOverlay } from '@bifold/oca'
 import { Attribute, BrandingOverlayType, CredentialOverlay } from '@bifold/oca/build/legacy'
 import React, { useCallback, useEffect, useState } from 'react'
@@ -40,6 +40,7 @@ import CredentialDetailPrimaryHeader from '../components/views/CredentialDetailP
 import CredentialDetailSecondaryHeader from '../components/views/CredentialDetailSecondaryHeader'
 import { ThemedText } from '../components/texts/ThemedText'
 import CardWatermark from '../components/misc/CardWatermark'
+import type { BifoldAgent } from '../utils/agent'
 
 type CredentialDetailsProps = StackScreenProps<
   RootStackParams & ContactStackParams & NotificationStackParams,
@@ -88,7 +89,8 @@ const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route
     // fetch credential for ID
     const fetchCredential = async () => {
       try {
-        const credentialExchangeRecord = await agent?.credentials.getById(credentialId)
+        const bifoldAgent = agent as unknown as BifoldAgent
+        const credentialExchangeRecord = await bifoldAgent?.credentials?.getById(credentialId)
         setCredential(credentialExchangeRecord)
       } catch (error) {
         // credential not found for id, display an error
@@ -198,7 +200,7 @@ const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route
 
     const restoreMetadata = async () => {
       try {
-        await ensureCredentialMetadata(credential, agent, undefined, logger)
+        await ensureCredentialMetadata(credential, agent as unknown as BifoldAgent, undefined, logger)
       } catch (error) {
         // If metadata restoration fails, we'll fall back to default credential name
         logger?.warn('Failed to restore credential metadata', { error: error as Error })
@@ -211,7 +213,8 @@ const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route
     if (credential?.revocationNotification) {
       const meta = credential.metadata.get(CredentialMetadata.customMetadata)
       credential.metadata.set(CredentialMetadata.customMetadata, { ...meta, revoked_seen: true })
-      agent?.credentials.update(credential)
+      const bifoldAgent = agent as unknown as BifoldAgent
+      bifoldAgent?.credentials?.update(credential)
     }
   }, [credential, agent])
 
@@ -270,7 +273,8 @@ const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route
         await logHistoryRecord()
       }
 
-      await agent.credentials.deleteById(credential.id)
+      const bifoldAgent = agent as unknown as BifoldAgent
+      await bifoldAgent.credentials.deleteById(credential.id)
 
       navigation.pop()
 
@@ -296,7 +300,8 @@ const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route
     if (credential) {
       const meta = credential.metadata.get(CredentialMetadata.customMetadata)
       credential.metadata.set(CredentialMetadata.customMetadata, { ...meta, revoked_detail_dismissed: true })
-      agent?.credentials.update(credential)
+      const bifoldAgent = agent as unknown as BifoldAgent
+      bifoldAgent?.credentials?.update(credential)
     }
   }, [credential, agent])
 

@@ -1,6 +1,6 @@
 import { BrandingOverlay } from '@bifold/oca'
 import { CredentialOverlay } from '@bifold/oca/build/legacy'
-import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord, W3cV2CredentialRecord } from '@credo-ts/core'
 import { useAgent } from '@credo-ts/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useEffect, useRef, useState } from 'react'
@@ -31,12 +31,13 @@ import { RefreshStatus } from '../refresh/types'
 import { OpenId4VciPendingCredentialOffer } from '../types'
 
 type OpenIDCredentialDetailsProps = StackScreenProps<DeliveryStackParams, Screens.OpenIDCredentialOffer>
-type IssuedOpenIdCredential = W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+type IssuedOpenIdCredential = W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
 
 const isIssuedOpenIdCredential = (
   credential: IssuedOpenIdCredential | OpenId4VciPendingCredentialOffer
 ): credential is IssuedOpenIdCredential =>
   credential instanceof W3cCredentialRecord ||
+  credential instanceof W3cV2CredentialRecord ||
   credential instanceof SdJwtVcRecord ||
   credential instanceof MdocRecord
 
@@ -52,7 +53,7 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   const display = credentialDisplay?.display
   const issuerName =
     display?.issuer.name ||
-    pendingOffer?.resolvedCredentialOffer.metadata.credentialIssuerMetadata.display?.[0]?.name ||
+    pendingOffer?.resolvedCredentialOffer.metadata.credentialIssuer.display?.[0]?.name ||
     t('ContactDetails.AContact')
 
   // console.log('$$ ====> Credential Display', JSON.stringify(credentialDisplay))
@@ -147,17 +148,14 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
   const handleSendNotification = async (notificationEventType: NotificationEventType) => {
     try {
       if (
-        temporaryMetaVanillaObject.notificationMetadata?.notificationId &&
-        temporaryMetaVanillaObject.notificationMetadata?.notificationEndpoint &&
+        temporaryMetaVanillaObject.notification?.notificationId &&
         temporaryMetaVanillaObject.tokenResponse?.accessToken
       ) {
         await sendOpenId4VciNotification({
           accessToken: temporaryMetaVanillaObject.tokenResponse?.accessToken,
           notificationEvent: notificationEventType,
-          notificationMetadata: {
-            notificationId: temporaryMetaVanillaObject?.notificationMetadata?.notificationId,
-            notificationEndpoint: temporaryMetaVanillaObject?.notificationMetadata?.notificationEndpoint,
-          },
+          notificationId: temporaryMetaVanillaObject.notification.notificationId,
+          metadata: temporaryMetaVanillaObject.notification.metadata,
         })
       }
     } catch (err) {
@@ -195,10 +193,9 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
         setButtonsVisible(false)
 
         const resolvedCredentialOffer = pendingOffer.resolvedCredentialOffer
-        const preAuthGrant =
-          resolvedCredentialOffer.credentialOfferRequestWithBaseUrl?.credential_offer?.grants?.[
-            'urn:ietf:params:oauth:grant-type:pre-authorized_code'
-          ]
+        const preAuthGrant = (resolvedCredentialOffer.credentialOfferPayload as any)?.grants?.[
+          'urn:ietf:params:oauth:grant-type:pre-authorized_code'
+        ]
         if (preAuthGrant?.tx_code && /[A-Za-z]/.test(normalizedCode)) {
           preAuthGrant.tx_code.input_mode = 'text'
         }
@@ -217,15 +214,14 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
           tokenResponse: tokenResponse,
         })
 
-        const authServers = resolvedCredentialOffer.metadata.credentialIssuerMetadata.authorization_servers
-        const credentialIssuer = resolvedCredentialOffer.metadata.issuer
-        const authServer = credentialIssuer
+        const authServers = resolvedCredentialOffer.metadata.credentialIssuer.authorization_servers
+        const credentialIssuer = resolvedCredentialOffer.metadata.credentialIssuer.credential_issuer
+        const authServer = resolvedCredentialOffer.metadata.authorizationServers?.[0]?.issuer ?? credentialIssuer
         const configID = getCredentialConfigurationIds(resolvedCredentialOffer)?.[0]
-        const tokenEndpoint = resolvedCredentialOffer.metadata.token_endpoint
-        const issuerMetadata = resolvedCredentialOffer.metadata.credentialIssuerMetadata
-        const credentialEndpoint = resolvedCredentialOffer.metadata.credential_endpoint
+        const tokenEndpoint = resolvedCredentialOffer.metadata.authorizationServers?.[0]?.token_endpoint
+        const credentialEndpoint = resolvedCredentialOffer.metadata.credentialIssuer.credential_endpoint
 
-        if (refreshToken && authServer && configID) {
+        if (refreshToken && authServer && configID && tokenEndpoint && credentialEndpoint) {
           setRefreshCredentialMetadata(credentialRecord, {
             authServer: authServer,
             tokenEndpoint: tokenEndpoint,
@@ -235,7 +231,7 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
               credential_endpoint: credentialEndpoint,
               token_endpoint: tokenEndpoint,
               authorization_servers: authServers,
-              credential_configurations_supported: issuerMetadata?.credential_configurations_supported,
+              credential_configurations_supported: resolvedCredentialOffer.metadata.knownCredentialConfigurations,
             },
             credentialIssuer: credentialIssuer,
             credentialConfigurationId: configID,

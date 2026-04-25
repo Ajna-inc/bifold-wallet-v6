@@ -1,4 +1,4 @@
-import { CredentialState } from '@credo-ts/core'
+import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 import { useAgent, useConnectionById, useCredentialByState } from '@credo-ts/react-hooks'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp, StackScreenProps } from '@react-navigation/stack'
@@ -30,6 +30,7 @@ import { TOKENS, useServices } from '../container-api'
 import { toImageSource } from '../utils/credential'
 import { HistoryCardType, HistoryRecord } from '../modules/history/types'
 import { ThemedText } from '../components/texts/ThemedText'
+import type { BifoldAgent } from '../utils/agent'
 
 type ContactDetailsProps = StackScreenProps<ContactStackParams, Screens.ContactDetails>
 
@@ -156,14 +157,15 @@ const ContactDetails: React.FC<ContactDetailsProps> = ({ route }) => {
       if (!(agent && connection)) {
         return
       }
+      const bifoldAgent = agent as unknown as BifoldAgent
 
       if (historyEventsLogger.logConnectionRemoved) {
         logHistoryRecord()
       }
 
-      const basicMessages = await agent.basicMessages.findAllByQuery({ connectionId: connection.id })
-      const proofs = await agent.proofs.findAllByQuery({ connectionId: connection.id })
-      const offers = await agent.credentials.findAllByQuery({
+      const basicMessages = await bifoldAgent.basicMessages.findAllByQuery({ connectionId: connection.id })
+      const proofs = await bifoldAgent.proofs.findAllByQuery({ connectionId: connection.id })
+      const offers = await bifoldAgent.credentials.findAllByQuery({
         connectionId: connection.id,
         state: CredentialState.OfferReceived,
       })
@@ -173,10 +175,10 @@ const ContactDetails: React.FC<ContactDetailsProps> = ({ route }) => {
       )
 
       const results = await Promise.allSettled([
-        ...proofs.map((proof) => agent.proofs.deleteById(proof.id)),
-        ...offers.map((offer) => agent.credentials.deleteById(offer.id)),
-        ...basicMessages.map((msg) => agent.basicMessages.deleteById(msg.id)),
-        agent.connections.deleteById(connection.id),
+        ...proofs.map((proof) => bifoldAgent.proofs.deleteById(proof.id)),
+        ...offers.map((offer) => bifoldAgent.credentials.deleteById(offer.id)),
+        ...basicMessages.map((msg) => bifoldAgent.basicMessages.deleteById(msg.id)),
+        bifoldAgent.connections.deleteById(connection.id),
       ])
 
       const failed = results.filter((result) => result.status === 'rejected')

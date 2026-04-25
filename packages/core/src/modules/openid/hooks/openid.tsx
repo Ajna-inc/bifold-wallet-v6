@@ -1,4 +1,4 @@
-import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord, W3cV2CredentialRecord } from '@credo-ts/core'
 import { useAgent } from '@credo-ts/react-hooks'
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -28,12 +28,18 @@ export const useOpenID = ({
 }: OpenIDContextProps):
   | SdJwtVcRecord
   | W3cCredentialRecord
+  | W3cV2CredentialRecord
   | MdocRecord
   | OpenId4VPRequestRecord
   | OpenId4VciPendingCredentialOffer
   | undefined => {
   const [openIdRecord, setOpenIdRecord] = useState<
-    SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VPRequestRecord | OpenId4VciPendingCredentialOffer
+    | SdJwtVcRecord
+    | W3cCredentialRecord
+    | W3cV2CredentialRecord
+    | MdocRecord
+    | OpenId4VPRequestRecord
+    | OpenId4VciPendingCredentialOffer
   >()
 
   const { agent } = useAgent()
@@ -50,14 +56,13 @@ export const useOpenID = ({
           uri: uri,
         })
 
-        const authServers = resolvedCredentialOffer.metadata.credentialIssuerMetadata.authorization_servers
-        // const authServer = authServers?.[0]
-        const credentialIssuer = resolvedCredentialOffer.metadata.issuer
-        const authServer = credentialIssuer
+        const authServers = resolvedCredentialOffer.metadata.credentialIssuer.authorization_servers
+        const credentialIssuer = resolvedCredentialOffer.metadata.credentialIssuer.credential_issuer
+        const authServer = resolvedCredentialOffer.metadata.authorizationServers?.[0]?.issuer ?? credentialIssuer
         const configID = getCredentialConfigurationIds(resolvedCredentialOffer)?.[0]
-        const tokenEndpoint = resolvedCredentialOffer.metadata.token_endpoint
-        const issuerMetadata = resolvedCredentialOffer.metadata.credentialIssuerMetadata
-        const credentialEndpoint = resolvedCredentialOffer.metadata.credential_endpoint
+        const tokenEndpoint = resolvedCredentialOffer.metadata.authorizationServers?.[0]?.token_endpoint
+        const issuerMetadata = resolvedCredentialOffer.metadata.credentialIssuer
+        const credentialEndpoint = resolvedCredentialOffer.metadata.credentialIssuer.credential_endpoint
 
         if (!configID) {
           throw new Error('No credential configuration ID found in the credential offer metadata')
@@ -67,6 +72,12 @@ export const useOpenID = ({
         }
         if (!credentialIssuer) {
           throw new Error('No credential issuer found in the credential offer metadata')
+        }
+        if (!tokenEndpoint) {
+          throw new Error('No token endpoint found in the credential offer metadata')
+        }
+        if (!credentialEndpoint) {
+          throw new Error('No credential endpoint found in the credential offer metadata')
         }
 
         const offerPayload = resolvedCredentialOffer.credentialOfferPayload as {
@@ -114,7 +125,7 @@ export const useOpenID = ({
               credential_endpoint: credentialEndpoint,
               token_endpoint: tokenEndpoint,
               authorization_servers: authServers,
-              credential_configurations_supported: issuerMetadata?.credential_configurations_supported,
+              credential_configurations_supported: resolvedCredentialOffer.metadata.knownCredentialConfigurations,
             },
             credentialIssuer: credentialIssuer,
             credentialConfigurationId: configID,

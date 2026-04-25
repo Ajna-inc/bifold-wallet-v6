@@ -1,4 +1,4 @@
-import { ProofState } from '@credo-ts/core'
+import { DidCommProofState as ProofState } from '@credo-ts/didcomm'
 import { useProofById } from '@credo-ts/react-hooks'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import React, { useCallback, useEffect, useState } from 'react'

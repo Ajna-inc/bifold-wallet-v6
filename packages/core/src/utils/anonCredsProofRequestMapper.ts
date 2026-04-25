@@ -151,15 +151,19 @@ export const getDescriptorMetadata = (credentialsForRequest: DifPexCredentialsFo
     for (const entry of requestedAttribute.submissionEntry) {
       const inputDescriptorId = entry.inputDescriptorId
 
-      const recordsWithMetadata = entry.verifiableCredentials.map((submissionEntryCredential) => {
-        if (submissionEntryCredential.type !== ClaimFormat.LdpVc) {
-          throw new Error(`Unsupported credential type. ${submissionEntryCredential.type}`)
-        }
-        const record = submissionEntryCredential.credentialRecord
-        const anonCredsTags = getAnonCredsTagsFromRecord(record as W3cCredentialRecord)
+      const recordsWithMetadata = entry.verifiableCredentials
+        .filter(
+          (submissionEntryCredential): submissionEntryCredential is typeof submissionEntryCredential & {
+            claimFormat: ClaimFormat.LdpVc
+            credentialRecord: W3cCredentialRecord
+          } => submissionEntryCredential.claimFormat === ClaimFormat.LdpVc
+        )
+        .map((submissionEntryCredential) => {
+          const record = submissionEntryCredential.credentialRecord
+          const anonCredsTags = getAnonCredsTagsFromRecord(record as W3cCredentialRecord)
         if (!anonCredsTags) throw new Error('Missing AnonCreds tags from credential record')
         return { record, anonCredsTags }
-      })
+        })
 
       if (!descriptorMetadata[inputDescriptorId]) descriptorMetadata[inputDescriptorId] = []
 

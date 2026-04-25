@@ -1,4 +1,5 @@
-import { CredentialPreviewAttribute, CredentialPreviewAttributeOptions } from '@credo-ts/core'
+import { DidCommCredentialPreviewAttribute as CredentialPreviewAttribute } from '@credo-ts/didcomm'
+import type { DidCommCredentialPreviewAttributeOptions as CredentialPreviewAttributeOptions } from '@credo-ts/didcomm'
 
 import { IOverlayBundleAttribute as OverlayBundleAttributeOptions } from '../../interfaces/overlay'
 

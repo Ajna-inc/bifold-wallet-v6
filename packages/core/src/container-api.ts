@@ -1,6 +1,6 @@
 import { Agent } from '@credo-ts/core'
 import { IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
-import { ProofRequestTemplate } from '@bifold/verifier'
+import type { ProofRequestTemplate } from '@bifold/verifier'
 import { OCABundleResolverType } from '@bifold/oca/build/legacy'
 import { StackNavigationProp } from '@react-navigation/stack'
 import React, { createContext, useContext } from 'react'

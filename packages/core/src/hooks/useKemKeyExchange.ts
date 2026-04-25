@@ -1,6 +1,6 @@
 import { useAgent, useBasicMessagesByConnectionId } from '@credo-ts/react-hooks'
+import { DidCommBasicMessageRole } from '@credo-ts/didcomm'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { BasicMessageRole } from '@credo-ts/core/build/modules/basic-messages/BasicMessageRole'
 
 import {
   buildKemMessage,
@@ -14,6 +14,7 @@ import {
   storePeerKemKey,
   tryParseKemMessage,
 } from '../services/kem'
+import type { BifoldAgent } from '../utils/agent'
 
 export interface KemExchangeStatus {
   hasLocalKey: boolean
@@ -39,7 +40,7 @@ export const useKemKeyExchange = (connectionId?: string) => {
 
   const incomingKemMessages = useMemo(() => {
     return basicMessages
-      .filter((msg) => msg.role === BasicMessageRole.Receiver)
+      .filter((msg) => msg.role === DidCommBasicMessageRole.Receiver)
       .map((msg) => ({ msg, kem: tryParseKemMessage(msg.content) }))
       .filter((item) => item.kem)
   }, [basicMessages])
@@ -124,8 +125,9 @@ export const useKemKeyExchange = (connectionId?: string) => {
   const sendKemMessage = useCallback(
     async (keypair: KemKeypairRecord) => {
       if (!agent || !connectionId) return
+      const bifoldAgent = agent as unknown as BifoldAgent
       const message = buildKemMessage(keypair)
-      await agent.basicMessages.sendMessage(connectionId, message)
+      await bifoldAgent.basicMessages.sendMessage(connectionId, message)
     },
     [agent, connectionId]
   )

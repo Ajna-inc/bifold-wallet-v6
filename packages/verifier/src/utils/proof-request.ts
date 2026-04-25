@@ -2,9 +2,8 @@ import {
   AnonCredsRequestedAttribute,
   AnonCredsRequestedPredicate,
   LegacyIndyProofRequest,
-  V1RequestPresentationMessage,
 } from '@credo-ts/anoncreds'
-import { Agent, AgentMessage, AutoAcceptProof, ProofExchangeRecord } from '@credo-ts/core'
+import { DidCommMessage, DidCommRequestPresentationV2Message, DidCommProofExchangeRecord } from '@credo-ts/didcomm'
 
 import { BifoldAgent } from '../types/agent'
 import { ProofRequestTemplate, ProofRequestType } from '../types/proof-reqeust-template'
@@ -16,15 +15,17 @@ const domain = 'http://aries-mobile-agent.com'
  * Find Proof Request message in the storage by the given id
  * */
 export const findProofRequestMessage = async (
-  agent: Agent,
+  agent: BifoldAgent,
   id: string
 ): Promise<LegacyIndyProofRequest | undefined> => {
   const message = await agent.proofs.findRequestMessage(id)
-  if (message && message instanceof V1RequestPresentationMessage && message.indyProofRequest) {
-    return message.indyProofRequest
-  } else {
-    return undefined
-  }
+  if (!message) return undefined
+  if (!(message instanceof DidCommRequestPresentationV2Message)) return undefined
+
+  const attachment = message.requestAttachments.find(
+    (a: { id?: string; getDataAsJson?: <T>() => T }) => a.id === 'indy'
+  )
+  return attachment?.getDataAsJson<LegacyIndyProofRequest>()
 }
 
 /*
@@ -87,9 +88,9 @@ export const buildProofRequestDataForTemplate = (
 }
 
 export interface CreateProofRequestInvitationResult {
-  request: AgentMessage
-  proofRecord: ProofExchangeRecord
-  invitation: AgentMessage
+  request: DidCommMessage
+  proofRecord: DidCommProofExchangeRecord
+  invitation: DidCommMessage
   invitationUrl: string
 }
 
@@ -107,7 +108,6 @@ export const createConnectionlessProofRequestInvitation = async (
   }
   const { message: request, proofRecord } = await agent.proofs.createRequest({
     protocolVersion,
-    autoAcceptProof: AutoAcceptProof.Always,
     proofFormats,
   })
   const { message: invitation, invitationUrl } = await agent.oob.createLegacyConnectionlessInvitation({
@@ -124,7 +124,7 @@ export const createConnectionlessProofRequestInvitation = async (
 }
 
 export interface SendProofRequestResult {
-  proofRecord: ProofExchangeRecord
+  proofRecord: DidCommProofExchangeRecord
 }
 
 /*

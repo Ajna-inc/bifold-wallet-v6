@@ -1,4 +1,4 @@
-import { CredentialState } from '@credo-ts/core'
+import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 import { useCredentialById, useAgent } from '@credo-ts/react-hooks'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import React, { useCallback, useEffect, useState } from 'react'
@@ -7,6 +7,7 @@ import { AccessibilityInfo, StyleSheet, View, Text, Modal } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 
+import type { BifoldAgent } from '../../utils/agent'
 import { ESSIButton } from '../../components/essi'
 import { Stacks, TabStacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
@@ -32,7 +33,8 @@ const ESSICredentialOfferAccept: React.FC<ESSICredentialOfferAcceptProps> = ({
   confirmationOnly,
 }) => {
   const { t } = useTranslation()
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent
   const [shouldShowDelayMessage, setShouldShowDelayMessage] = useState<boolean>(false)
   const [credentialDeliveryStatus, setCredentialDeliveryStatus] = useState<DeliveryStatus>(DeliveryStatus.Pending)
   const [timerDidFire, setTimerDidFire] = useState<boolean>(false)

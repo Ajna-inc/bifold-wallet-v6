@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useAgent } from '@credo-ts/react-hooks'
 import { useNavigation } from '@react-navigation/native'
-import { CredentialEventTypes, CredentialState, ProofEventTypes, ProofState } from '@credo-ts/core'
+import {
+  DidCommCredentialEventTypes as CredentialEventTypes,
+  DidCommCredentialState as CredentialState,
+  DidCommProofEventTypes as ProofEventTypes,
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
 import Toast from 'react-native-toast-message'
 import { useTranslation } from 'react-i18next'
 
@@ -53,10 +58,10 @@ export function useInAppNotifications() {
       }
     }
 
-    agent.events.on(CredentialEventTypes.CredentialStateChanged, handleCredentialStateChange)
+    agent.events.on(CredentialEventTypes.DidCommCredentialStateChanged, handleCredentialStateChange)
 
     return () => {
-      agent.events.off(CredentialEventTypes.CredentialStateChanged, handleCredentialStateChange)
+      agent.events.off(CredentialEventTypes.DidCommCredentialStateChanged, handleCredentialStateChange)
     }
   }, [agent, navigation, t])
 

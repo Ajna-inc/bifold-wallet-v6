@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 import MCIcon from 'react-native-vector-icons/MaterialCommunityIcons'
 import { useCredentials, useConnectionById, useAgent } from '@credo-ts/react-hooks'
-import { CredentialExchangeRecord, CredentialState, MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { DidCommCredentialExchangeRecord as CredentialExchangeRecord, DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
+import type { BifoldAgent } from '../../utils/agent'
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 
 import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
@@ -157,7 +159,7 @@ interface CredentialCardProps {
   testID?: string
   credentialName: string
   attributes?: CredentialAttribute[]
-  agent: ReturnType<typeof useAgent>['agent']
+  agent: BifoldAgent | undefined
 }
 
 const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, testID, credentialName, attributes = [], agent }) => {
@@ -523,7 +525,8 @@ const ESSICredentials: React.FC = () => {
   const { t } = useTranslation()
   const navigation = useNavigation<StackNavigationProp<any>>()
   const { records: credentials } = useCredentials()
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent | undefined
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [credentialData, setCredentialData] = useState<Record<string, CredentialData>>({})
   const { toggleFavorite, isFavorite, viewType, setViewType } = useCredentialFavorites()
@@ -574,8 +577,8 @@ const ESSICredentials: React.FC = () => {
           let attrs: CredentialAttribute[] = []
           if (credential.credentialAttributes && credential.credentialAttributes.length > 0) {
             attrs = credential.credentialAttributes
-              .filter(attr => attr.value && attr.value.trim() !== '')
-              .map(attr => ({ name: attr.name, value: attr.value }))
+              .filter((attr: any) => attr.value && attr.value.trim() !== '')
+              .map((attr: any) => ({ name: attr.name, value: attr.value }))
           }
 
           // If no attributes on credential, try format data

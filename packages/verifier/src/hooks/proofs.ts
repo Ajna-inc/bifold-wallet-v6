@@ -1,4 +1,4 @@
-import { ProofExchangeRecord } from '@credo-ts/core'
+import { DidCommProofExchangeRecord as ProofExchangeRecord } from '@credo-ts/didcomm'
 import { useProofs } from '@credo-ts/react-hooks'
 import { useMemo } from 'react'
 

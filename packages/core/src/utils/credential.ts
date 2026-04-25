@@ -1,16 +1,16 @@
 import { AnonCredsCredentialMetadataKey } from '@credo-ts/anoncreds'
-import { CredentialExchangeRecord, CredentialState } from '@credo-ts/core'
-import type { Agent } from '@credo-ts/core'
+import { DidCommCredentialExchangeRecord, DidCommCredentialState } from '@credo-ts/didcomm'
 import { ImageSourcePropType } from 'react-native'
 
 import { luminanceForHexColor } from './luminance'
 import { getSchemaName, getCredDefTag, fallbackDefaultCredentialNameValue, defaultCredDefTag } from './cred-def'
+import type { BifoldAgent } from './agent'
 import { BifoldLogger } from '../services/logger'
 
-export const isValidAnonCredsCredential = (credential: CredentialExchangeRecord) => {
+export const isValidAnonCredsCredential = (credential: DidCommCredentialExchangeRecord) => {
   return (
     credential &&
-    (credential.state === CredentialState.OfferReceived ||
+    (credential.state === DidCommCredentialState.OfferReceived ||
       (Boolean(credential.metadata.get(AnonCredsCredentialMetadataKey)) &&
         credential.credentials.find((c) => c.credentialRecordType === 'anoncreds' || c.credentialRecordType === 'w3c')))
   )
@@ -32,7 +32,7 @@ export const toImageSource = (source: unknown): ImageSourcePropType => {
   return source as ImageSourcePropType
 }
 
-export const getCredentialIdentifiers = (credential: CredentialExchangeRecord) => {
+export const getCredentialIdentifiers = (credential: DidCommCredentialExchangeRecord) => {
   return {
     credentialDefinitionId: credential.metadata.get(AnonCredsCredentialMetadataKey)?.credentialDefinitionId,
     schemaId: credential.metadata.get(AnonCredsCredentialMetadataKey)?.schemaId,
@@ -43,8 +43,8 @@ export const getCredentialIdentifiers = (credential: CredentialExchangeRecord) =
  * Attempts to resolve schema and credDef IDs from credential format data.
  */
 async function resolveIdsFromFormatData(
-  credential: CredentialExchangeRecord,
-  agent: Agent,
+  credential: DidCommCredentialExchangeRecord,
+  agent: BifoldAgent,
   logger?: BifoldLogger
 ): Promise<{ schemaId?: string; credDefId?: string }> {
   try {
@@ -75,7 +75,7 @@ async function resolveIdsFromFormatData(
 /**
  * Resolves schema name from the given schema ID.
  */
-async function resolveSchemaName(schemaId: string, agent: Agent, logger?: BifoldLogger): Promise<string | undefined> {
+async function resolveSchemaName(schemaId: string, agent: BifoldAgent, logger?: BifoldLogger): Promise<string | undefined> {
   try {
     const { schema: resolvedSchema } = await agent.modules.anoncreds.getSchema(schemaId)
     const schemaName = resolvedSchema?.name
@@ -90,7 +90,7 @@ async function resolveSchemaName(schemaId: string, agent: Agent, logger?: Bifold
 /**
  * Resolves credential definition tag from the given cred def ID.
  */
-async function resolveCredDefTag(credDefId: string, agent: Agent, logger?: BifoldLogger): Promise<string | undefined> {
+async function resolveCredDefTag(credDefId: string, agent: BifoldAgent, logger?: BifoldLogger): Promise<string | undefined> {
   try {
     const { credentialDefinition: resolvedCredDef } = await agent.modules.anoncreds.getCredentialDefinition(credDefId)
     const credDefTag = resolvedCredDef?.tag
@@ -106,8 +106,8 @@ async function resolveCredDefTag(credDefId: string, agent: Agent, logger?: Bifol
  * Determines the IDs to use for resolution, preferring offer data over existing metadata.
  */
 async function determineSchemaAndCredDefIds(
-  credential: CredentialExchangeRecord,
-  agent: Agent,
+  credential: DidCommCredentialExchangeRecord,
+  agent: BifoldAgent,
   offerData: { schema_id?: string; cred_def_id?: string } | undefined,
   existingMetadata: any,
   logger?: BifoldLogger
@@ -129,8 +129,8 @@ async function determineSchemaAndCredDefIds(
  * Updates credential metadata with resolved schema name and cred def tag.
  */
 async function updateCredentialMetadata(params: {
-  credential: CredentialExchangeRecord
-  agent: Agent
+  credential: DidCommCredentialExchangeRecord
+  agent: BifoldAgent
   existingMetadata: any
   schemaId: string | undefined
   credDefId: string | undefined
@@ -170,8 +170,8 @@ async function updateCredentialMetadata(params: {
  * @returns Promise<boolean> - Returns true if metadata was updated, false otherwise
  */
 export async function ensureCredentialMetadata(
-  credential: CredentialExchangeRecord,
-  agent: Agent,
+  credential: DidCommCredentialExchangeRecord,
+  agent: BifoldAgent,
   offerData?: { schema_id?: string; cred_def_id?: string },
   logger?: BifoldLogger
 ): Promise<boolean> {
@@ -241,7 +241,7 @@ export function isValidCredentialName(name: string | undefined): boolean {
  * @param ocaName - The name from OCA meta overlay
  * @returns The effective name to use for display
  */
-export function getEffectiveCredentialName(credential: CredentialExchangeRecord, ocaName?: string): string {
+export function getEffectiveCredentialName(credential: DidCommCredentialExchangeRecord, ocaName?: string): string {
   // 1. Try OCA Bundle name
   if (isValidCredentialName(ocaName)) {
     return ocaName!

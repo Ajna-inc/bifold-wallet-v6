@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { CredentialState } from '@credo-ts/core'
+import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 import { useCredentialById, useAgent } from '@credo-ts/react-hooks'
 import { CommonActions, useNavigation } from '@react-navigation/native'
 import React, { useCallback, useEffect, useState } from 'react'
@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 
+import type { BifoldAgent } from '../utils/agent'
 import Button, { ButtonType } from '../components/buttons/Button'
 import SafeAreaModal from '../components/modals/SafeAreaModal'
 import { useAnimatedComponents } from '../contexts/animated-components'
@@ -31,7 +32,8 @@ export interface CredentialOfferAcceptProps {
 
 const CredentialOfferAccept: React.FC<CredentialOfferAcceptProps> = ({ visible, credentialId, confirmationOnly }) => {
   const { t } = useTranslation()
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent
   const [shouldShowDelayMessage, setShouldShowDelayMessage] = useState<boolean>(false)
   const [credentialDeliveryStatus, setCredentialDeliveryStatus] = useState<DeliveryStatus>(DeliveryStatus.Pending)
   const [timerDidFire, setTimerDidFire] = useState<boolean>(false)

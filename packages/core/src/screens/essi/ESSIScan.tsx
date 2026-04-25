@@ -19,6 +19,7 @@ import CameraDisclosureModal from '../../components/modals/CameraDisclosureModal
 import ScanCamera from '../../components/misc/ScanCamera'
 import DismissiblePopupModal from '../../components/modals/DismissiblePopupModal'
 import { ToastType } from '../../components/toast/BaseToast'
+import type { BifoldAgent } from '../../utils/agent'
 import { TOKENS, useServices } from '../../container-api'
 import { connectFromScanOrDeepLink } from '../../utils/helpers'
 import { PermissionContract } from '../../types/permissions'
@@ -47,7 +48,7 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
       try {
         await connectFromScanOrDeepLink(
           value,
-          agent,
+          agent as unknown as BifoldAgent,
           logger,
           navigation?.getParent(),
           false, // isDeepLink

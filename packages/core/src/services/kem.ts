@@ -1,6 +1,6 @@
 import 'react-native-get-random-values'
 
-import type { BasicMessageRecord } from '@credo-ts/core'
+import type { DidCommBasicMessageRecord } from '@credo-ts/didcomm'
 import EncryptedStorage from 'react-native-encrypted-storage'
 import { Buffer } from 'buffer'
 import { v4 as uuidv4 } from 'uuid'
@@ -45,7 +45,7 @@ export interface KemAutoExchangeResult {
 type KemCapableAgent = {
   basicMessages: {
     sendMessage: (connectionId: string, message: string) => Promise<unknown>
-    findAllByQuery: (query: Record<string, unknown>) => Promise<BasicMessageRecord[]>
+    findAllByQuery: (query: Record<string, unknown>) => Promise<DidCommBasicMessageRecord[]>
   }
   discovery: {
     queryFeatures: (options: any) => Promise<any>

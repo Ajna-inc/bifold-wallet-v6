@@ -6,22 +6,58 @@ import type {
   W3cCredentialDisplay,
   W3cCredentialJson,
 } from './types'
-import { JwkJson, Mdoc, MdocRecord, TypedArrayEncoder, W3cCredentialRecord } from '@credo-ts/core'
-
-import { Hasher, SdJwtVcRecord, ClaimFormat, JsonTransformer } from '@credo-ts/core'
+import {
+  ClaimFormat,
+  Hasher,
+  JsonTransformer,
+  Mdoc,
+  MdocRecord,
+  SdJwtVcRecord,
+  TypedArrayEncoder,
+  W3cCredentialRecord,
+  W3cV2CredentialRecord,
+} from '@credo-ts/core'
 import { decodeSdJwtSync, getClaimsSync } from '@sd-jwt/decode'
 import { CredentialForDisplayId } from './types'
 import { detectImageMimeType, formatDate, getHostNameFromUrl, isDateString, sanitizeString } from './utils/utils'
 import { getOpenId4VcCredentialMetadata } from './metadata'
 
-function findDisplay<Display extends { locale?: string }>(display?: Display[]): Display | undefined {
-  if (!display) return undefined
+type JwkJson = Record<string, unknown>
 
-  let item = display.find((d) => d.locale?.startsWith('en-'))
-  if (!item) item = display.find((d) => !d.locale)
-  if (!item) item = display[0]
+const asString = (value: unknown): string | undefined => (typeof value === 'string' ? value : undefined)
+
+function findDisplay<Display extends { locale?: string }>(display?: unknown): Display | undefined {
+  if (!Array.isArray(display)) return undefined
+  const displayItems = display as Display[]
+
+  let item = displayItems.find((d) => d.locale?.startsWith('en-'))
+  if (!item) item = displayItems.find((d) => !d.locale)
+  if (!item) item = displayItems[0]
 
   return item
+}
+
+type OpenIdDisplayImage = {
+  url?: unknown
+  uri?: unknown
+  alt_text?: unknown
+}
+
+type OpenIdIssuerDisplayItem = {
+  locale?: string
+  name?: unknown
+  logo?: unknown
+}
+
+type OpenIdCredentialDisplayItem = {
+  locale?: string
+  name?: unknown
+  description?: unknown
+  text_color?: unknown
+  background_color?: unknown
+  background_image?: unknown
+  logo?: unknown
+  primary_overlay_attribute?: unknown
 }
 
 function getOpenId4VcIssuerDisplay(openId4VcMetadata?: OpenId4VcCredentialMetadata | null): CredentialIssuerDisplay {
@@ -29,25 +65,27 @@ function getOpenId4VcIssuerDisplay(openId4VcMetadata?: OpenId4VcCredentialMetada
 
   // Try to extract from openid metadata first
   if (openId4VcMetadata) {
-    const openidIssuerDisplay = findDisplay(openId4VcMetadata.issuer.display)
+    const openidIssuerDisplay = findDisplay<OpenIdIssuerDisplayItem>(openId4VcMetadata.issuer.display)
 
     if (openidIssuerDisplay) {
-      issuerDisplay.name = openidIssuerDisplay.name
+      issuerDisplay.name = asString(openidIssuerDisplay.name)
 
       if (openidIssuerDisplay.logo) {
+        const logo = openidIssuerDisplay.logo as OpenIdDisplayImage
         issuerDisplay.logo = {
-          url: openidIssuerDisplay.logo?.url ?? (openidIssuerDisplay.logo as { uri?: string }).uri,
-          altText: openidIssuerDisplay.logo?.alt_text,
+          url: asString(logo.url) ?? asString(logo.uri),
+          altText: asString(logo.alt_text),
         }
       }
     }
 
     // If the credentialDisplay contains a logo, and the issuerDisplay does not, use the logo from the credentialDisplay
-    const openidCredentialDisplay = findDisplay(openId4VcMetadata.credential.display)
+    const openidCredentialDisplay = findDisplay<OpenIdCredentialDisplayItem>(openId4VcMetadata.credential.display)
     if (openidCredentialDisplay && !issuerDisplay.logo && openidCredentialDisplay.logo) {
+      const logo = openidCredentialDisplay.logo as OpenIdDisplayImage
       issuerDisplay.logo = {
-        url: openidCredentialDisplay.logo?.url ?? (openidCredentialDisplay.logo as { uri?: string }).uri,
-        altText: openidCredentialDisplay.logo?.alt_text,
+        url: asString(logo.url) ?? asString(logo.uri),
+        altText: asString(logo.alt_text),
       }
     }
   }
@@ -70,21 +108,22 @@ function getOpenId4VcIssuerDisplay(openId4VcMetadata?: OpenId4VcCredentialMetada
 function getIssuerDisplay(metadata: OpenId4VcCredentialMetadata | null | undefined): Partial<CredentialIssuerDisplay> {
   const issuerDisplay: Partial<CredentialIssuerDisplay> = {}
   // Try to extract from openid metadata first
-  const openidIssuerDisplay = findDisplay(metadata?.issuer.display)
-  issuerDisplay.name = openidIssuerDisplay?.name
-  issuerDisplay.logo = openidIssuerDisplay?.logo
+  const openidIssuerDisplay = findDisplay<OpenIdIssuerDisplayItem>(metadata?.issuer.display)
+  issuerDisplay.name = asString(openidIssuerDisplay?.name)
+  issuerDisplay.logo = openidIssuerDisplay?.logo && typeof openidIssuerDisplay.logo === 'object'
     ? {
-        url: openidIssuerDisplay.logo?.url ?? (openidIssuerDisplay.logo as { uri?: string }).uri,
-        altText: openidIssuerDisplay.logo?.alt_text,
+        url: asString((openidIssuerDisplay.logo as OpenIdDisplayImage).url) ?? asString((openidIssuerDisplay.logo as OpenIdDisplayImage).uri),
+        altText: asString((openidIssuerDisplay.logo as OpenIdDisplayImage).alt_text),
       }
     : undefined
 
   // If the credentialDisplay contains a logo, and the issuerDisplay does not, use the logo from the credentialDisplay
-  const openidCredentialDisplay = findDisplay(metadata?.credential.display)
+  const openidCredentialDisplay = findDisplay<OpenIdCredentialDisplayItem>(metadata?.credential.display)
   if (openidCredentialDisplay && !issuerDisplay.logo && openidCredentialDisplay.logo) {
+    const logo = openidCredentialDisplay.logo as OpenIdDisplayImage
     issuerDisplay.logo = {
-      url: openidCredentialDisplay.logo?.url ?? (openidCredentialDisplay.logo as { uri?: string }).uri,
-      altText: openidCredentialDisplay.logo?.alt_text,
+      url: asString(logo.url) ?? asString(logo.uri),
+      altText: asString(logo.alt_text),
     }
   }
 
@@ -140,28 +179,26 @@ function getCredentialDisplay(
   const credentialDisplay: Partial<CredentialDisplay> = {}
 
   if (openId4VcMetadata) {
-    const openidCredentialDisplay = findDisplay(openId4VcMetadata.credential.display)
-    credentialDisplay.name = openidCredentialDisplay?.name
-    credentialDisplay.description = openidCredentialDisplay?.description
-    credentialDisplay.textColor = openidCredentialDisplay?.text_color
-    credentialDisplay.backgroundColor = openidCredentialDisplay?.background_color
-    credentialDisplay.backgroundImage = openidCredentialDisplay?.background_image
+    const openidCredentialDisplay = findDisplay<OpenIdCredentialDisplayItem>(openId4VcMetadata.credential.display)
+    credentialDisplay.name = asString(openidCredentialDisplay?.name)
+    credentialDisplay.description = asString(openidCredentialDisplay?.description)
+    credentialDisplay.textColor = asString(openidCredentialDisplay?.text_color)
+    credentialDisplay.backgroundColor = asString(openidCredentialDisplay?.background_color)
+    credentialDisplay.backgroundImage = openidCredentialDisplay?.background_image && typeof openidCredentialDisplay.background_image === 'object'
       ? {
           url:
-            openidCredentialDisplay.background_image.url ??
-            (openidCredentialDisplay.background_image as { uri?: string }).uri,
-          altText: openidCredentialDisplay.background_image.alt_text,
+            asString((openidCredentialDisplay.background_image as OpenIdDisplayImage).url) ??
+            asString((openidCredentialDisplay.background_image as OpenIdDisplayImage).uri),
+          altText: asString((openidCredentialDisplay.background_image as OpenIdDisplayImage).alt_text),
         }
       : undefined
-    credentialDisplay.logo = openidCredentialDisplay?.logo
+    credentialDisplay.logo = openidCredentialDisplay?.logo && typeof openidCredentialDisplay.logo === 'object'
       ? {
-          url: openidCredentialDisplay.logo?.url ?? (openidCredentialDisplay.logo as { uri?: string }).uri,
-          altText: openidCredentialDisplay.logo?.alt_text,
+          url: asString((openidCredentialDisplay.logo as OpenIdDisplayImage).url) ?? asString((openidCredentialDisplay.logo as OpenIdDisplayImage).uri),
+          altText: asString((openidCredentialDisplay.logo as OpenIdDisplayImage).alt_text),
         }
       : undefined
-    credentialDisplay.primary_overlay_attribute = openidCredentialDisplay?.primary_overlay_attribute as
-      | string
-      | undefined
+    credentialDisplay.primary_overlay_attribute = asString(openidCredentialDisplay?.primary_overlay_attribute)
   }
 
   return credentialDisplay
@@ -222,20 +259,20 @@ function getMdocCredentialDisplay(
   const credentialDisplay: Partial<CredentialDisplay> = {}
 
   if (openId4VcMetadata) {
-    const openidCredentialDisplay = findDisplay(openId4VcMetadata.credential.display)
+    const openidCredentialDisplay = findDisplay<OpenIdCredentialDisplayItem>(openId4VcMetadata.credential.display)
 
     if (openidCredentialDisplay) {
-      credentialDisplay.name = openidCredentialDisplay.name
-      credentialDisplay.description = openidCredentialDisplay.description
-      credentialDisplay.textColor = openidCredentialDisplay.text_color
-      credentialDisplay.backgroundColor = openidCredentialDisplay.background_color
+      credentialDisplay.name = asString(openidCredentialDisplay.name)
+      credentialDisplay.description = asString(openidCredentialDisplay.description)
+      credentialDisplay.textColor = asString(openidCredentialDisplay.text_color)
+      credentialDisplay.backgroundColor = asString(openidCredentialDisplay.background_color)
 
-      if (openidCredentialDisplay.background_image) {
+      if (openidCredentialDisplay.background_image && typeof openidCredentialDisplay.background_image === 'object') {
         credentialDisplay.backgroundImage = {
           url:
-            openidCredentialDisplay.background_image.url ??
-            (openidCredentialDisplay.background_image as { uri?: string }).uri,
-          altText: openidCredentialDisplay.background_image.alt_text,
+            asString((openidCredentialDisplay.background_image as OpenIdDisplayImage).url) ??
+            asString((openidCredentialDisplay.background_image as OpenIdDisplayImage).uri),
+          altText: asString((openidCredentialDisplay.background_image as OpenIdDisplayImage).alt_text),
         }
       }
 
@@ -337,13 +374,13 @@ export function filterAndMapSdJwtKeys(sdJwtVcPayload: Record<string, unknown>) {
 }
 
 export function getCredentialForDisplay(
-  credentialRecord: W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+  credentialRecord: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
 ): W3cCredentialDisplay {
   if (credentialRecord instanceof SdJwtVcRecord) {
     // FIXME: we should probably add a decode method on the SdJwtVcRecord
     // as you now need the agent context to decode the sd-jwt vc, while that's
     // not really needed
-    const { disclosures, jwt } = decodeSdJwtSync(credentialRecord.compactSdJwtVc, (data, alg) => Hasher.hash(data, alg))
+    const { disclosures, jwt } = decodeSdJwtSync(credentialRecord.encoded, (data, alg) => Hasher.hash(data, alg))
     const decodedPayload: Record<string, unknown> = getClaimsSync(jwt.payload, disclosures, (data, alg) =>
       Hasher.hash(data, alg)
     )
@@ -363,7 +400,7 @@ export function getCredentialForDisplay(
       },
       attributes: mapped.visibleProperties,
       metadata: mapped.metadata,
-      claimFormat: ClaimFormat.SdJwtVc,
+      claimFormat: ClaimFormat.SdJwtW3cVc,
       validUntil: mapped.raw.validUntil,
       validFrom: mapped.raw.validFrom,
       credentialSubject: openId4VcMetadata?.credential.credential_subject,
@@ -375,7 +412,7 @@ export function getCredentialForDisplay(
     const issuerDisplay = getOpenId4VcIssuerDisplay(openId4VcMetadata)
     const credentialDisplay = getMdocCredentialDisplay({}, openId4VcMetadata)
 
-    const mdocInstance = Mdoc.fromBase64Url(credentialRecord.base64Url)
+    const mdocInstance = Mdoc.fromBase64Url(credentialRecord.encoded)
     const attributes = Object.fromEntries(
       Object.values(mdocInstance.issuerSignedNamespaces).flatMap((v) =>
         Object.entries(v).map(([key, value]) => [key, recursivelyMapAttribues(value)])
@@ -403,11 +440,60 @@ export function getCredentialForDisplay(
     }
   }
 
-  const credential = JsonTransformer.toJSON(
-    credentialRecord.credential.claimFormat === ClaimFormat.JwtVc
-      ? credentialRecord.credential.credential
-      : credentialRecord.credential
-  ) as W3cCredentialJson
+  if (credentialRecord instanceof W3cV2CredentialRecord) {
+    const openId4VcMetadata = getOpenId4VcCredentialMetadata(credentialRecord)
+    const issuerDisplay = getOpenId4VcIssuerDisplay(openId4VcMetadata)
+
+    const firstCredential = credentialRecord.firstCredential as unknown as {
+      resolvedCredential?: Record<string, unknown>
+      claimFormat: ClaimFormat
+    }
+    const resolvedCredential = firstCredential.resolvedCredential ?? {}
+
+    const credentialDisplay = getCredentialDisplay(resolvedCredential, openId4VcMetadata)
+
+    const credentialSubjectRaw = (resolvedCredential as { credentialSubject?: unknown }).credentialSubject
+    const credentialAttributes =
+      Array.isArray(credentialSubjectRaw) ? ((credentialSubjectRaw[0] ?? {}) as Record<string, unknown>) : (credentialSubjectRaw as Record<string, unknown> | undefined)
+
+    const issuerId = asString((resolvedCredential as { issuerId?: unknown }).issuerId)
+    const subjectIds = (resolvedCredential as { credentialSubjectIds?: unknown }).credentialSubjectIds
+    const holderId =
+      Array.isArray(subjectIds) && typeof subjectIds[0] === 'string' ? (subjectIds[0] as string) : undefined
+
+    const types = (resolvedCredential as { type?: unknown }).type
+    const lastType =
+      Array.isArray(types) && typeof types[types.length - 1] === 'string' ? (types[types.length - 1] as string) : undefined
+
+    const issuanceDate = asString((resolvedCredential as { issuanceDate?: unknown }).issuanceDate)
+    const expirationDate = asString((resolvedCredential as { expirationDate?: unknown }).expirationDate)
+
+    return {
+      id: `w3c-credential-${credentialRecord.id}` satisfies CredentialForDisplayId,
+      createdAt: credentialRecord.createdAt,
+      display: {
+        ...credentialDisplay,
+        name: credentialDisplay.name ?? 'Credential',
+        issuer: issuerDisplay,
+      },
+      attributes: (credentialAttributes ?? {}) as any,
+      metadata: {
+        holder: holderId,
+        issuer: issuerId ?? 'Unknown',
+        type: lastType ?? 'Credential',
+        issuedAt: issuanceDate ? formatDate(new Date(issuanceDate)) : undefined,
+        validUntil: expirationDate ? formatDate(new Date(expirationDate)) : undefined,
+        validFrom: issuanceDate ? formatDate(new Date(issuanceDate)) : undefined,
+      } satisfies CredentialMetadata,
+      claimFormat: firstCredential.claimFormat,
+      validUntil: expirationDate ? new Date(expirationDate) : undefined,
+      validFrom: issuanceDate ? new Date(issuanceDate) : undefined,
+      credentialSubject: openId4VcMetadata?.credential.credential_subject,
+    }
+  }
+
+  const firstCredential = credentialRecord.firstCredential
+  const credential = firstCredential.jsonCredential as W3cCredentialJson
 
   const openId4VcMetadata = getOpenId4VcCredentialMetadata(credentialRecord)
   const issuerDisplay = getW3cIssuerDisplay(credential, openId4VcMetadata)
@@ -428,21 +514,21 @@ export function getCredentialForDisplay(
     credential,
     attributes: credentialAttributes,
     metadata: {
-      holder: credentialRecord.credential.credentialSubjectIds[0],
-      issuer: credentialRecord.credential.issuerId,
-      type: credentialRecord.credential.type[credentialRecord.credential.type.length - 1],
-      issuedAt: formatDate(new Date(credentialRecord.credential.issuanceDate)),
-      validUntil: credentialRecord.credential.expirationDate
-        ? formatDate(new Date(credentialRecord.credential.expirationDate))
+      holder: firstCredential.credentialSubjectIds[0],
+      issuer: firstCredential.issuerId,
+      type: firstCredential.type[firstCredential.type.length - 1],
+      issuedAt: formatDate(new Date(firstCredential.issuanceDate)),
+      validUntil: firstCredential.expirationDate
+        ? formatDate(new Date(firstCredential.expirationDate))
         : undefined,
       validFrom: undefined,
     } satisfies CredentialMetadata,
-    claimFormat: credentialRecord.credential.claimFormat,
-    validUntil: credentialRecord.credential.expirationDate
-      ? new Date(credentialRecord.credential.expirationDate)
+    claimFormat: firstCredential.claimFormat,
+    validUntil: firstCredential.expirationDate
+      ? new Date(firstCredential.expirationDate)
       : undefined,
-    validFrom: credentialRecord.credential.issuanceDate
-      ? new Date(credentialRecord.credential.issuanceDate)
+    validFrom: firstCredential.issuanceDate
+      ? new Date(firstCredential.issuanceDate)
       : undefined,
     credentialSubject: openId4VcMetadata?.credential.credential_subject,
   }

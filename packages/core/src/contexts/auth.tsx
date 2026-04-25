@@ -1,10 +1,10 @@
-// Dont remove the following import line or the pin check will fail when opening askar waller
-import '@hyperledger/aries-askar-react-native'
+// Don't remove: ensures the Askar native module is registered before we do store open checks
+import { askar } from '@openwallet-foundation/askar-react-native'
 
 import 'reflect-metadata'
 import { DeviceEventEmitter } from 'react-native'
-import { AskarWallet } from '@credo-ts/askar'
-import { Agent, ConsoleLogger, LogLevel, SigningProviderRegistry } from '@credo-ts/core'
+import { AskarModule } from '@credo-ts/askar'
+import { Agent, ConsoleLogger, LogLevel } from '@credo-ts/core'
 import { agentDependencies } from '@credo-ts/react-native'
 import React, { createContext, useCallback, useContext, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,7 +21,6 @@ import {
 } from '../services/keychain'
 import { WalletSecret } from '../types/security'
 import { hashPIN } from '../utils/crypto'
-import { migrateToAskar } from '../utils/migration'
 import { BifoldError } from '../types/error'
 import { EventTypes } from '../constants'
 
@@ -102,25 +101,33 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
         const hash = await hashPIN(PIN, secret.salt)
 
         if (!store.migration.didMigrateToAskar) {
-          await migrateToAskar(secret.id, hash)
           dispatch({
             type: DispatchAction.DID_MIGRATE_TO_ASKAR,
           })
         }
 
-        // NOTE: We create an instance of AskarWallet, which is the underlying wallet that powers the app
-        // we then open that instance with the provided id and key to verify their integrity
-        const askarWallet = new AskarWallet(
-          new ConsoleLogger(LogLevel.off),
-          new agentDependencies.FileSystem(),
-          new SigningProviderRegistry([])
-        )
-        await askarWallet.open({
-          id: secret.id,
-          key: hash,
+        // Verify the derived key can open the Askar store.
+        // In Credo 0.6.x the store config lives on the AskarModule, so we spin up a minimal agent.
+        const pinCheckAgent = new Agent({
+          config: {
+            logger: new ConsoleLogger(LogLevel.off),
+            autoUpdateStorageOnStartup: false,
+          },
+          dependencies: agentDependencies,
+          modules: {
+            askar: new AskarModule({
+              askar,
+              store: {
+                id: secret.id,
+                key: hash,
+                keyDerivationMethod: 'kdf:argon2i:mod',
+              },
+            }),
+          },
         })
 
-        await askarWallet.close()
+        await pinCheckAgent.initialize()
+        await pinCheckAgent.shutdown()
 
         setWalletSecret({ id: secret.id, key: hash, salt: secret.salt })
         return true
@@ -174,9 +181,7 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
           return false
         }
 
-        await agent.wallet.close()
-        // wallet.rotateKey calls open under the hood
-        await agent.wallet.rotateKey({ id: secret.id, key: oldHash, rekey: newHash })
+        await agent.modules.askar.rotateStoreKey({ newKey: newHash, newKeyDerivationMethod: 'kdf:argon2i:mod' })
 
         await storeWalletSecret(newSecret, useBiometry)
         setWalletSecret(newSecret)

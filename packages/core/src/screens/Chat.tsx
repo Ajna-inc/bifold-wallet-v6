@@ -1,4 +1,4 @@
-import { BasicMessageRepository, ConnectionRecord } from '@credo-ts/core'
+import { DidCommBasicMessageRepository, DidCommConnectionRecord } from '@credo-ts/didcomm'
 import { useAgent, useBasicMessagesByConnectionId, useConnectionById } from '@credo-ts/react-hooks'
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import { useHeaderHeight } from '@react-navigation/elements'
@@ -22,6 +22,7 @@ import { useKemKeyExchange } from '../hooks/useKemKeyExchange'
 import { Role } from '../types/chat'
 import { BasicMessageMetadata, basicMessageCustomMetadata } from '../types/metadata'
 import { RootStackParams, ContactStackParams, Screens, Stacks } from '../types/navigators'
+import type { BifoldAgent } from '../utils/agent'
 import { getConnectionName } from '../utils/helpers'
 
 type ChatProps = StackScreenProps<ContactStackParams, Screens.Chat> | StackScreenProps<RootStackParams, Screens.Chat>
@@ -36,7 +37,7 @@ const Chat: React.FC<ChatProps> = ({ route }) => {
   const { t } = useTranslation()
   const { agent } = useAgent()
   const navigation = useNavigation<StackNavigationProp<RootStackParams | ContactStackParams>>()
-  const connection = useConnectionById(connectionId) as ConnectionRecord
+  const connection = useConnectionById(connectionId) as DidCommConnectionRecord
   const basicMessages = useBasicMessagesByConnectionId(connectionId)
   const chatMessages = useChatMessagesByConnection(connection)
   const isFocused = useIsFocused()
@@ -76,7 +77,7 @@ const Chat: React.FC<ChatProps> = ({ route }) => {
       const meta = msg.metadata.get(BasicMessageMetadata.customMetadata) as basicMessageCustomMetadata
       if (agent && !meta?.seen) {
         msg.metadata.set(BasicMessageMetadata.customMetadata, { ...meta, seen: true })
-        const basicMessageRepository = agent.context.dependencyManager.resolve(BasicMessageRepository)
+        const basicMessageRepository = agent.context.dependencyManager.resolve(DidCommBasicMessageRepository)
         basicMessageRepository.update(agent.context, msg)
       }
     })
@@ -84,7 +85,9 @@ const Chat: React.FC<ChatProps> = ({ route }) => {
 
   const onSend = useCallback(
     async (messages: IMessage[]) => {
-      await agent?.basicMessages.sendMessage(connectionId, messages[0].text)
+      if (!agent) return
+      const bifoldAgent = agent as unknown as BifoldAgent
+      await bifoldAgent.basicMessages.sendMessage(connectionId, messages[0].text)
     },
     [agent, connectionId]
   )

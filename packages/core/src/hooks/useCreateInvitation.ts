@@ -1,9 +1,10 @@
-import { OutOfBandInvitation } from '@credo-ts/core'
+import { DidCommOutOfBandInvitation as OutOfBandInvitation } from '@credo-ts/didcomm'
 import { useAgent } from '@credo-ts/react-hooks'
 import { useCallback, useState } from 'react'
 
 import { useStore } from '../contexts/store'
 import { TOKENS, useServices } from '../container-api'
+import type { BifoldAgent } from '../utils/agent'
 
 export interface CreateInvitationResult {
   invitationUrl: string
@@ -25,7 +26,8 @@ export interface UseCreateInvitationReturn {
  * allowing others to connect to this mobile wallet.
  */
 export const useCreateInvitation = (): UseCreateInvitationReturn => {
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent | undefined
   const [store] = useStore()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
 

@@ -1,55 +1,56 @@
 import {
-  AnonCredsCredentialFormatService,
+  AnonCredsDidCommCredentialFormatService,
   AnonCredsModule,
-  AnonCredsProofFormatService,
-  DataIntegrityCredentialFormatService,
-  LegacyIndyCredentialFormatService,
-  LegacyIndyProofFormatService,
-  V1CredentialProtocol,
-  V1ProofProtocol
+  AnonCredsDidCommProofFormatService,
+  DataIntegrityDidCommCredentialFormatService,
+  LegacyIndyDidCommCredentialFormatService,
+  LegacyIndyDidCommProofFormatService,
 } from '@credo-ts/anoncreds'
 import { AskarModule } from '@credo-ts/askar'
 import {
   Agent,
-  AutoAcceptCredential,
-  AutoAcceptProof,
-  BasicMessagesModule,
-  ConnectionsModule,
-  CredentialsModule,
   DidsModule,
-  DifPresentationExchangeProofFormatService,
   JwkDidResolver,
   KeyDidResolver,
-  MediationRecipientModule,
-  MediatorPickupStrategy,
   PeerDidResolver,
-  ProofsModule,
-  V2CredentialProtocol,
-  V2ProofProtocol,
   WebDidResolver,
   JwkDidRegistrar,
   KeyDidRegistrar,
 } from '@credo-ts/core'
+import {
+  DidCommAutoAcceptCredential,
+  DidCommAutoAcceptProof,
+  DidCommCredentialV2Protocol,
+  DidCommHttpOutboundTransport,
+  type DidCommApi,
+  DidCommMediatorPickupStrategy,
+  DidCommDifPresentationExchangeProofFormatService,
+  DidCommModule,
+  DidCommProofV2Protocol,
+  DidCommWsOutboundTransport,
+} from '@credo-ts/didcomm'
 import Config from 'react-native-config'
 import { IndyVdrAnonCredsRegistry, IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
 import { indyVdr } from '@hyperledger/indy-vdr-react-native'
 import { OpenId4VcHolderModule } from '@credo-ts/openid4vc'
 import { PushNotificationsApnsModule, PushNotificationsFcmModule } from '@credo-ts/push-notifications'
-import {  WebvhDidResolver } from '@credo-ts/webvh'
+import { WebVhDidResolver } from '@credo-ts/webvh'
 import { useAgent } from '@credo-ts/react-hooks'
 import { anoncreds } from '@hyperledger/anoncreds-react-native' 
-import { ariesAskar } from '@hyperledger/aries-askar-react-native'
+import { askar } from '@openwallet-foundation/askar-react-native'
 import { EthereumLedgerService, KanonAnonCredsRegistry, KanonDIDRegistrar, KanonDIDResolver, KanonModule, KanonModuleConfig } from 'kanon-react-native'
 import { WorkflowModule } from '@ajna-inc/workflow'
 import { WebRTCModule } from '@ajna-inc/webrtc'
 
 interface GetAgentModulesOptions {
+  walletId: string
+  walletKey: string
   indyNetworks?: IndyVdrPoolConfig[]
   mediatorInvitationUrl?: string
   txnCache?: { capacity: number; expiryOffsetMs: number; path?: string }
 }
 
-export type BifoldAgent = Agent<ReturnType<typeof getAgentModules>>
+export type BifoldAgent = Agent<any> & DidCommApi<any>
 
 /**
  * Constructs the modules to be used in the agent setup
@@ -58,9 +59,9 @@ export type BifoldAgent = Agent<ReturnType<typeof getAgentModules>>
  * @param txnCache optional local cache config for indyvdr
  * @returns modules to be used in agent setup
  */
-export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache: _txnCache }: GetAgentModulesOptions) {
-  const indyCredentialFormat = new LegacyIndyCredentialFormatService()
-  const indyProofFormat = new LegacyIndyProofFormatService()
+export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInvitationUrl, txnCache: _txnCache }: GetAgentModulesOptions) {
+  const indyCredentialFormat = new LegacyIndyDidCommCredentialFormatService()
+  const indyProofFormat = new LegacyIndyDidCommProofFormatService()
   const kanonRpcUrl = Config.KANON_RPC_URL
 
   const ethConfig = new KanonModuleConfig({
@@ -76,56 +77,65 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
   const ledgerService = new EthereumLedgerService(ethConfig);
   return {
     askar: new AskarModule({
-      ariesAskar,
+      askar,
+      store: {
+        id: walletId,
+        key: walletKey,
+        keyDerivationMethod: 'kdf:argon2i:mod',
+      },
     }),
     indyVdr: new IndyVdrModule({
       indyVdr,
       networks: indyNetworks as [IndyVdrPoolConfig, ...IndyVdrPoolConfig[]],
     }),
     anoncreds: new AnonCredsModule({
-      anoncreds,
+      // TODO: upgrade @hyperledger/anoncreds-react-native to align @hyperledger/anoncreds-shared versions (0.3.x)
+      anoncreds: anoncreds as any,
       registries: [new IndyVdrAnonCredsRegistry(), new KanonAnonCredsRegistry()],
     }),
-    connections: new ConnectionsModule({
-      autoAcceptConnections: true,
-    }),
-    credentials: new CredentialsModule({
-      autoAcceptCredentials: AutoAcceptCredential.ContentApproved,
-      credentialProtocols: [
-        new V1CredentialProtocol({ indyCredentialFormat }),
-        new V2CredentialProtocol({
-          credentialFormats: [
-            indyCredentialFormat,
-            new AnonCredsCredentialFormatService(),
-            new DataIntegrityCredentialFormatService(),
-          ],
-        }),
-      ],
-    }),
-    proofs: new ProofsModule({
-      autoAcceptProofs: AutoAcceptProof.ContentApproved,
-      proofProtocols: [
-        new V1ProofProtocol({ indyProofFormat }),
-        new V2ProofProtocol({
-          proofFormats: [
-            indyProofFormat,
-            new AnonCredsProofFormatService(),
-            new DifPresentationExchangeProofFormatService(),
-          ],
-        }),
-      ],
+    didcomm: new DidCommModule({
+      transports: {
+        outbound: [new DidCommWsOutboundTransport(), new DidCommHttpOutboundTransport()],
+      },
+      connections: {
+        autoAcceptConnections: true,
+      },
+      credentials: {
+        autoAcceptCredentials: DidCommAutoAcceptCredential.ContentApproved,
+        credentialProtocols: [
+          new DidCommCredentialV2Protocol({
+            credentialFormats: [
+              indyCredentialFormat,
+              new AnonCredsDidCommCredentialFormatService(),
+              new DataIntegrityDidCommCredentialFormatService(),
+            ],
+          }),
+        ],
+      },
+      proofs: {
+        autoAcceptProofs: DidCommAutoAcceptProof.ContentApproved,
+        proofProtocols: [
+          new DidCommProofV2Protocol({
+            proofFormats: [
+              indyProofFormat,
+              new AnonCredsDidCommProofFormatService(),
+              new DidCommDifPresentationExchangeProofFormatService(),
+            ],
+          }),
+        ],
+      },
+      mediationRecipient: {
+        mediatorInvitationUrl: mediatorInvitationUrl,
+        mediatorPickupStrategy: DidCommMediatorPickupStrategy.Implicit,
+      },
     }),
     kanon: new KanonModule(ethConfig),
-    mediationRecipient: new MediationRecipientModule({
-      mediatorInvitationUrl: mediatorInvitationUrl,
-      mediatorPickupStrategy: MediatorPickupStrategy.Implicit,
-    }),
     pushNotificationsFcm: new PushNotificationsFcmModule(),
     pushNotificationsApns: new PushNotificationsApnsModule(),
     openId4VcHolder: new OpenId4VcHolderModule(),
     dids: new DidsModule({
       resolvers: [
-        new WebvhDidResolver(),
+        new WebVhDidResolver(),
         new WebDidResolver(),
         new JwkDidResolver(),
         new KeyDidResolver(),
@@ -134,7 +144,6 @@ export function getAgentModules({ indyNetworks, mediatorInvitationUrl, txnCache:
       ],
       registrars: [new JwkDidRegistrar(), new KeyDidRegistrar(), new KanonDIDRegistrar(ledgerService)],
     }),
-    basicMessages: new BasicMessagesModule(),
     workflow: new WorkflowModule({
       enableProblemReport: true,
       enablePaymentsEventMapping: false,

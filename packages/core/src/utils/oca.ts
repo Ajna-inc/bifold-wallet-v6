@@ -1,5 +1,5 @@
-import { CredentialExchangeRecord } from '@credo-ts/core'
-import { AnonCredsProofRequestTemplatePayloadData, CredentialSharedProofData } from '@bifold/verifier'
+import { DidCommCredentialExchangeRecord } from '@credo-ts/didcomm'
+import type { AnonCredsProofRequestTemplatePayloadData, CredentialSharedProofData } from '@bifold/verifier'
 import {
   Attribute,
   CredentialOverlay,
@@ -74,7 +74,7 @@ export const buildFieldsFromW3cCredsCredential = (
   )
 }
 
-export const buildFieldsFromAnonCredsCredential = (credential: CredentialExchangeRecord): Array<Field> => {
+export const buildFieldsFromAnonCredsCredential = (credential: DidCommCredentialExchangeRecord): Array<Field> => {
   return credential?.credentialAttributes?.map((attr) => new Attribute(attr)) || []
 }
 

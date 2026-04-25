@@ -1,4 +1,4 @@
-import { BasicMessageRepository, ConnectionRecord } from '@credo-ts/core'
+import { DidCommBasicMessageRepository as BasicMessageRepository, DidCommConnectionRecord as ConnectionRecord } from '@credo-ts/didcomm'
 import { useAgent, useBasicMessagesByConnectionId, useConnectionById } from '@credo-ts/react-hooks'
 import { CommonActions, useIsFocused, useNavigation } from '@react-navigation/native'
 import { StackNavigationProp, StackScreenProps } from '@react-navigation/stack'
@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GiftedChat, IMessage, InputToolbar, Composer, Send } from 'react-native-gifted-chat'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 
+import type { BifoldAgent } from '../../utils/agent'
 import { useNetwork } from '../../contexts/network'
 import { useStore } from '../../contexts/store'
 import { useChatMessagesByConnection } from '../../hooks/chat-messages'
@@ -39,7 +40,8 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const { connectionId } = route.params
   const [store] = useStore()
   const { t } = useTranslation()
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent
   const navigation = useNavigation<StackNavigationProp<ContactStackParams & RootStackParams>>()
   const connection = useConnectionById(connectionId) as ConnectionRecord
   const basicMessages = useBasicMessagesByConnectionId(connectionId)

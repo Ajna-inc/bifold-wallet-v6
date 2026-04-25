@@ -1,6 +1,8 @@
-import { Agent, MediationRecord } from '@credo-ts/core'
+import { DidCommMediationRecord } from '@credo-ts/didcomm'
 
-export const isMediatorInvitation = async (agent: Agent, url: string): Promise<boolean> => {
+import { BifoldAgent } from './agent'
+
+export const isMediatorInvitation = async (agent: BifoldAgent, url: string): Promise<boolean> => {
   try {
     const invitation = await agent.oob.parseInvitation(url)
     if (!invitation) {
@@ -20,9 +22,9 @@ export const isMediatorInvitation = async (agent: Agent, url: string): Promise<b
 }
 
 const provisionMediationRecordFromMediatorUrl = async (
-  agent: Agent,
+  agent: BifoldAgent,
   url: string
-): Promise<MediationRecord | undefined> => {
+): Promise<DidCommMediationRecord | undefined> => {
   try {
     agent.config.logger.info(`Provisioning mediator from URL: ${url}`)
     const invitation = await agent.oob.parseInvitation(url)
@@ -40,6 +42,7 @@ const provisionMediationRecordFromMediatorUrl = async (
       agent.config.logger.warn(`No connection found for out-of-band record: ${outOfBandRecord?.id}`)
       const invite = await agent.oob.parseInvitation(url)
       const { connectionRecord: newConnection } = await agent.oob.receiveInvitation(invite, {
+        label: 'Bifold Wallet',
         autoAcceptConnection: true,
         autoAcceptInvitation: true,
       })
@@ -66,7 +69,7 @@ const provisionMediationRecordFromMediatorUrl = async (
   }
 }
 
-export const setMediationToDefault = async (agent: Agent, mediatorUrl: string) => {
+export const setMediationToDefault = async (agent: BifoldAgent, mediatorUrl: string) => {
   const mediationRecord = await provisionMediationRecordFromMediatorUrl(agent, mediatorUrl)
   if (!mediationRecord) {
     agent.config.logger.error(`No connection record found for mediator URL: ${mediatorUrl}`)

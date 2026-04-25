@@ -1,11 +1,11 @@
 import {
-  BasicMessageRecord,
-  ConnectionRecord,
-  CredentialExchangeRecord,
-  CredentialState,
-  ProofExchangeRecord,
-  ProofState,
-} from '@credo-ts/core'
+  DidCommBasicMessageRecord as BasicMessageRecord,
+  DidCommConnectionRecord as ConnectionRecord,
+  DidCommCredentialExchangeRecord as CredentialExchangeRecord,
+  DidCommCredentialState as CredentialState,
+  DidCommProofExchangeRecord as ProofExchangeRecord,
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
 import { useBasicMessagesByConnectionId } from '@credo-ts/react-hooks'
 import { isPresentationReceived } from '@bifold/verifier'
 import { useNavigation } from '@react-navigation/native'
@@ -109,7 +109,7 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
       }
       const msgText = (
         <ThemedText style={role === Role.me ? theme.rightText : theme.leftText}>
-          {record.content.split(linkRegex).map((split, i) => {
+          {record.content.split(linkRegex).map((split: string, i: number) => {
             if (i < links.length) {
               const link = links[i]
               return (

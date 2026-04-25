@@ -2,16 +2,14 @@ import {
   AnonCredsCredentialsForProofRequest,
   AnonCredsRequestedAttributeMatch,
   AnonCredsRequestedPredicateMatch,
-  V1RequestPresentationMessage,
 } from '@credo-ts/anoncreds'
+import { DifPexInputDescriptorToCredentials, CredoError } from '@credo-ts/core'
 import {
-  CredentialExchangeRecord,
+  DidCommCredentialExchangeRecord as CredentialExchangeRecord,
   CredentialRecordBinding,
-  DifPexInputDescriptorToCredentials,
-  CredoError,
-  V2RequestPresentationMessage,
-  ProofState,
-} from '@credo-ts/core'
+  DidCommRequestPresentationV2Message as V2RequestPresentationMessage,
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
 import { useConnectionById, useProofById } from '@credo-ts/react-hooks'
 import { Attribute, Predicate } from '@bifold/oca/build/legacy'
 import { useIsFocused } from '@react-navigation/native'
@@ -454,7 +452,7 @@ const ProofRequest: React.FC<ProofRequestProps> = ({ navigation, proofId }) => {
           return
         }
 
-        let message: V2RequestPresentationMessage | V1RequestPresentationMessage | null | undefined
+        let message: V2RequestPresentationMessage | null | undefined
         try {
           message = await agent?.proofs.findRequestMessage(proofId)
         } catch (error) {
@@ -499,10 +497,10 @@ const ProofRequest: React.FC<ProofRequestProps> = ({ navigation, proofId }) => {
             if (!selectedRecord) throw new Error(t('ProofRequest.CredentialMetadataNotFound'))
             return [descriptorId, [selectedRecord.record]]
           })
-        )
+        ) as unknown as DifPexInputDescriptorToCredentials
 
         await agent.proofs.acceptRequest({
-          proofRecordId: proof.id,
+          proofExchangeRecordId: proof.id,
           proofFormats: { presentationExchange: { credentials: selectedCredentials } },
         })
 
@@ -549,7 +547,7 @@ const ProofRequest: React.FC<ProofRequestProps> = ({ navigation, proofId }) => {
       }
 
       await agent.proofs.acceptRequest({
-        proofRecordId: proof.id,
+        proofExchangeRecordId: proof.id,
         proofFormats: automaticRequestedCreds.proofFormats,
       })
       if (proof.connectionId && goalCode?.endsWith('verify.once')) {
@@ -584,10 +582,10 @@ const ProofRequest: React.FC<ProofRequestProps> = ({ navigation, proofId }) => {
         const connection = await agent.connections.findById(connectionId)
 
         if (connection) {
-          await agent.proofs.sendProblemReport({ proofRecordId: proof.id, description: t('ProofRequest.Declined') })
+          await agent.proofs.sendProblemReport({ proofExchangeRecordId: proof.id, description: t('ProofRequest.Declined') })
         }
 
-        await agent.proofs.declineRequest({ proofRecordId: proof.id })
+        await agent.proofs.declineRequest({ proofExchangeRecordId: proof.id })
 
         if (connectionId && goalCode?.endsWith('verify.once')) {
           agent.connections.deleteById(connectionId)
@@ -620,8 +618,8 @@ const ProofRequest: React.FC<ProofRequestProps> = ({ navigation, proofId }) => {
       toggleCancelModalVisible()
 
       if (agent && proof) {
-        await agent.proofs.sendProblemReport({ proofRecordId: proof.id, description: t('ProofRequest.Declined') })
-        await agent.proofs.declineRequest({ proofRecordId: proof.id })
+        await agent.proofs.sendProblemReport({ proofExchangeRecordId: proof.id, description: t('ProofRequest.Declined') })
+        await agent.proofs.declineRequest({ proofExchangeRecordId: proof.id })
 
         if (proof.connectionId && goalCode?.endsWith('verify.once')) {
           agent.connections.deleteById(proof.connectionId)

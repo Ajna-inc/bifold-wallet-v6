@@ -1,4 +1,4 @@
-import { CredentialPreviewAttribute } from '@credo-ts/core'
+import { DidCommCredentialPreviewAttribute as CredentialPreviewAttribute } from '@credo-ts/didcomm'
 import { useCredentialById, useConnectionById } from '@credo-ts/react-hooks'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -79,7 +79,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
         setLoading(true)
         const formatData = await agent.credentials.getFormatData(credential.id)
         const { offer, offerAttributes } = formatData
-        const offerData = offer?.anoncreds ?? offer?.indy
+        const offerData = (offer?.anoncreds ?? offer?.indy) as { schema_id?: string; cred_def_id?: string } | undefined
 
         // Ensure metadata is cached
         if (offerData) {
@@ -157,7 +157,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
       setButtonsVisible(false)
       setAcceptModalVisible(true)
 
-      await agent.credentials.acceptOffer({ credentialRecordId: credential.id })
+      await agent.credentials.acceptOffer({ credentialExchangeRecordId: credential.id })
       if (historyEventsLogger.logAttestationAccepted) {
         await logHistoryRecord(HistoryCardType.CardAccepted)
       }
@@ -191,7 +191,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
 
                 if (conn) {
                   await agent.credentials.sendProblemReport({
-                    credentialRecordId: credential.id,
+                    credentialExchangeRecordId: credential.id,
                     description: t('CredentialOffer.Declined'),
                   })
                 }

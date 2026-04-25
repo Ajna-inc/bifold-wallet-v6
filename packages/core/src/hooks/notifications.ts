@@ -1,15 +1,18 @@
 import {
-  BasicMessageRecord,
-  CredentialExchangeRecord as CredentialRecord,
-  CredentialState,
   MdocRecord,
-  ProofExchangeRecord,
-  ProofState,
   SdJwtVcRecord,
   W3cCredentialRecord,
+  W3cV2CredentialRecord,
 } from '@credo-ts/core'
+import {
+  DidCommBasicMessageRecord as BasicMessageRecord,
+  DidCommCredentialExchangeRecord as CredentialRecord,
+  DidCommCredentialState as CredentialState,
+  DidCommProofExchangeRecord as ProofExchangeRecord,
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
 import { useBasicMessages, useCredentialByState, useProofByState } from '@credo-ts/react-hooks'
-import { ProofCustomMetadata, ProofMetadata } from '@bifold/verifier'
+import type { ProofCustomMetadata } from '@bifold/verifier'
 import { useEffect, useState } from 'react'
 import type { WorkflowInstanceRecord } from '@ajna-inc/workflow'
 
@@ -82,7 +85,7 @@ export const useNotifications = ({
         return false
       }
 
-      const metadata = proof.metadata.get(ProofMetadata.customMetadata) as ProofCustomMetadata
+      const metadata = proof.metadata.get('customMetadata') as ProofCustomMetadata
 
       return !metadata?.details_seen
     })
@@ -96,7 +99,12 @@ export const useNotifications = ({
     })
 
     const openIDCreds: Array<
-      SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VciPendingCredentialOffer | OpenId4VPRequestRecord
+      | SdJwtVcRecord
+      | W3cCredentialRecord
+      | W3cV2CredentialRecord
+      | MdocRecord
+      | OpenId4VciPendingCredentialOffer
+      | OpenId4VPRequestRecord
     > = []
     if (openIDCredRecieved) {
       openIDCreds.push(openIDCredRecieved)

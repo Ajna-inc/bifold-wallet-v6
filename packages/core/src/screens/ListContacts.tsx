@@ -1,4 +1,4 @@
-import { ConnectionRecord, ConnectionType, DidExchangeState } from '@credo-ts/core'
+import { DidCommConnectionRecord as ConnectionRecord, DidCommConnectionType as ConnectionType, DidCommDidExchangeState as DidExchangeState } from '@credo-ts/didcomm'
 import { useAgent, useConnections } from '@credo-ts/react-hooks'
 import { StackNavigationProp } from '@react-navigation/stack'
 import React, { useCallback, useEffect, useState } from 'react'

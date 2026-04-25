@@ -1,17 +1,13 @@
 import {
   Agent,
-  JwaSignatureAlgorithm,
-  Mdoc,
   MdocRecord,
   SdJwtVcRecord,
   W3cCredentialRecord,
-  W3cJsonLdVerifiableCredential,
-  W3cJwtVerifiableCredential,
+  W3cV2CredentialRecord,
 } from '@credo-ts/core'
 import { RefreshResponse } from '../types'
 import {
   OpenId4VciCredentialBindingOptions,
-  OpenId4VciCredentialSupportedWithId,
   OpenId4VciResolvedCredentialOffer,
 } from '@credo-ts/openid4vc'
 import { customCredentialBindingResolver } from '../offerResolve'
@@ -27,7 +23,7 @@ import { RefreshStatus } from './types'
 type ReissueWithAccessTokenInput = {
   agent: Agent
   logger: BifoldLogger
-  record?: SdJwtVcRecord | W3cCredentialRecord | MdocRecord
+  record?: SdJwtVcRecord | W3cCredentialRecord | MdocRecord | W3cV2CredentialRecord
   tokenResponse: RefreshResponse
   resolvedOffer?: OpenId4VciResolvedCredentialOffer
   clientId?: string
@@ -42,7 +38,7 @@ export async function reissueCredentialWithAccessToken({
   tokenResponse,
   clientId,
   pidSchemes,
-}: ReissueWithAccessTokenInput): Promise<W3cCredentialRecord | SdJwtVcRecord | MdocRecord | undefined> {
+}: ReissueWithAccessTokenInput): Promise<W3cCredentialRecord | SdJwtVcRecord | MdocRecord | W3cV2CredentialRecord | undefined> {
   if (!record) {
     throw new Error('No credential record provided for re-issuance.')
   }
@@ -63,55 +59,41 @@ export async function reissueCredentialWithAccessToken({
 
   logger.info('*** Starting to get new credential via re-issuance flow ***')
   // Request a **new** credential using the *existing* configuration id
-  const creds = await agent.modules.openId4VcHolder.requestCredentials({
+  const { credentials } = await agent.modules.openId4VcHolder.requestCredentials({
     resolvedCredentialOffer,
     accessToken: tokenResponse.access_token,
-    tokenType: tokenResponse.token_type || 'Bearer',
     cNonce: tokenResponse.c_nonce,
     clientId,
-    credentialsToRequest: [credentialConfigurationId],
+    credentialConfigurationIds: [credentialConfigurationId],
     verifyCredentialStatus: false, // you’ll check after storing
-    allowedProofOfPossessionSignatureAlgorithms: [JwaSignatureAlgorithm.EdDSA, JwaSignatureAlgorithm.ES256],
-    credentialBindingResolver: async (opts: OpenId4VciCredentialBindingOptions) =>
-      customCredentialBindingResolver({
+    allowedProofOfPossessionSignatureAlgorithms: ['EdDSA', 'ES256'],
+    credentialBindingResolver: async (opts: OpenId4VciCredentialBindingOptions) => {
+      return customCredentialBindingResolver({
         agent,
-        supportedDidMethods: opts.supportedDidMethods,
-        keyType: opts.keyType,
-        supportsAllDidMethods: opts.supportsAllDidMethods,
-        supportsJwk: opts.supportsJwk,
-        credentialFormat: opts.credentialFormat,
-        supportedCredentialId: opts.supportedCredentialId,
-        resolvedCredentialOffer: resolvedCredentialOffer,
+        resolvedCredentialOffer,
         pidSchemes,
-      }),
+        ...opts,
+      })
+    },
   })
 
   logger.info('*** New credential received via re-issuance flow ***.')
 
   // Normalize to your local record types
-  const [firstCredential] = creds
-  if (!firstCredential || typeof firstCredential === 'string') {
+  const [firstCredential] = credentials
+  if (!firstCredential) {
     throw new Error('Issuer returned empty or malformed credential on re-issuance.')
   }
 
-  let newRecord: SdJwtVcRecord | W3cCredentialRecord | MdocRecord
-  if ('compact' in firstCredential.credential) {
-    newRecord = new SdJwtVcRecord({ compactSdJwtVc: firstCredential.credential.compact })
-  } else if ((firstCredential as any)?.credential instanceof Mdoc) {
-    newRecord = new MdocRecord({ mdoc: firstCredential.credential })
-  } else {
-    newRecord = new W3cCredentialRecord({
-      credential: firstCredential.credential as W3cJwtVerifiableCredential | W3cJsonLdVerifiableCredential,
-      tags: {},
-    })
-  }
+  const newRecord = firstCredential.record
 
   const openId4VcMetadata = extractOpenId4VcCredentialMetadata(
-    resolvedCredentialOffer.offeredCredentials[0] as OpenId4VciCredentialSupportedWithId,
+    firstCredential.credentialConfiguration,
     {
-      id: resolvedCredentialOffer.metadata.issuer,
-      display: resolvedCredentialOffer.metadata.credentialIssuerMetadata.display,
-    }
+      id: resolvedCredentialOffer.credentialOfferPayload.credential_issuer,
+      display: resolvedCredentialOffer.metadata.credentialIssuer.display,
+    },
+    firstCredential.credentialConfigurationId
   )
 
   setOpenId4VcCredentialMetadata(newRecord, openId4VcMetadata)

@@ -1,4 +1,4 @@
-import { CredentialPreviewAttribute } from '@credo-ts/core'
+import { DidCommCredentialPreviewAttribute as CredentialPreviewAttribute } from '@credo-ts/didcomm'
 import { useCredentialById } from '@credo-ts/react-hooks'
 import { BrandingOverlay, MetaOverlay } from '@bifold/oca'
 import { Attribute, CredentialOverlay } from '@bifold/oca/build/legacy'
@@ -129,7 +129,7 @@ const CredentialOffer: React.FC<CredentialOfferProps> = ({ navigation, credentia
     const updateCredentialPreview = async () => {
       const { ...formatData } = await agent.credentials.getFormatData(credential.id)
       const { offer, offerAttributes } = formatData
-      const offerData = offer?.anoncreds ?? offer?.indy
+      const offerData = (offer?.anoncreds ?? offer?.indy) as { schema_id?: string; cred_def_id?: string } | undefined
 
       if (offerData) {
         await ensureCredentialMetadata(
@@ -219,7 +219,7 @@ const CredentialOffer: React.FC<CredentialOfferProps> = ({ navigation, credentia
 
       setAcceptModalVisible(true)
 
-      await agent.credentials.acceptOffer({ credentialRecordId: credential.id })
+      await agent.credentials.acceptOffer({ credentialExchangeRecordId: credential.id })
       if (historyEventsLogger.logAttestationAccepted) {
         const type = HistoryCardType.CardAccepted
         await logHistoryRecord(type)
@@ -241,7 +241,7 @@ const CredentialOffer: React.FC<CredentialOfferProps> = ({ navigation, credentia
 
         if (connection) {
           await agent.credentials.sendProblemReport({
-            credentialRecordId: credential.id,
+            credentialExchangeRecordId: credential.id,
             description: t('CredentialOffer.Declined'),
           })
         }

@@ -10,21 +10,22 @@ import {
   AnonCredsRequestedPredicateMatch,
   getCredentialsForAnonCredsProofRequest,
 } from '@credo-ts/anoncreds'
+import { Agent, parseDid } from '@credo-ts/core'
 import {
-  Agent,
-  BasicMessageRecord,
-  ConnectionRecord,
-  CredentialExchangeRecord,
-  CredentialState,
-  HandshakeProtocol,
-  ProofExchangeRecord,
-  ProofState,
-  parseDid,
-  OutOfBandRecord,
-  CredentialPreviewAttribute,
-  OutOfBandRole,
-} from '@credo-ts/core'
-import { BasicMessageRole } from '@credo-ts/core/build/modules/basic-messages/BasicMessageRole'
+  DidCommBasicMessageRole as BasicMessageRole,
+  DidCommCredentialState as CredentialState,
+  DidCommOutOfBandRole as OutOfBandRole,
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
+import type {
+  DidCommBasicMessageRecord as BasicMessageRecord,
+  DidCommConnectionRecord as ConnectionRecord,
+  DidCommCredentialExchangeRecord as CredentialExchangeRecord,
+  DidCommCredentialPreviewAttribute as CredentialPreviewAttribute,
+  DidCommHandshakeProtocol as HandshakeProtocol,
+  DidCommOutOfBandRecord as OutOfBandRecord,
+  DidCommProofExchangeRecord as ProofExchangeRecord,
+} from '@credo-ts/didcomm'
 import { useConnectionById } from '@credo-ts/react-hooks'
 import { BrandingOverlay, CaptureBaseAttributeType } from '@bifold/oca'
 import { Attribute, CredentialOverlay, Predicate } from '@bifold/oca/build/legacy'
@@ -621,7 +622,7 @@ export const processProofAttributes = async (
       if (credential) {
         credExchangeRecord = credentialRecords?.find(
           (record) =>
-            record.credentials.map((cred) => cred.credentialRecordId).includes(credential.credentialId) ||
+            record.credentials.map((cred: any) => cred.credentialRecordId).includes(credential.credentialId) ||
             record.id === credential.credentialId
         )
         revoked = credExchangeRecord?.revocationNotification !== undefined
@@ -754,7 +755,7 @@ export const processProofPredicates = async (
       if (credential) {
         credExchangeRecord = credentialRecords?.find(
           (record) =>
-            record.credentials.map((cred) => cred.credentialRecordId).includes(credential.credentialId) ||
+            record.credentials.map((cred: any) => cred.credentialRecordId).includes(credential.credentialId) ||
             record.id === credential.credentialId
         )
         revoked = credExchangeRecord?.revocationNotification !== undefined
@@ -818,7 +819,7 @@ export const retrieveCredentialsForProof = async (
 
     // Will fail if credential not in state 'request-received'
     const credentialsAsPromise = agent.proofs.getCredentialsForRequest({
-      proofRecordId: proof.id,
+      proofExchangeRecordId: proof.id,
       proofFormats: {
         // FIXME: Credo will try to use the format, even if the value is undefined (but the key is present)
         // We should ignore the key, if the value is undefined. For now this is a workaround.
@@ -850,7 +851,7 @@ export const retrieveCredentialsForProof = async (
 
     // Will fail if credential not in state 'request-received'
     const credentialsWithRevokedAsPromise = agent.proofs.getCredentialsForRequest({
-      proofRecordId: proof.id,
+      proofExchangeRecordId: proof.id,
       proofFormats: {
         // FIXME: Credo will try to use the format, even if the value is undefined (but the key is present)
         // We should ignore the key, if the value is undefined. For now this is a workaround.
@@ -888,14 +889,17 @@ export const retrieveCredentialsForProof = async (
     // In the case where there are only revoked credentials to satisfy a proof,
     // include them for errors on the proof screen, otherwise leave them out
     const addRevokedCredsIfNeeded = (proofFormat: 'indy' | 'anoncreds', proofItem: 'attributes' | 'predicates') => {
-      if (credentials.proofFormats[proofFormat] && credentialsWithRevoked.proofFormats[proofFormat]) {
-        Object.keys(credentials.proofFormats[proofFormat]?.[proofItem] ?? {}).forEach((key) => {
+      const proofFormats = credentials.proofFormats as any
+      const proofFormatsWithRevoked = credentialsWithRevoked.proofFormats as any
+
+      if (proofFormats[proofFormat] && proofFormatsWithRevoked[proofFormat]) {
+        Object.keys(proofFormats[proofFormat]?.[proofItem] ?? {}).forEach((key) => {
           if (
-            credentials.proofFormats[proofFormat] &&
-            !credentials.proofFormats[proofFormat]?.[proofItem][key]?.length
+            proofFormats[proofFormat] &&
+            !proofFormats[proofFormat]?.[proofItem][key]?.length
           ) {
-            credentials.proofFormats[proofFormat]?.[proofItem][key].push(
-              ...(credentialsWithRevoked.proofFormats[proofFormat]?.[proofItem][key] ?? ([] as any[]))
+            proofFormats[proofFormat]?.[proofItem][key].push(
+              ...(proofFormatsWithRevoked[proofFormat]?.[proofItem][key] ?? ([] as any[]))
             )
           }
         })
@@ -922,12 +926,12 @@ export const retrieveCredentialsForProof = async (
 
     if (hasPresentationExchange) {
       // FIXME: non revocation requirements
-      const presentationExchange = format.request?.presentationExchange
-      const difPexCredentialsForRequest = credentials.proofFormats.presentationExchange
+      const presentationExchange = format.request?.presentationExchange as any
+      const difPexCredentialsForRequest = credentials.proofFormats.presentationExchange as any
 
       if (!difPexCredentialsForRequest || !presentationExchange) throw new Error('Invalid presentation request')
 
-      const presentationDefinition = presentationExchange.presentation_definition
+      const presentationDefinition = presentationExchange.presentation_definition as any
       const descriptorMetadata = getDescriptorMetadata(difPexCredentialsForRequest)
       const anonCredsProofRequest = createAnonCredsProofRequest(presentationDefinition, descriptorMetadata)
       const anonCredsCredentialsForRequest = await getCredentialsForAnonCredsProofRequest(
@@ -962,8 +966,12 @@ export const retrieveCredentialsForProof = async (
       }
     }
 
-    const proofRequest = format.request?.anoncreds ?? format.request?.indy
-    const proofFormat = credentials.proofFormats.anoncreds ?? credentials.proofFormats.indy
+    const proofRequest = (format.request?.anoncreds ?? format.request?.indy) as unknown as
+      | AnonCredsProofRequest
+      | undefined
+    const proofFormat = (credentials.proofFormats.anoncreds ?? credentials.proofFormats.indy) as unknown as
+      | AnonCredsCredentialsForProofRequest
+      | undefined
 
     const attributes = await processProofAttributes(
       t,
@@ -1048,7 +1056,7 @@ export const sortCredentialsForAutoSelect = (
  * @param logger optional logger instance
  */
 export const removeExistingInvitationsById = async (
-  agent: Agent | undefined,
+  agent: BifoldAgent | undefined,
   invitationId: string,
   logger?: BifoldLogger
 ): Promise<void> => {
@@ -1076,7 +1084,7 @@ export const removeExistingInvitationsById = async (
  */
 export const connectFromInvitation = async (
   uri: string,
-  agent: Agent | undefined,
+  agent: BifoldAgent | undefined,
   implicitInvitations: boolean = false,
   reuseConnection: boolean = false
 ): Promise<OutOfBandRecord> => {
@@ -1092,7 +1100,7 @@ export const connectFromInvitation = async (
         const did = parseDid(invitation.getDidServices()[0])
         const record = await agent?.oob.receiveImplicitInvitation({
           did: did.did,
-          label: invitation.label,
+          label: invitation.label ?? 'Invitation',
           handshakeProtocols: invitation.handshakeProtocols as HandshakeProtocol[] | undefined,
           autoAcceptConnection: true,
         })
@@ -1105,6 +1113,7 @@ export const connectFromInvitation = async (
   }
 
   const record = await agent?.oob.receiveInvitation(invitation, {
+    label: invitation.label ?? 'Invitation',
     reuseConnection,
     autoAcceptConnection: true,
     autoAcceptInvitation: true,
@@ -1141,7 +1150,7 @@ const processBetaUrlIfRequired = (uri: string): string => {
  */
 export const connectFromScanOrDeepLink = async (
   uri: string,
-  agent: Agent | undefined,
+  agent: BifoldAgent | undefined,
   logger: BifoldLogger,
   navigation: any,
   isDeepLink: boolean,
@@ -1204,7 +1213,7 @@ export const connectFromScanOrDeepLink = async (
  * @param goalCode add goalCode to connection invitation
  * @returns a connection record
  */
-export const createConnectionInvitation = async (agent: Agent | undefined, goalCode?: string) => {
+export const createConnectionInvitation = async (agent: BifoldAgent | undefined, goalCode?: string) => {
   const record = await agent?.oob.createInvitation({ goalCode })
   if (!record) {
     throw new Error('Could not create new invitation')
@@ -1225,7 +1234,7 @@ export const createConnectionInvitation = async (agent: Agent | undefined, goalC
  * @param type add goalCode to connection invitation
  * @returns a connection record
  */
-export const createTempConnectionInvitation = async (agent: Agent | undefined, type: 'issue' | 'verify') => {
+export const createTempConnectionInvitation = async (agent: BifoldAgent | undefined, type: 'issue' | 'verify') => {
   return createConnectionInvitation(agent, `aries.vc.${type}.once`)
 }
 

@@ -1,7 +1,8 @@
 import type { StackScreenProps } from '@react-navigation/stack'
 
-import { CredentialExchangeRecord } from '@credo-ts/core'
+import { DidCommCredentialExchangeRecord as CredentialExchangeRecord } from '@credo-ts/didcomm'
 import { useAgent } from '@credo-ts/react-hooks'
+import type { BifoldAgent } from '../../utils/agent'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Alert, Image, useWindowDimensions, TouchableOpacity } from 'react-native'
@@ -63,7 +64,8 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
 
   const { credentialId } = route.params
   const [credential, setCredential] = useState<CredentialExchangeRecord | undefined>(undefined)
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent | undefined
   const { t, i18n } = useTranslation()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [bundleResolver] = useServices([TOKENS.UTIL_OCA_RESOLVER])

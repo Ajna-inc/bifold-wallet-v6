@@ -52,11 +52,17 @@ export function formatDifPexCredentialsForRequest(
           )
 
           let disclosedPayload = attributes
-          if (verifiableCredential.type === ClaimFormat.SdJwtVc) {
-            disclosedPayload = filterAndMapSdJwtKeys(verifiableCredential.disclosedPayload).visibleProperties
-          } else if (verifiableCredential.type === ClaimFormat.MsoMdoc) {
+          if (verifiableCredential.claimFormat === ClaimFormat.SdJwtDc && 'disclosedPayload' in verifiableCredential) {
+            disclosedPayload = filterAndMapSdJwtKeys(verifiableCredential.disclosedPayload as Record<string, unknown>)
+              .visibleProperties
+          } else if (
+            verifiableCredential.claimFormat === ClaimFormat.MsoMdoc &&
+            'disclosedPayload' in verifiableCredential
+          ) {
             disclosedPayload = Object.fromEntries(
-              Object.values(verifiableCredential.disclosedPayload).flatMap((entry) => Object.entries(entry))
+              Object.values(verifiableCredential.disclosedPayload as Record<string, unknown>).flatMap((entry) =>
+                Object.entries(entry as Record<string, unknown>)
+              )
             )
           }
 

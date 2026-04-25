@@ -1,5 +1,6 @@
 import { useAgent } from '@credo-ts/react-hooks'
-import { GroupedSharedProofDataItem, getProofData, groupSharedProofDataByCredential } from '@bifold/verifier'
+import type { GroupedSharedProofDataItem } from '@bifold/verifier'
+import { getProofData, groupSharedProofDataByCredential } from '@bifold/verifier'
 import { BrandingOverlayType, Field } from '@bifold/oca/build/legacy'
 import React, { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -7,6 +8,7 @@ import { StyleSheet, View } from 'react-native'
 import VerifierCredentialCard from './VerifierCredentialCard'
 import { useAnimatedComponents } from '../../contexts/animated-components'
 import { useTheme } from '../../contexts/theme'
+import type { BifoldAgent } from '../../utils/agent'
 import { buildFieldsFromSharedAnonCredsProof } from '../../utils/oca'
 import { TOKENS, useServices } from '../../container-api'
 
@@ -58,12 +60,13 @@ const SharedProofData: React.FC<SharedProofDataProps> = ({ recordId, onSharedPro
   if (!agent) {
     throw new Error('Unable to fetch agent from Credo')
   }
+  const bifoldAgent = agent as unknown as BifoldAgent
 
   const [loading, setLoading] = useState<boolean>(true)
   const [sharedData, setSharedData] = useState<GroupedSharedProofDataItem[] | undefined>(undefined)
 
   useEffect(() => {
-    getProofData(agent, recordId)
+    getProofData(bifoldAgent, recordId)
       .then((data) => {
         if (data) {
           const groupedSharedProofData = groupSharedProofDataByCredential(data)

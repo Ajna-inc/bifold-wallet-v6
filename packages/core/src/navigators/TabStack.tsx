@@ -18,6 +18,7 @@ import { useStore } from '../contexts/store'
 import { useTheme } from '../contexts/theme'
 import { BifoldError } from '../types/error'
 import { Screens, Stacks, TabStackParams, TabStacks } from '../types/navigators'
+import type { BifoldAgent } from '../utils/agent'
 import { connectFromScanOrDeepLink } from '../utils/helpers'
 import { testIdWithKey } from '../utils/testable'
 
@@ -101,7 +102,7 @@ const TabStack: React.FC = () => {
       try {
         await connectFromScanOrDeepLink(
           deepLink,
-          agent,
+          agent as unknown as BifoldAgent,
           logger,
           navigation,
           true, // isDeepLink

@@ -1,12 +1,12 @@
 // modules/openid/hooks/useAcceptReplacement.ts
-import { SdJwtVcRecord, W3cCredentialRecord, MdocRecord } from '@credo-ts/core'
+import { SdJwtVcRecord, W3cCredentialRecord, W3cV2CredentialRecord, MdocRecord } from '@credo-ts/core'
 import { useCallback } from 'react'
 import { TOKENS, useServices } from '../../../container-api'
 import { useOpenIDCredentials } from '../context/OpenIDCredentialRecordProvider'
 import { credentialRegistry, selectOldIdByReplacementId } from '../refresh/registery'
 import { OpenIDCredentialType } from '../types'
 
-type AnyCred = W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+type AnyCred = W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
 
 const sleep = (ms: number) => new Promise<void>((res) => setTimeout(res, ms))
 /**
@@ -14,7 +14,8 @@ const sleep = (ms: number) => new Promise<void>((res) => setTimeout(res, ms))
  */
 
 export function useAcceptReplacement() {
-  const { storeCredential, removeCredential, getW3CCredentialById, getSdJwtCredentialById } = useOpenIDCredentials()
+  const { storeCredential, removeCredential, getW3CCredentialById, getW3cV2CredentialById, getSdJwtCredentialById } =
+    useOpenIDCredentials()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
 
   /**
@@ -66,14 +67,15 @@ export function useAcceptReplacement() {
    */
   const acceptById = useCallback(
     async (newId: string) => {
-      // try W3C first, then Sd-JWT
+      // try W3C first, then W3C v2, then Sd-JWT
       const newW3c = await getW3CCredentialById(newId)
-      const newSd = newW3c ? undefined : await getSdJwtCredentialById(newId)
-      const rec = (newW3c ?? newSd) as AnyCred | undefined
+      const newW3cV2 = newW3c ? undefined : await getW3cV2CredentialById(newId)
+      const newSd = newW3c || newW3cV2 ? undefined : await getSdJwtCredentialById(newId)
+      const rec = (newW3c ?? newW3cV2 ?? newSd) as AnyCred | undefined
       if (!rec) throw new Error(`New credential not found for id=${newId}`)
       await acceptNewCredential(rec)
     },
-    [getW3CCredentialById, getSdJwtCredentialById, acceptNewCredential]
+    [getW3CCredentialById, getW3cV2CredentialById, getSdJwtCredentialById, acceptNewCredential]
   )
 
   return { acceptNewCredential, acceptById }

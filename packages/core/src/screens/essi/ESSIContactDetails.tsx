@@ -1,4 +1,4 @@
-import { CredentialState } from '@credo-ts/core'
+import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 import { useAgent, useConnectionById, useCredentialByState } from '@credo-ts/react-hooks'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp, StackScreenProps } from '@react-navigation/stack'
@@ -8,6 +8,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView, DeviceEventEmitter } fro
 import Toast from 'react-native-toast-message'
 import FeatherIcon from 'react-native-vector-icons/Feather'
 
+import type { BifoldAgent } from '../../utils/agent'
 import { ESSIScreen } from '../../components/essi'
 import CommonRemoveModal from '../../components/modals/CommonRemoveModal'
 import { ToastType } from '../../components/toast/BaseToast'
@@ -30,7 +31,8 @@ const ESSIContactDetails: React.FC<ESSIContactDetailsProps> = ({ route }) => {
   }
 
   const { connectionId } = route.params
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent
   const { t } = useTranslation()
   const navigation = useNavigation<StackNavigationProp<ContactStackParams>>()
   const [store] = useStore()
