@@ -26,6 +26,7 @@
     "@babel/core": "~7.22.20",
     "@credo-ts/anoncreds": "0.6.1",
     "@credo-ts/core": "0.6.1",
+    "@credo-ts/didcomm": "0.6.1",
     "@credo-ts/react-hooks": "0.6.1",
     "@hyperledger/anoncreds-shared": "0.3.4",
     "@react-native/babel-preset": "~0.73.21",
@@ -42,6 +43,7 @@
   "peerDependencies": {
     "@credo-ts/anoncreds": "0.6.1",
     "@credo-ts/core": "0.6.1",
+    "@credo-ts/didcomm": "0.6.1",
     "@credo-ts/react-hooks": "0.6.1",
     "@hyperledger/anoncreds-shared": "0.3.4",
     "react": "~18.3.1"

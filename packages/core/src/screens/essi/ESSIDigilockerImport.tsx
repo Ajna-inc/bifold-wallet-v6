@@ -8,7 +8,7 @@ import { sha256 } from 'react-native-sha256'
 import { Buffer } from 'buffer'
 import { useRoute } from '@react-navigation/native'
 
-import { ESSIScreen, ESSIButton } from '../../components/essi'
+import { ESSIScreen, ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 

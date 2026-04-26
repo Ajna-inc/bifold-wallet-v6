@@ -1,9 +1,10 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View, Text, TextInput, Alert } from 'react-native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIScreen, ESSIButton } from '../../components/essi'
+
+import { ESSIScreen, ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { DispatchAction } from '../../contexts/reducers/store'
 import { useStore } from '../../contexts/store'
 import { testIdWithKey } from '../../utils/testable'
@@ -55,7 +56,7 @@ const ESSINameWallet: React.FC = () => {
         <View style={styles.content}>
           {/* Icon */}
           <View style={styles.iconContainer}>
-            <FeatherIcon name="edit-3" size={48} color={palette.primary} />
+            <ESSIIcon name="edit-3" size={48} color={palette.primary} />
           </View>
 
           {/* Title */}

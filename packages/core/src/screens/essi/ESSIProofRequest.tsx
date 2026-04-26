@@ -12,10 +12,18 @@ import {
 import { useConnectionById, useProofById } from '@credo-ts/react-hooks'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Alert, ActivityIndicator } from 'react-native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Alert, ActivityIndicator, Pressable } from 'react-native'
 
-import { ESSIScreen, ESSIButton } from '../../components/essi'
+import {
+  ESSIScreen,
+  ESSIButton,
+  ESSISurface,
+  ESSISectionLabel,
+  ESSIAvatar,
+  ESSIChip,
+  ESSIIcon,
+  ESSITopIconButton,
+} from '../../components/essi'
 import { EventTypes } from '../../constants'
 import { TOKENS, useServices } from '../../container-api'
 import { useNetwork } from '../../contexts/network'
@@ -40,7 +48,9 @@ type ESSIProofRequestProps = {
 
 const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId }) => {
   const { agent } = useAppAgent()
-  const { t } = useTranslation()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { t: _t } = useTranslation()
+  const t = _t as (key: string) => string
   const { assertNetworkConnected } = useNetwork()
   const proof = useProofById(proofId)
   const connection = useConnectionById(proof?.connectionId ?? '')
@@ -74,7 +84,7 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
 
   const requesterName = proofConnectionLabel || t('ContactDetails.AContact')
 
-  // Load credentials for proof
+  // ── Load credentials for proof (unchanged logic) ──
   useEffect(() => {
     const loadCredentials = async () => {
       if (!credProofPromise) {
@@ -89,7 +99,6 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
         setRetrievedCredentials(retrievedCredentials)
         setDescriptorMetadata(descriptorMetadata)
 
-        // Get active credentials
         let credList: string[] = []
         groupedProof.forEach((item: any) => {
           const credId = item.altCredentials?.[0]
@@ -101,7 +110,6 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
         const activeCredentials = groupedProof.filter((item: any) => credList.includes(item.credId))
         setActiveCreds(activeCredentials)
 
-        // Check if all required credentials are available
         const schemaIds = new Set(
           fullCredentials
             .map((c: CredentialExchangeRecord) => getCredentialSchemaIdForRecord(c))
@@ -128,16 +136,14 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
     loadCredentials()
   }, [credProofPromise, logger])
 
+  // ── History logging (unchanged) ──
   const logHistoryRecord = useCallback(
     async (type: HistoryCardType) => {
       try {
-        if (!(agent && historyEnabled && proof)) {
-          return
-        }
+        if (!(agent && historyEnabled && proof)) return
         const historyManager = historyManagerCurried(agent)
-
         const recordData: HistoryRecord = {
-          type: type,
+          type,
           message: '',
           createdAt: proof.createdAt,
           correspondenceId: proofId,
@@ -151,11 +157,10 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
     [agent, historyEnabled, logger, historyManagerCurried, proof, proofId, proofConnectionLabel]
   )
 
+  // ── Accept handler (unchanged) ──
   const handleAcceptPress = useCallback(async () => {
     try {
-      if (!(agent && proof && assertNetworkConnected())) {
-        return
-      }
+      if (!(agent && proof && assertNetworkConnected())) return
       setPendingModalVisible(true)
 
       if (!retrievedCredentials) {
@@ -166,7 +171,6 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
 
       if (format.request?.presentationExchange) {
         if (!descriptorMetadata) throw new Error(t('ProofRequest.PresentationMetadataNotFound'))
-
         const selectedCredentials: DifPexInputDescriptorToCredentials = Object.fromEntries(
           Object.entries(descriptorMetadata).map(([descriptorId, meta]) => {
             const activeCredentialIds = activeCreds.map((cred) => cred.credId)
@@ -182,7 +186,6 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
         })
       } else {
         const formatToUse = format.request?.anoncreds ? 'anoncreds' : 'indy'
-
         const formatCredentials = (
           retrievedItems: Record<string, (AnonCredsRequestedAttributeMatch | AnonCredsRequestedPredicateMatch)[]>,
           credList: string[]
@@ -193,20 +196,12 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
             }))
             .reduce((prev, current) => ({ ...prev, ...current }), {})
         }
-
         const credObject = {
           ...retrievedCredentials,
-          attributes: formatCredentials(
-            retrievedCredentials.attributes,
-            activeCreds.map((item) => item.credId)
-          ),
-          predicates: formatCredentials(
-            retrievedCredentials.predicates,
-            activeCreds.map((item) => item.credId)
-          ),
+          attributes: formatCredentials(retrievedCredentials.attributes, activeCreds.map((item) => item.credId)),
+          predicates: formatCredentials(retrievedCredentials.predicates, activeCreds.map((item) => item.credId)),
           selfAttestedAttributes: {},
         }
-
         await agent.proofs.acceptRequest({
           proofExchangeRecordId: proof.id,
           proofFormats: { [formatToUse]: { ...credObject } },
@@ -216,7 +211,6 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
       if (proof.connectionId && goalCode?.endsWith('verify.once')) {
         agent.connections.deleteById(proof.connectionId)
       }
-
       if (historyEventsLogger.logInformationSent) {
         logHistoryRecord(HistoryCardType.InformationSent)
       }
@@ -225,19 +219,9 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
       const error = new BifoldError(t('Error.Title1027'), t('Error.Message1027'), (err as Error)?.message ?? err, 1027)
       DeviceEventEmitter.emit(EventTypes.ERROR_ADDED, error)
     }
-  }, [
-    agent,
-    proof,
-    assertNetworkConnected,
-    retrievedCredentials,
-    activeCreds,
-    descriptorMetadata,
-    goalCode,
-    t,
-    historyEventsLogger.logInformationSent,
-    logHistoryRecord,
-  ])
+  }, [agent, proof, assertNetworkConnected, retrievedCredentials, activeCreds, descriptorMetadata, goalCode, t, historyEventsLogger.logInformationSent, logHistoryRecord])
 
+  // ── Decline handler (unchanged) ──
   const handleDeclineTouched = useCallback(async () => {
     Alert.alert(
       t('ProofRequest.DeclineTitle') || 'Decline Request',
@@ -252,25 +236,17 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
               if (agent && proof) {
                 const connectionId = proof.connectionId ?? ''
                 const conn = await agent.connections.findById(connectionId)
-
                 if (conn) {
-                  await agent.proofs.sendProblemReport({
-                    proofExchangeRecordId: proof.id,
-                    description: t('ProofRequest.Declined'),
-                  })
+                  await agent.proofs.sendProblemReport({ proofExchangeRecordId: proof.id, description: t('ProofRequest.Declined') })
                 }
-
                 await agent.proofs.declineRequest({ proofExchangeRecordId: proof.id })
-
                 if (connectionId && goalCode?.endsWith('verify.once')) {
                   agent.connections.deleteById(connectionId)
                 }
               }
-
               if (historyEventsLogger.logInformationNotSent) {
                 logHistoryRecord(HistoryCardType.InformationNotSent)
               }
-
               navigation.getParent()?.navigate(TabStacks.HomeStack, { screen: Screens.Home })
             } catch (err: unknown) {
               const error = new BifoldError(t('Error.Title1028'), t('Error.Message1028'), (err as Error)?.message ?? err, 1028)
@@ -285,112 +261,143 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
 
   const isShareDisabled = !hasAvailableCredentials || proof?.state !== ProofState.RequestReceived
 
+  // ── Render ──
   return (
     <>
-      <ESSIScreen
-        headerTitle={t('Screens.ProofRequest')}
-        headerLeft="back"
-        onHeaderLeftPress={() => navigation.goBack()}
-        testID={testIdWithKey('ESSIProofRequest')}
-        scrollable={false}
-      >
+      <ESSIScreen testID={testIdWithKey('ESSIProofRequest')} scrollable={false} noPad>
+        {/* Header */}
+        <View style={styles.header}>
+          <ESSITopIconButton icon="chevL" onPress={() => navigation.goBack()} />
+          <ESSIChip
+            label="DIDComm · Encrypted"
+            bg={palette.accentSoft}
+            color={palette.accentInk}
+            icon={<ESSIIcon name="lock" size={11} color={palette.accentInk} />}
+          />
+        </View>
+
         <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          {/* Requester Info */}
-          <View style={styles.requesterSection}>
-            <View style={styles.requesterAvatar}>
-              <FeatherIcon name="user-check" size={32} color={palette.text} />
-            </View>
-            <Text style={styles.requesterName}>{requesterName}</Text>
-            <Text style={styles.requestText}>{t('ProofRequest.IsRequestingYouToShare')}</Text>
-          </View>
-
-          {/* Loading State */}
-          {loading && (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator size="large" color={palette.primary} />
-              <Text style={styles.loadingText}>{t('Global.Loading')}</Text>
-            </View>
-          )}
-
-          {/* Credentials Section */}
-          {!loading && activeCreds.length > 0 && (
-            <View style={styles.credentialsSection}>
-              <Text style={styles.sectionTitle}>
-                {t('ProofRequest.RequestedCredentials')} ({activeCreds.length})
-              </Text>
-
-              {activeCreds.map((cred, index) => (
-                <View key={`${cred.credId}-${index}`} style={styles.credentialCard}>
-                  <View style={styles.credentialHeader}>
-                    <View style={styles.credentialIcon}>
-                      <FeatherIcon name="credit-card" size={20} color={palette.text} />
-                    </View>
-                    <View style={styles.credentialInfo}>
-                      <Text style={styles.credentialName} numberOfLines={1}>
-                        {cred.credName || t('Credentials.UnknownCredential')}
-                      </Text>
-                      {cred.credExchangeRecord ? (
-                        <View style={styles.statusBadge}>
-                          <FeatherIcon name="check" size={12} color={palette.success} />
-                          <Text style={styles.statusText}>{t('ProofRequest.Available')}</Text>
-                        </View>
-                      ) : (
-                        <View style={[styles.statusBadge, styles.statusBadgeMissing]}>
-                          <FeatherIcon name="alert-circle" size={12} color={palette.danger} />
-                          <Text style={[styles.statusText, styles.statusTextMissing]}>{t('ProofRequest.Missing')}</Text>
-                        </View>
-                      )}
-                    </View>
+          {/* Requester Card */}
+          <View style={styles.body}>
+            <ESSISurface style={styles.requesterCard}>
+              <View style={styles.requesterRow}>
+                <ESSIAvatar name={requesterName} bg={palette.accent} size={44} />
+                <View style={styles.requesterInfo}>
+                  <Text style={styles.requesterName}>{requesterName}</Text>
+                  <View style={styles.requesterVerified}>
+                    <ESSIIcon name="check" size={11} color={palette.accentInk} />
+                    <Text style={styles.requesterDid}>
+                      {connection?.did ? `did:…${connection.did.slice(-8)}` : 'Verified issuer'}
+                    </Text>
                   </View>
-
-                  {/* Attributes being shared */}
-                  {cred.attributes && cred.attributes.length > 0 && (
-                    <View style={styles.attributesList}>
-                      {cred.attributes.slice(0, 3).map((attr: any, attrIndex: number) => (
-                        <View key={`attr-${attrIndex}`} style={styles.attributeRow}>
-                          <Text style={styles.attributeLabel} numberOfLines={1}>
-                            {attr.label || attr.name}
-                          </Text>
-                          <Text style={styles.attributeValue} numberOfLines={1}>
-                            {attr.value || '***'}
-                          </Text>
-                        </View>
-                      ))}
-                      {cred.attributes.length > 3 && (
-                        <Text style={styles.moreAttributes}>
-                          {t('Credentials.MoreAttributes', { count: cred.attributes.length - 3 })}
-                        </Text>
-                      )}
-                    </View>
-                  )}
                 </View>
-              ))}
-            </View>
-          )}
+              </View>
+            </ESSISurface>
 
-          {/* No credentials available warning */}
-          {!loading && !hasAvailableCredentials && activeCreds.length > 0 && (
-            <View style={styles.warningCard}>
-              <FeatherIcon name="alert-triangle" size={24} color={palette.warning} />
-              <Text style={styles.warningText}>{t('ProofRequest.YouCantRespond')}</Text>
+            {/* What they want */}
+            <View style={styles.purposeSection}>
+              <Text style={styles.purposeLabel}>{t('ProofRequest.TheyWantToVerify') || 'THEY WANT TO VERIFY'}</Text>
+              <Text style={styles.purposeTitle}>{t('ProofRequest.IsRequestingYouToShare')}</Text>
             </View>
-          )}
+
+            {/* Loading */}
+            {loading ? (
+              <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={palette.accent} />
+                <Text style={styles.loadingText}>{t('Global.Loading')}</Text>
+              </View>
+            ) : null}
+
+            {/* Attributes Section */}
+            {!loading && activeCreds.length > 0 ? (
+              <>
+                <ESSISectionLabel label={t('ProofRequest.YouWillShare') || 'You will share'} />
+                <ESSISurface padding={0} style={styles.attributesSurface}>
+                  {activeCreds.map((cred, credIndex) => (
+                    <React.Fragment key={`${cred.credId}-${credIndex}`}>
+                      {cred.attributes?.map((attr: any, attrIndex: number) => {
+                        const isAvailable = !!cred.credExchangeRecord
+                        return (
+                          <View
+                            key={`attr-${attrIndex}`}
+                            style={[
+                              styles.attrRow,
+                              attrIndex < (cred.attributes?.length ?? 0) - 1 && styles.attrBorder,
+                            ]}
+                          >
+                            <View
+                              style={[
+                                styles.attrCheck,
+                                { backgroundColor: isAvailable ? palette.success : 'transparent' },
+                                !isAvailable && styles.attrCheckEmpty,
+                              ]}
+                            >
+                              {isAvailable ? <ESSIIcon name="check" size={12} color={palette.bg} strokeWidth={2.5} /> : null}
+                            </View>
+                            <View style={styles.attrContent}>
+                              <Text style={styles.attrLabel}>{attr.label || attr.name}</Text>
+                              <Text style={styles.attrValue} numberOfLines={1}>
+                                {attr.value || '***'}
+                              </Text>
+                            </View>
+                          </View>
+                        )
+                      })}
+                    </React.Fragment>
+                  ))}
+                </ESSISurface>
+
+                {/* Using credential */}
+                <ESSISectionLabel label={t('ProofRequest.UsingCredential') || 'Using credential'} style={styles.usingLabel} />
+                <ESSISurface padding={0}>
+                  {activeCreds.map((cred, i) => (
+                    <View
+                      key={`cred-${i}`}
+                      style={[styles.credRow, i < activeCreds.length - 1 && styles.attrBorder]}
+                    >
+                      <View style={styles.radioOuter}>
+                        <View style={styles.radioInner} />
+                      </View>
+                      <View style={styles.credRowContent}>
+                        <Text style={styles.credRowName} numberOfLines={1}>
+                          {cred.credName || t('Credentials.UnknownCredential')}
+                        </Text>
+                        <Text style={styles.credRowSub}>
+                          {cred.credExchangeRecord ? t('ProofRequest.BestMatch') || 'Best match' : t('ProofRequest.Missing')}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                </ESSISurface>
+              </>
+            ) : null}
+
+            {/* Warning when missing credentials */}
+            {!loading && !hasAvailableCredentials && activeCreds.length > 0 ? (
+              <View style={styles.warningCard}>
+                <ESSIIcon name="warn" size={16} color={palette.warn} />
+                <Text style={styles.warningText}>{t('ProofRequest.YouCantRespond')}</Text>
+              </View>
+            ) : null}
+          </View>
         </ScrollView>
 
-        {/* Buttons */}
+        {/* Bottom Buttons */}
         <View style={styles.buttonContainer}>
           <ESSIButton
             title={t('Global.Share')}
             onPress={handleAcceptPress}
-            variant="primary"
+            variant="accent"
+            fullWidth
             disabled={isShareDisabled || loading}
+            icon={<ESSIIcon name="lock" size={16} color="#fff" />}
             testID={testIdWithKey('ShareProof')}
           />
-          <View style={styles.buttonSpacer} />
           <ESSIButton
             title={t('Global.Decline')}
             onPress={handleDeclineTouched}
-            variant="danger"
+            variant="ghost"
+            fullWidth
             disabled={loading}
             testID={testIdWithKey('DeclineProof')}
           />
@@ -403,147 +410,63 @@ const ESSIProofRequest: React.FC<ESSIProofRequestProps> = ({ navigation, proofId
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingBottom: spacing.lg,
-  },
-  requesterSection: {
-    alignItems: 'center',
-    marginBottom: spacing.xl,
-  },
-  requesterAvatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: palette.surfaceSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: palette.outline,
-  },
-  requesterName: {
-    ...typography.headline,
-    color: palette.text,
-    textAlign: 'center',
-    marginBottom: spacing.xs,
-  },
-  requestText: {
-    ...typography.body,
-    color: palette.muted,
-    textAlign: 'center',
-  },
-  loadingContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.xxl,
-    gap: spacing.md,
-  },
-  loadingText: {
-    ...typography.body,
-    color: palette.muted,
-  },
-  credentialsSection: {
-    marginBottom: spacing.lg,
-  },
-  sectionTitle: {
-    ...typography.overline,
-    color: palette.muted,
-    marginBottom: spacing.md,
-  },
-  credentialCard: {
-    backgroundColor: palette.surfaceSecondary,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: palette.outline,
-  },
-  credentialHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-  },
-  credentialIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: palette.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  credentialInfo: {
-    flex: 1,
-  },
-  credentialName: {
-    ...typography.bodyBold,
-    color: palette.text,
-    marginBottom: spacing.xxs,
-  },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xxs,
-  },
-  statusBadgeMissing: {},
-  statusText: {
-    ...typography.caption,
-    color: palette.success,
-  },
-  statusTextMissing: {
-    color: palette.danger,
-  },
-  attributesList: {
-    borderTopWidth: 1,
-    borderTopColor: palette.outline,
-    paddingTop: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  attributeRow: {
+  header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: spacing.xs,
-  },
-  attributeLabel: {
-    ...typography.caption,
-    color: palette.muted,
-    flex: 1,
-  },
-  attributeValue: {
-    ...typography.caption,
-    color: palette.text,
-    flex: 1,
-    textAlign: 'right',
-  },
-  moreAttributes: {
-    ...typography.caption,
-    color: palette.primary,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-  },
-  warningCard: {
-    flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: palette.warning + '20',
-    borderRadius: radius.md,
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderColor: palette.warning + '40',
+    padding: 16,
+    paddingTop: 8,
+    paddingBottom: 12,
   },
-  warningText: {
-    ...typography.body,
-    color: palette.text,
-    flex: 1,
+  scrollView: { flex: 1 },
+  scrollContent: { paddingBottom: 20 },
+  body: { paddingHorizontal: 16 },
+  // ── Requester ──
+  requesterCard: { marginBottom: 18 },
+  requesterRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  requesterInfo: { flex: 1 },
+  requesterName: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2, color: palette.text },
+  requesterVerified: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  requesterDid: { fontSize: 12, color: palette.textMuted as string },
+  // ── Purpose ──
+  purposeSection: { marginBottom: 22 },
+  purposeLabel: { ...typography.sectionLabel, color: palette.textMuted as string, marginBottom: 6 },
+  purposeTitle: { fontSize: 26, fontWeight: '700', letterSpacing: -0.6, lineHeight: 30, color: palette.text },
+  // ── Loading ──
+  loadingContainer: { alignItems: 'center', paddingVertical: 40, gap: 12 },
+  loadingText: { ...typography.body, color: palette.textMuted as string },
+  // ── Attributes ──
+  attributesSurface: { marginBottom: 14 },
+  attrRow: { flexDirection: 'row', alignItems: 'center', padding: 13, paddingHorizontal: 14, gap: 10 },
+  attrBorder: { borderBottomWidth: 0.5, borderBottomColor: palette.border as string },
+  attrCheck: { width: 20, height: 20, borderRadius: 999, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  attrCheckEmpty: { borderWidth: 1.5, borderColor: palette.textDim as string },
+  attrContent: { flex: 1 },
+  attrLabel: { fontSize: 14, fontWeight: '600', color: palette.text },
+  attrValue: { fontSize: 12.5, color: palette.textMuted as string, marginTop: 1 },
+  // ── Credential selector ──
+  usingLabel: { marginTop: 20 },
+  credRow: { flexDirection: 'row', alignItems: 'center', padding: 12, paddingHorizontal: 14, gap: 12 },
+  radioOuter: {
+    width: 18, height: 18, borderRadius: 999,
+    borderWidth: 1.5, borderColor: palette.accent,
+    alignItems: 'center', justifyContent: 'center',
   },
+  radioInner: { width: 8, height: 8, borderRadius: 999, backgroundColor: palette.accent },
+  credRowContent: { flex: 1 },
+  credRowName: { fontSize: 14, fontWeight: '600', color: palette.text },
+  credRowSub: { fontSize: 12, color: palette.textMuted as string, marginTop: 1 },
+  // ── Warning ──
+  warningCard: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    padding: 12, borderRadius: 14, marginTop: 16,
+    backgroundColor: palette.warnBgLight,
+  },
+  warningText: { fontSize: 12.5, color: palette.warnTextLight, flex: 1, lineHeight: 18 },
+  // ── Buttons ──
   buttonContainer: {
-    paddingTop: spacing.md,
-  },
-  buttonSpacer: {
-    height: spacing.sm,
+    padding: 16, paddingBottom: 34, gap: 8,
+    borderTopWidth: 0.5, borderTopColor: palette.border as string,
   },
 })
 

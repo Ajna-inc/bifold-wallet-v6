@@ -1,3 +1,4 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 import { useCredentialById, useAgent } from '@credo-ts/react-hooks'
 import { CommonActions, useNavigation } from '@react-navigation/native'
@@ -5,10 +6,10 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, View, Text, Modal } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 
 import type { BifoldAgent } from '../../utils/agent'
-import { ESSIButton } from '../../components/essi'
+import { ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { Stacks, TabStacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { TOKENS, useServices } from '../../container-api'
@@ -135,9 +136,9 @@ const ESSICredentialOfferAccept: React.FC<ESSICredentialOfferAcceptProps> = ({
           {/* Icon */}
           <View style={styles.iconContainer}>
             {credentialDeliveryStatus === DeliveryStatus.Completed ? (
-              <FeatherIcon name="check-circle" size={80} color={palette.success} />
+              <ESSIIcon name="check-circle" size={80} color={palette.success} />
             ) : (
-              <FeatherIcon name="loader" size={80} color={palette.primary} />
+              <ESSIIcon name="loader" size={80} color={palette.primary} />
             )}
           </View>
 

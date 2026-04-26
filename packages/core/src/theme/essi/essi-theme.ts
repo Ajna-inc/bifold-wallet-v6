@@ -10,55 +10,55 @@ import { ThemeBuilder } from '../../theme-builder'
 import { bifoldTheme } from '../../theme'
 import { palette, gradients, opacity } from './essi-colors'
 import { typography } from './essi-typography'
-import { spacing, radius } from './essi-spacing'
+import { spacing, radius, density, activeDensity } from './essi-spacing'
 
 // Map ESSI colors to Bifold's color structure
 const ESSIGrayscaleColors: IGrayscaleColors = {
-  black: palette.background,
+  black: palette.bg,
   darkGrey: palette.surface,
-  mediumGrey: palette.surfaceSecondary,
-  lightGrey: palette.card,
-  veryLightGrey: palette.outline,
+  mediumGrey: palette.surface2,
+  lightGrey: palette.surface3,
+  veryLightGrey: palette.border as string,
   white: palette.text,
 }
 
 const ESSIBrandColors: IBrandColors = {
-  primary: palette.primary,
-  primaryDisabled: palette.primary + '50',
-  secondary: palette.surfaceSecondary,
-  secondaryDisabled: palette.surfaceSecondary + '50',
-  tertiary: palette.card,
-  tertiaryDisabled: palette.card + '50',
-  primaryLight: palette.primary + '30',
-  highlight: palette.accent,
-  primaryBackground: palette.background,
+  primary: palette.accent,
+  primaryDisabled: palette.accent + '50',
+  secondary: palette.surface2,
+  secondaryDisabled: palette.surface2 + '50',
+  tertiary: palette.surface3,
+  tertiaryDisabled: palette.surface3 + '50',
+  primaryLight: palette.accentSoft,
+  highlight: palette.accentInk,
+  primaryBackground: palette.bg,
   secondaryBackground: palette.surface,
-  tertiaryBackground: palette.surfaceSecondary,
-  modalPrimary: palette.primary,
+  tertiaryBackground: palette.surface2,
+  modalPrimary: palette.accent,
   modalSecondary: palette.text,
   modalTertiary: palette.text,
-  modalPrimaryBackground: palette.background,
+  modalPrimaryBackground: palette.bg,
   modalSecondaryBackground: palette.surface,
-  modalTertiaryBackground: palette.surfaceSecondary,
+  modalTertiaryBackground: palette.surface2,
   modalIcon: palette.text,
   unorderedList: palette.text,
   unorderedListModal: palette.text,
-  link: palette.primary,
-  credentialLink: palette.primary,
+  link: palette.accent,
+  credentialLink: palette.accent,
   text: palette.text,
   icon: palette.text,
   headerIcon: palette.text,
   headerText: palette.text,
   buttonText: palette.text,
-  tabBarInactive: palette.muted,
+  tabBarInactive: palette.textMuted as string,
   inlineError: palette.danger,
-  inlineWarning: palette.warning,
+  inlineWarning: palette.warn,
 }
 
 const ESSISemanticColors: ISemanticColors = {
   error: palette.danger,
   success: palette.success,
-  focus: palette.primary,
+  focus: palette.accent,
 }
 
 const ESSINotificationColors: INotificationColors = {
@@ -67,18 +67,18 @@ const ESSINotificationColors: INotificationColors = {
   successIcon: palette.success,
   successText: palette.text,
   info: palette.surface,
-  infoBorder: palette.primary,
-  infoIcon: palette.primary,
+  infoBorder: palette.accent,
+  infoIcon: palette.accent,
   infoText: palette.text,
   warn: palette.surface,
-  warnBorder: palette.warning,
-  warnIcon: palette.warning,
+  warnBorder: palette.warn,
+  warnIcon: palette.warn,
   warnText: palette.text,
   error: palette.surface,
   errorBorder: palette.danger,
   errorIcon: palette.danger,
   errorText: palette.text,
-  popupOverlay: palette.background + 'CC',
+  popupOverlay: palette.bg + 'CC',
 }
 
 export const ESSIColorPalette: IColorPalette = {
@@ -90,8 +90,8 @@ export const ESSIColorPalette: IColorPalette = {
 
 /**
  * Complete ESSI Theme
- * Uses ThemeBuilder to create a full ITheme object with ESSI colors
- * This theme overrides all Bifold green colors with ESSI dark blue palette
+ * Uses ThemeBuilder to create a full ITheme object with ESSI colors.
+ * This theme applies the new ESSI design system palette.
  */
 export const essiTheme: ITheme = new ThemeBuilder(bifoldTheme)
   .setColorPalette(ESSIColorPalette)
@@ -101,4 +101,4 @@ export const essiTheme: ITheme = new ThemeBuilder(bifoldTheme)
   .build()
 
 // Export ESSI-specific values for use in components
-export { palette, gradients, opacity, typography, spacing, radius }
+export { palette, gradients, opacity, typography, spacing, radius, density, activeDensity }

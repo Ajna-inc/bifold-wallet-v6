@@ -16,4 +16,13 @@ if (process.env['ENV'] === 'prod') {
 module.exports = {
   presets,
   plugins,
+  overrides: [
+    {
+      // RN 0.77 ships Flow source in node_modules — strip Flow types
+      test: /node_modules\/react-native\//,
+      plugins: [
+        ['@babel/plugin-transform-flow-strip-types', { allowDeclareFields: true }],
+      ],
+    },
+  ],
 }

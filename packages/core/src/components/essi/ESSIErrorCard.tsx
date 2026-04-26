@@ -1,7 +1,8 @@
+import { ESSIIcon } from './ESSIIcon'
 import React from 'react'
 import { View, Text, StyleSheet, ViewStyle } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { ESSIButton } from './ESSIButton'
@@ -63,7 +64,7 @@ const ESSIErrorCard: React.FC<ESSIErrorCardProps> = ({
       accessibilityRole="alert"
     >
       <View style={[styles.iconContainer, { backgroundColor: config.color + '20' }]}>
-        <FeatherIcon name={displayIcon} size={28} color={config.color} />
+        <ESSIIcon name={displayIcon} size={28} color={config.color} />
       </View>
 
       <View style={styles.content}>
@@ -84,7 +85,7 @@ const ESSIErrorCard: React.FC<ESSIErrorCardProps> = ({
               <ESSIButton
                 title={dismissLabel ?? 'Dismiss'}
                 onPress={onDismiss}
-                variant="outline"
+                variant="ghost"
                 testID={testIdWithKey('ErrorCardDismiss')}
               />
             )}
@@ -118,7 +119,7 @@ export const ESSIEmptyState: React.FC<ESSIEmptyStateProps> = ({
   return (
     <View style={[styles.emptyContainer, style]} testID={testID ?? testIdWithKey('ESSIEmptyState')}>
       <View style={styles.emptyIcon}>
-        <FeatherIcon name={icon} size={48} color={palette.primary} />
+        <ESSIIcon name={icon} size={48} color={palette.primary} />
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {subtitle && <Text style={styles.emptySubtitle}>{subtitle}</Text>}

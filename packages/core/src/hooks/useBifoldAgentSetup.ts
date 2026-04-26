@@ -109,9 +109,18 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         }) as any,
       } as any)
       // Credo 0.6.x exposes module apis on `agent.modules`, and DIDComm apis on `agent.didcomm`.
-      // `@credo-ts/react-hooks` and our codebase still expect `agent.connections`, `agent.credentials`, etc.
-      Object.assign(newAgent as unknown as Record<string, unknown>, newAgent.modules)
-      if (newAgent.didcomm) Object.assign(newAgent as unknown as Record<string, unknown>, newAgent.didcomm)
+      // Spread module APIs onto agent for backward compat (agent.connections, agent.proofs, etc.)
+      // Skip properties that conflict with BaseAgent getters (config, context, isInitialized)
+      const skipKeys = new Set(['config', 'context', 'isInitialized', 'constructor'])
+      const safeAssign = (target: any, source: any) => {
+        for (const key of Object.keys(source)) {
+          if (!skipKeys.has(key)) {
+            try { target[key] = source[key] } catch { /* skip getter-only props */ }
+          }
+        }
+      }
+      safeAssign(newAgent, newAgent.modules)
+      if (newAgent.didcomm) safeAssign(newAgent, newAgent.didcomm)
 
       return newAgent as unknown as BifoldAgent
     },
@@ -227,6 +236,9 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       await autoKemExchangeForExistingConnections(newAgent)
 
       logger.info('Creating link secret if required...')
+      logger.info(`[LINK-DEBUG] agent.modules keys: ${Object.keys((newAgent as any).modules || {})}`)
+      logger.info(`[LINK-DEBUG] anoncreds type: ${typeof (newAgent as any).modules?.anoncreds}`)
+      logger.info(`[LINK-DEBUG] anoncreds.createLinkSecret type: ${typeof (newAgent as any).modules?.anoncreds?.createLinkSecret}`)
       await createLinkSecretIfRequired(newAgent)
 
       logger.info('Warming up cache...')

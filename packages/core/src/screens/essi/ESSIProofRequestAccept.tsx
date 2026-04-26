@@ -1,3 +1,4 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import { DidCommProofState as ProofState } from '@credo-ts/didcomm'
 import { useProofById } from '@credo-ts/react-hooks'
 import { CommonActions, useNavigation } from '@react-navigation/native'
@@ -5,9 +6,9 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo, StyleSheet, View, Text, Modal } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIButton } from '../../components/essi'
+
+import { ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { Stacks, TabStacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { TOKENS, useServices } from '../../container-api'
@@ -119,11 +120,11 @@ const ESSIProofRequestAccept: React.FC<ESSIProofRequestAcceptProps> = ({
   const getIcon = () => {
     switch (proofDeliveryStatus) {
       case DeliveryStatus.Completed:
-        return <FeatherIcon name="check-circle" size={80} color={palette.success} />
+        return <ESSIIcon name="check-circle" size={80} color={palette.success} />
       case DeliveryStatus.Failed:
-        return <FeatherIcon name="x-circle" size={80} color={palette.danger} />
+        return <ESSIIcon name="x-circle" size={80} color={palette.danger} />
       default:
-        return <FeatherIcon name="loader" size={80} color={palette.primary} />
+        return <ESSIIcon name="loader" size={80} color={palette.primary} />
     }
   }
 

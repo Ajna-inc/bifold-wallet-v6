@@ -1,11 +1,12 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, Pressable, Linking } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useNavigation } from '@react-navigation/native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIButton } from '../../components/essi'
+
+import { ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 
@@ -71,7 +72,7 @@ const ESSIHelp: React.FC = () => {
           onPress={() => navigation.goBack()}
           testID={testIdWithKey('BackButton')}
         >
-          <FeatherIcon name="arrow-left" size={24} color={palette.text} />
+          <ESSIIcon name="arrow-left" size={24} color={palette.text} />
         </ESSIButton>
         <Text style={styles.headerTitle}>{t('Settings.Help')}</Text>
         <View style={{ width: 48 }} />
@@ -85,7 +86,7 @@ const ESSIHelp: React.FC = () => {
         {/* Contact Support */}
         <View style={styles.supportCard}>
           <View style={styles.supportIcon}>
-            <FeatherIcon name="headphones" size={32} color={palette.primary} />
+            <ESSIIcon name="headphones" size={32} color={palette.primary} />
           </View>
           <Text style={styles.supportTitle}>Need Help?</Text>
           <Text style={styles.supportText}>
@@ -97,7 +98,7 @@ const ESSIHelp: React.FC = () => {
             fullWidth
             testID={testIdWithKey('ContactSupport')}
           >
-            <FeatherIcon name="mail" size={18} color={palette.text} style={{ marginRight: 8 }} />
+            <ESSIIcon name="mail" size={18} color={palette.text} style={{ marginRight: 8 }} />
             Contact Support
           </ESSIButton>
         </View>
@@ -115,7 +116,7 @@ const ESSIHelp: React.FC = () => {
             >
               <View style={styles.faqHeader}>
                 <Text style={styles.faqQuestion}>{faq.question}</Text>
-                <FeatherIcon
+                <ESSIIcon
                   name={expandedIndex === index ? 'chevron-up' : 'chevron-down'}
                   size={20}
                   color={palette.muted}
@@ -136,25 +137,25 @@ const ESSIHelp: React.FC = () => {
               style={styles.linkItem}
               onPress={() => Linking.openURL('https://ajna.io/docs')}
             >
-              <FeatherIcon name="book-open" size={20} color={palette.primary} />
+              <ESSIIcon name="book-open" size={20} color={palette.primary} />
               <Text style={styles.linkText}>Documentation</Text>
-              <FeatherIcon name="external-link" size={16} color={palette.muted} />
+              <ESSIIcon name="external-link" size={16} color={palette.muted} />
             </Pressable>
             <Pressable
               style={styles.linkItem}
               onPress={() => Linking.openURL('https://ajna.io/tutorials')}
             >
-              <FeatherIcon name="play-circle" size={20} color={palette.primary} />
+              <ESSIIcon name="play-circle" size={20} color={palette.primary} />
               <Text style={styles.linkText}>Video Tutorials</Text>
-              <FeatherIcon name="external-link" size={16} color={palette.muted} />
+              <ESSIIcon name="external-link" size={16} color={palette.muted} />
             </Pressable>
             <Pressable
               style={styles.linkItem}
               onPress={() => Linking.openURL('https://ajna.io/community')}
             >
-              <FeatherIcon name="users" size={20} color={palette.primary} />
+              <ESSIIcon name="users" size={20} color={palette.primary} />
               <Text style={styles.linkText}>Community Forum</Text>
-              <FeatherIcon name="external-link" size={16} color={palette.muted} />
+              <ESSIIcon name="external-link" size={16} color={palette.muted} />
             </Pressable>
           </View>
         </View>

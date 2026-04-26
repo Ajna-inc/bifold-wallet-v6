@@ -1,12 +1,13 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useState } from 'react'
 import { View, Text, StyleSheet, Pressable, TextInput, Alert } from 'react-native'
 import DocumentPicker from 'react-native-document-picker'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 import { useAgent } from '@credo-ts/react-hooks'
 import { useTranslation } from 'react-i18next'
 import { useNavigation } from '@react-navigation/native'
 
-import { ESSIScreen, ESSIButton } from '../../components/essi'
+import { ESSIScreen, ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { AadharZipExtractor, AadharKYCStorageService, AadharSignatureVerifier } from '../../services/aadharKYC'
 import { testIdWithKey } from '../../utils/testable'
@@ -92,7 +93,7 @@ const ESSIAadharImport: React.FC = () => {
       <View style={styles.container}>
         {/* Info Banner */}
         <View style={styles.infoBanner}>
-          <FeatherIcon name="shield" size={20} color={palette.primary} />
+          <ESSIIcon name="shield" size={20} color={palette.primary} />
           <View style={styles.infoBannerContent}>
             <Text style={styles.infoBannerTitle}>{t('AadharKYC.SecureImport')}</Text>
             <Text style={styles.infoBannerText}>{t('AadharKYC.SecureImportDescription')}</Text>
@@ -102,7 +103,7 @@ const ESSIAadharImport: React.FC = () => {
         {/* File Picker */}
         <Pressable style={styles.filePickerButton} onPress={handleFilePick} testID={testIdWithKey('SelectZipFile')}>
           <View style={styles.fileIconContainer}>
-            <FeatherIcon name="file" size={24} color={palette.primary} />
+            <ESSIIcon name="file" size={24} color={palette.primary} />
           </View>
           <View style={styles.fileTextContainer}>
             <Text style={styles.filePickerLabel}>
@@ -110,7 +111,7 @@ const ESSIAadharImport: React.FC = () => {
             </Text>
             <Text style={styles.filePickerHint}>{t('AadharKYC.ChooseKYCZip')}</Text>
           </View>
-          <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
+          <ESSIIcon name="chevron-right" size={20} color={palette.muted} />
         </Pressable>
 
         {/* Password Input */}
@@ -130,7 +131,7 @@ const ESSIAadharImport: React.FC = () => {
         {/* Error Message */}
         {error && (
           <View style={styles.errorContainer}>
-            <FeatherIcon name="alert-circle" size={16} color={palette.danger} />
+            <ESSIIcon name="alert-circle" size={16} color={palette.danger} />
             <Text style={styles.errorText}>{error}</Text>
           </View>
         )}
@@ -150,15 +151,15 @@ const ESSIAadharImport: React.FC = () => {
         {/* Security Info */}
         <View style={styles.securityInfo}>
           <View style={styles.securityItem}>
-            <FeatherIcon name="lock" size={16} color={palette.success} />
+            <ESSIIcon name="lock" size={16} color={palette.success} />
             <Text style={styles.securityText}>{t('AadharKYC.EndToEndEncrypted')}</Text>
           </View>
           <View style={styles.securityItem}>
-            <FeatherIcon name="check-circle" size={16} color={palette.success} />
+            <ESSIIcon name="check-circle" size={16} color={palette.success} />
             <Text style={styles.securityText}>{t('AadharKYC.SignaturePreserved')}</Text>
           </View>
           <View style={styles.securityItem}>
-            <FeatherIcon name="shield" size={16} color={palette.success} />
+            <ESSIIcon name="shield" size={16} color={palette.success} />
             <Text style={styles.securityText}>{t('AadharKYC.IntegrityVerified')}</Text>
           </View>
         </View>

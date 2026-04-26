@@ -1,3 +1,4 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import type { StackScreenProps } from '@react-navigation/stack'
 
 import { DidCommProofExchangeRecord as ProofExchangeRecord, DidCommProofState as ProofState } from '@credo-ts/didcomm'
@@ -8,9 +9,9 @@ import { useFocusEffect } from '@react-navigation/native'
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { BackHandler, StyleSheet, View, Text, ScrollView } from 'react-native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIScreen, ESSIButton } from '../../components/essi'
+
+import { ESSIScreen, ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import SharedProofData from '../../components/misc/SharedProofData'
 import { useStore } from '../../contexts/store'
 import { TOKENS, useServices } from '../../container-api'
@@ -84,7 +85,7 @@ const VerifiedProof: React.FC<VerifiedProofProps> = ({
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContentWithButtons} testID={testIdWithKey('ProofDetailsView')}>
       <View style={styles.headerCard}>
         <View style={styles.iconContainer}>
-          <FeatherIcon name="check-circle" size={48} color={palette.success} />
+          <ESSIIcon name="check-circle" size={48} color={palette.success} />
         </View>
         <Text style={styles.headerTitle}>{t('Verifier.InformationReceived')}</Text>
         <Text style={styles.headerSubtitle}>{t('Verifier.InformationReceivedDetails')}</Text>
@@ -120,7 +121,7 @@ const UnverifiedProof: React.FC<UnverifiedProofProps> = ({ record, onBackPressed
     <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContentWithButtons} testID={testIdWithKey('UnverifiedProofView')}>
       <View style={styles.unverifiedContent}>
         <View style={styles.errorIconContainer}>
-          <FeatherIcon name="x-circle" size={80} color={palette.danger} />
+          <ESSIIcon name="x-circle" size={80} color={palette.danger} />
         </View>
         <Text style={styles.errorTitle}>
           {record.state === ProofState.Abandoned

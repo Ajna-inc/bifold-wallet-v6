@@ -1,107 +1,67 @@
-import React from 'react'
+import React, { useMemo, useState } from 'react'
 import { View, Text, StyleSheet, Pressable, FlatList } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 import { useConnections } from '@credo-ts/react-hooks'
 import { DidCommConnectionType as ConnectionType, DidCommDidExchangeState as DidExchangeState } from '@credo-ts/didcomm'
 
-import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
-import { palette, radius, spacing, typography } from '../../theme/essi'
+import {
+  ESSIScreen,
+  ESSIPageTitle,
+  ESSISurface,
+  ESSIIcon,
+  ESSIAvatar,
+  ESSIChip,
+  ESSITopIconButton,
+} from '../../components/essi'
+import { palette, spacing, typography } from '../../theme/essi'
 import { ContactStackParams, Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { formatTime } from '../../utils/helpers'
 
-interface ConnectionItemProps {
-  id: string
-  name: string
-  createdAt: string
-  state: DidExchangeState
-  onPress: () => void
-  testID?: string
-}
-
-const getStateInfo = (state: DidExchangeState, t: (key: string) => string): { color: string; label: string; icon: string } => {
-  switch (state) {
-    case DidExchangeState.Completed:
-      return { color: palette.success, label: t('Contacts.StateConnected'), icon: 'check-circle' }
-    case DidExchangeState.ResponseSent:
-    case DidExchangeState.ResponseReceived:
-    case DidExchangeState.RequestSent:
-    case DidExchangeState.RequestReceived:
-      return { color: palette.warning || '#FFA500', label: t('Contacts.StatePending'), icon: 'clock' }
-    case DidExchangeState.InvitationSent:
-    case DidExchangeState.InvitationReceived:
-      return { color: palette.primary, label: t('Contacts.StateInvited'), icon: 'send' }
-    case DidExchangeState.Abandoned:
-      return { color: palette.danger, label: t('Contacts.StateFailed'), icon: 'x-circle' }
-    default:
-      return { color: palette.muted, label: state, icon: 'help-circle' }
-  }
-}
-
-const ConnectionItem: React.FC<ConnectionItemProps> = ({ name, createdAt, state, onPress, testID }) => {
-  const { t } = useTranslation()
-  const stateInfo = getStateInfo(state, t)
-
-  return (
-    <Pressable style={styles.connectionItem} onPress={onPress} testID={testID}>
-      <View style={styles.connectionAvatar}>
-        <FeatherIcon name="user" size={24} color={palette.text} />
-        {/* State indicator dot */}
-        <View style={[styles.stateIndicator, { backgroundColor: stateInfo.color }]} />
-      </View>
-      <View style={styles.connectionInfo}>
-        <Text style={styles.connectionName}>{name}</Text>
-        <View style={styles.connectionMeta}>
-          <View style={styles.stateContainer}>
-            <FeatherIcon name={stateInfo.icon as any} size={12} color={stateInfo.color} />
-            <Text style={[styles.stateText, { color: stateInfo.color }]}>{stateInfo.label}</Text>
-          </View>
-          <Text style={styles.connectionDate}>{createdAt}</Text>
-        </View>
-      </View>
-      <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
-    </Pressable>
-  )
-}
+type TabKey = 'people' | 'requests' | 'invites'
 
 const ESSIConnections: React.FC = () => {
   const { t } = useTranslation()
   const navigation = useNavigation<StackNavigationProp<ContactStackParams>>()
   const { records: allConnections } = useConnections()
+  const [activeTab, setActiveTab] = useState<TabKey>('people')
 
   // Filter out mediator connections
-  const connections = allConnections?.filter(
-    (conn) => !conn.connectionTypes?.includes(ConnectionType.Mediator)
-  ) || []
-
-  const handleScanPress = () => {
-    navigation.navigate(Stacks.ConnectStack as any, { screen: Screens.Scan })
-  }
-
-  const handleCreateInvitePress = () => {
-    navigation.navigate(Screens.ESSICreateInvite)
-  }
-
-  const handleConnectionPress = (connectionId: string) => {
-    navigation.navigate(Screens.Chat, { connectionId })
-  }
-
-  const renderEmptyState = () => (
-    <View style={styles.emptyContainer}>
-      <ESSIInfoCard
-        icon={<FeatherIcon name="users" size={48} color={palette.text} />}
-        title={t('Contacts.EmptyList')}
-        subtitle={t('Contacts.PeopleAndOrganizations')}
-        testID={testIdWithKey('ConnectionsEmptyState')}
-      />
-      <Text style={styles.emptyHint}>{t('Contacts.ScanQRCode')}</Text>
-    </View>
+  const connections = useMemo(
+    () => (allConnections || []).filter((conn) => !conn.connectionTypes?.includes(ConnectionType.Mediator)),
+    [allConnections]
   )
 
-  const formatConnectionDate = (createdAt: Date | string | undefined): string => {
+  // Categorize connections
+  const completedConnections = useMemo(
+    () => connections.filter((c) => c.state === DidExchangeState.Completed),
+    [connections]
+  )
+  const pendingConnections = useMemo(
+    () =>
+      connections.filter(
+        (c) =>
+          c.state === DidExchangeState.RequestSent ||
+          c.state === DidExchangeState.RequestReceived ||
+          c.state === DidExchangeState.ResponseSent ||
+          c.state === DidExchangeState.ResponseReceived
+      ),
+    [connections]
+  )
+  const invitedConnections = useMemo(
+    () =>
+      connections.filter(
+        (c) => c.state === DidExchangeState.InvitationSent || c.state === DidExchangeState.InvitationReceived
+      ),
+    [connections]
+  )
+
+  const activeList =
+    activeTab === 'requests' ? pendingConnections : activeTab === 'invites' ? invitedConnections : completedConnections
+
+  const formatDate = (createdAt: Date | string | undefined): string => {
     if (!createdAt) return ''
     try {
       const date = createdAt instanceof Date ? createdAt : new Date(createdAt)
@@ -111,52 +71,102 @@ const ESSIConnections: React.FC = () => {
     }
   }
 
-  const renderConnectionItem = ({ item }: { item: any }) => (
-    <ConnectionItem
-      id={item.id}
-      name={item.theirLabel || t('Contacts.UnknownContact')}
-      createdAt={formatConnectionDate(item.createdAt)}
-      state={item.state as DidExchangeState}
-      onPress={() => handleConnectionPress(item.id)}
-      testID={testIdWithKey(`Connection-${item.id}`)}
-    />
-  )
+  const handleConnectionPress = (connectionId: string) => {
+    navigation.navigate(Screens.Chat, { connectionId })
+  }
+
+  const renderItem = ({ item }: { item: any }) => {
+    const name = item.theirLabel || t('Contacts.UnknownContact')
+    const isCompleted = item.state === DidExchangeState.Completed
+
+    return (
+      <Pressable
+        style={({ pressed }) => [styles.contactRow, pressed && styles.pressed]}
+        onPress={() => handleConnectionPress(item.id)}
+        testID={testIdWithKey(`Connection-${item.id}`)}
+      >
+        <ESSIAvatar name={name} bg={palette.accent} size={44} />
+        <View style={styles.contactInfo}>
+          <View style={styles.contactNameRow}>
+            <Text style={styles.contactName} numberOfLines={1}>
+              {name}
+            </Text>
+            {isCompleted ? (
+              <ESSIChip
+                label="Verified"
+                bg={palette.accentSoft}
+                color={palette.accentInk}
+                icon={<ESSIIcon name="check" size={10} color={palette.accentInk} />}
+              />
+            ) : null}
+          </View>
+          <Text style={styles.contactSub} numberOfLines={1}>
+            {isCompleted ? t('Contacts.StateConnected') : t('Contacts.StatePending')}
+          </Text>
+        </View>
+        <View style={styles.contactRight}>
+          <Text style={styles.contactTime}>{formatDate(item.createdAt)}</Text>
+        </View>
+      </Pressable>
+    )
+  }
+
+  const tabs: { key: TabKey; label: string; count?: number }[] = [
+    { key: 'people', label: 'People' },
+    { key: 'requests', label: `Requests · ${pendingConnections.length}` },
+    { key: 'invites', label: 'Invites' },
+  ]
 
   return (
-    <ESSIScreen
-      headerTitle={t('Screens.Contacts')}
-      headerRight={
-        <View style={styles.headerActions}>
-          <Pressable
-            onPress={handleCreateInvitePress}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            testID={testIdWithKey('CreateInviteButton')}
-          >
-            <FeatherIcon name="user-plus" size={22} color={palette.text} />
-          </Pressable>
-          <Pressable
-            onPress={handleScanPress}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            testID={testIdWithKey('ScanButton')}
-          >
-            <FeatherIcon name="camera" size={22} color={palette.text} />
-          </Pressable>
-        </View>
-      }
-      testID={testIdWithKey('Connections')}
-      scrollable={false}
-    >
-      {connections && connections.length > 0 ? (
-        <FlatList
-          data={connections}
-          renderItem={renderConnectionItem}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContainer}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          showsVerticalScrollIndicator={false}
-        />
+    <ESSIScreen testID={testIdWithKey('Connections')} scrollable={false}>
+      <ESSIPageTitle
+        title={t('Screens.Contacts')}
+        subtitle={`${connections.length} contacts`}
+        right={
+          <View style={styles.headerActions}>
+            <ESSITopIconButton icon="search" onPress={() => {}} />
+            <ESSITopIconButton
+              icon="plus"
+              onPress={() => navigation.navigate(Screens.ESSICreateInvite)}
+            />
+          </View>
+        }
+      />
+
+      {/* Segmented Tabs */}
+      <View style={styles.segmented}>
+        {tabs.map((tab) => {
+          const isActive = activeTab === tab.key
+          return (
+            <Pressable
+              key={tab.key}
+              style={[styles.segmentedTab, isActive && styles.segmentedTabActive]}
+              onPress={() => setActiveTab(tab.key)}
+            >
+              <Text style={[styles.segmentedText, isActive && styles.segmentedTextActive]}>
+                {tab.label}
+              </Text>
+            </Pressable>
+          )
+        })}
+      </View>
+
+      {/* Contact list */}
+      {activeList.length > 0 ? (
+        <ESSISurface padding={0} style={styles.listSurface}>
+          <FlatList
+            data={activeList}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.id}
+            showsVerticalScrollIndicator={false}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+          />
+        </ESSISurface>
       ) : (
-        renderEmptyState()
+        <View style={styles.emptyContainer}>
+          <ESSIIcon name="users" size={40} color={palette.textDim as string} />
+          <Text style={styles.emptyText}>{t('Contacts.EmptyList')}</Text>
+        </View>
       )}
     </ESSIScreen>
   )
@@ -165,80 +175,93 @@ const ESSIConnections: React.FC = () => {
 const styles = StyleSheet.create({
   headerActions: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+    gap: 8,
   },
+  // ── Segmented ──
+  segmented: {
+    flexDirection: 'row',
+    backgroundColor: palette.surface3,
+    borderRadius: 10,
+    padding: 3,
+    marginBottom: 18,
+  },
+  segmentedTab: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  segmentedTabActive: {
+    backgroundColor: palette.surface,
+  },
+  segmentedText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: palette.textMuted as string,
+  },
+  segmentedTextActive: {
+    fontWeight: '600',
+    color: palette.text,
+  },
+  // ── Contact list ──
+  listSurface: {
+    flex: 1,
+  },
+  contactRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 13,
+    paddingHorizontal: 14,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  contactInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  contactNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  contactName: {
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+    color: palette.text,
+    flex: 1,
+  },
+  contactSub: {
+    fontSize: 13,
+    color: palette.textMuted as string,
+    marginTop: 2,
+  },
+  contactRight: {
+    alignItems: 'flex-end',
+    flexShrink: 0,
+  },
+  contactTime: {
+    fontSize: 11.5,
+    color: palette.textDim as string,
+  },
+  separator: {
+    height: 0.5,
+    backgroundColor: palette.border as string,
+  },
+  // ── Empty ──
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: spacing.gutter,
+    gap: 12,
+    paddingBottom: 60,
   },
-  emptyHint: {
+  emptyText: {
     ...typography.body,
-    color: palette.muted,
+    color: palette.textMuted as string,
     textAlign: 'center',
-    marginTop: spacing.lg,
-  },
-  listContainer: {
-    paddingHorizontal: spacing.gutter,
-    paddingVertical: spacing.md,
-  },
-  connectionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: palette.surfaceSecondary,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    gap: spacing.md,
-  },
-  connectionAvatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: palette.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  stateIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    right: 0,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 2,
-    borderColor: palette.surfaceSecondary,
-  },
-  connectionInfo: {
-    flex: 1,
-  },
-  connectionName: {
-    ...typography.bodyBold,
-    color: palette.text,
-    marginBottom: spacing.xxs,
-  },
-  connectionMeta: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  stateContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  stateText: {
-    ...typography.caption,
-    fontWeight: '500',
-  },
-  connectionDate: {
-    ...typography.caption,
-    color: palette.muted,
-  },
-  separator: {
-    height: spacing.sm,
   },
 })
 

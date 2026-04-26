@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Platform, PermissionsAndroid, Dimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { StackScreenProps } from '@react-navigation/stack'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+import { ESSIIcon } from '../components/essi/ESSIIcon'
 import MaterialIcon from 'react-native-vector-icons/MaterialCommunityIcons'
 import Geolocation from '@react-native-community/geolocation'
 
@@ -257,7 +257,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
   const ValidationBadge: React.FC<{ isValid: boolean; label: string }> = ({ isValid, label }) => (
     <View style={[styles.badge, isValid ? styles.badgeSuccess : styles.badgeError]}>
       <View style={styles.badgeIcon}>
-        <FeatherIcon
+        <ESSIIcon
           name={isValid ? 'check' : 'x'}
           size={12}
           color={isValid ? palette.success : palette.danger}
@@ -275,7 +275,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
         {/* Header with icon */}
         <View style={styles.header}>
           <View style={styles.headerIconContainer}>
-            <FeatherIcon name="map-pin" size={28} color={palette.primary} />
+            <ESSIIcon name="map-pin" size={28} color={palette.primary} />
           </View>
           <Text style={styles.headerTitle}>Location Proof</Text>
           <Text style={styles.headerSubtitle}>
@@ -287,7 +287,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
         {hasPermission === false && (
           <View style={styles.permissionCard}>
             <View style={styles.permissionIcon}>
-              <FeatherIcon name="alert-circle" size={24} color={palette.warning} />
+              <ESSIIcon name="alert-circle" size={24} color={palette.warning} />
             </View>
             <Text style={styles.permissionText}>
               Location permission required
@@ -317,7 +317,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
             <View style={styles.addressCard}>
               <View style={styles.addressHeader}>
                 <View style={styles.addressIcon}>
-                  <FeatherIcon name="map" size={18} color={palette.primary} />
+                  <ESSIIcon name="map" size={18} color={palette.primary} />
                 </View>
                 <Text style={styles.addressLabel}>Current Location</Text>
               </View>
@@ -331,7 +331,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
             <View style={{ flexDirection: 'row', width: SCREEN_WIDTH - HORIZONTAL_PADDING * 2, marginBottom: CARD_GAP }}>
               <View style={{ width: CARD_WIDTH, backgroundColor: palette.card, borderRadius: 24, padding: 16, marginRight: CARD_GAP }}>
                 <View style={[styles.cardIconContainer, { backgroundColor: `${palette.primary}20` }]}>
-                  <FeatherIcon name="navigation" size={20} color={palette.primary} />
+                  <ESSIIcon name="navigation" size={20} color={palette.primary} />
                 </View>
                 <Text style={styles.cardLabel}>Latitude</Text>
                 <Text style={styles.cardValue}>{formatCoordinate(sensorData.latitude, 4)}</Text>
@@ -339,7 +339,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
               </View>
               <View style={{ width: CARD_WIDTH, backgroundColor: palette.card, borderRadius: 24, padding: 16 }}>
                 <View style={[styles.cardIconContainer, { backgroundColor: `${palette.primary}20` }]}>
-                  <FeatherIcon name="navigation" size={20} color={palette.primary} />
+                  <ESSIIcon name="navigation" size={20} color={palette.primary} />
                 </View>
                 <Text style={styles.cardLabel}>Longitude</Text>
                 <Text style={styles.cardValue}>{formatCoordinate(sensorData.longitude, 4)}</Text>
@@ -350,7 +350,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
             <View style={{ flexDirection: 'row', width: SCREEN_WIDTH - HORIZONTAL_PADDING * 2, marginBottom: CARD_GAP }}>
               <View style={{ width: CARD_WIDTH, backgroundColor: palette.card, borderRadius: 24, padding: 16, marginRight: CARD_GAP }}>
                 <View style={[styles.cardIconContainer, { backgroundColor: '#4CAF5020' }]}>
-                  <FeatherIcon name="trending-up" size={20} color="#4CAF50" />
+                  <ESSIIcon name="trending-up" size={20} color="#4CAF50" />
                 </View>
                 <Text style={styles.cardLabel}>Altitude</Text>
                 <Text style={styles.cardValue}>{sensorData.altitude?.toFixed(1) || '0'} m</Text>
@@ -358,7 +358,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
               </View>
               <View style={{ width: CARD_WIDTH, backgroundColor: palette.card, borderRadius: 24, padding: 16 }}>
                 <View style={[styles.cardIconContainer, { backgroundColor: '#FF980020' }]}>
-                  <FeatherIcon name="target" size={20} color="#FF9800" />
+                  <ESSIIcon name="target" size={20} color="#FF9800" />
                 </View>
                 <Text style={styles.cardLabel}>GPS Accuracy</Text>
                 <Text style={styles.cardValue}>± {sensorData.accuracy?.toFixed(1) || '0'} m</Text>
@@ -434,7 +434,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
               <View style={[styles.resultCard, proofResult.isValid ? styles.resultSuccess : styles.resultError]}>
                 <View style={styles.resultHeader}>
                   <View style={[styles.resultIconContainer, proofResult.isValid ? styles.resultIconSuccess : styles.resultIconError]}>
-                    <FeatherIcon
+                    <ESSIIcon
                       name={proofResult.isValid ? 'check' : 'x'}
                       size={24}
                       color={proofResult.isValid ? palette.success : palette.danger}
@@ -463,7 +463,7 @@ const POELocationProof: React.FC<POELocationProofProps> = () => {
             {error && !proofResult && (
               <View style={styles.errorCard}>
                 <View style={styles.errorIcon}>
-                  <FeatherIcon name="alert-triangle" size={20} color={palette.danger} />
+                  <ESSIIcon name="alert-triangle" size={20} color={palette.danger} />
                 </View>
                 <Text style={styles.errorText}>{error}</Text>
               </View>

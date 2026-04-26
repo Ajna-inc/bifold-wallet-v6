@@ -183,6 +183,13 @@ export type { DismissiblePopupModalProps } from './components/modals/Dismissible
 export type { BannerSectionProps } from './components/views/Banner'
 export type { IRefreshOrchestrator } from './modules/openid/refresh/types'
 
+// ESSI Design System exports
+export * from './components/essi'
+export * from './components/essi/blocks'
+export * from './components/essi/chat'
+export { essiTheme, palette, typography, spacing, radius, density } from './theme/essi'
+export type { AccentPalette, AccentName } from './theme/essi'
+
 export {
   AbstractBifoldLogger,
   ActivityProvider,

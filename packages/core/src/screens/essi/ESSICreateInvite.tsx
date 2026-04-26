@@ -1,12 +1,13 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, Pressable, Share, ActivityIndicator } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 import QRCode from 'react-native-qrcode-svg'
 
-import { ESSIScreen } from '../../components/essi'
+import { ESSIScreen ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 import { useCreateInvitation } from '../../hooks/useCreateInvitation'
@@ -73,11 +74,11 @@ const ESSICreateInvite: React.FC = () => {
     if (error) {
       return (
         <View style={styles.errorContainer}>
-          <FeatherIcon name="alert-circle" size={48} color={palette.danger} />
+          <ESSIIcon name="alert-circle" size={48} color={palette.danger} />
           <Text style={styles.errorTitle}>{t('CreateInvite.Error')}</Text>
           <Text style={styles.errorMessage}>{error}</Text>
           <Pressable style={styles.retryButton} onPress={handleRefresh}>
-            <FeatherIcon name="refresh-cw" size={20} color={palette.text} />
+            <ESSIIcon name="refresh-cw" size={20} color={palette.text} />
             <Text style={styles.retryButtonText}>{t('CreateInvite.Retry')}</Text>
           </Pressable>
         </View>
@@ -112,7 +113,7 @@ const ESSICreateInvite: React.FC = () => {
 
         {/* Wallet Name */}
         <View style={styles.walletInfo}>
-          <FeatherIcon name="user" size={20} color={palette.muted} />
+          <ESSIIcon name="user" size={20} color={palette.muted} />
           <Text style={styles.walletName}>{store.preferences.walletName || 'ESSI Wallet'}</Text>
         </View>
 
@@ -124,7 +125,7 @@ const ESSICreateInvite: React.FC = () => {
             testID={testIdWithKey('ShareInvitation')}
           >
             <View style={styles.actionIconContainer}>
-              <FeatherIcon name="share-2" size={24} color={palette.text} />
+              <ESSIIcon name="share-2" size={24} color={palette.text} />
             </View>
             <Text style={styles.actionText}>{t('CreateInvite.Share')}</Text>
           </Pressable>
@@ -135,7 +136,7 @@ const ESSICreateInvite: React.FC = () => {
             testID={testIdWithKey('CopyInvitation')}
           >
             <View style={[styles.actionIconContainer, copied && styles.actionIconSuccess]}>
-              <FeatherIcon name={copied ? 'check' : 'copy'} size={24} color={copied ? palette.success : palette.text} />
+              <ESSIIcon name={copied ? 'check' : 'copy'} size={24} color={copied ? palette.success : palette.text} />
             </View>
             <Text style={styles.actionText}>{copied ? t('CreateInvite.Copied') : t('CreateInvite.CopyLink')}</Text>
           </Pressable>
@@ -146,7 +147,7 @@ const ESSICreateInvite: React.FC = () => {
             testID={testIdWithKey('RefreshInvitation')}
           >
             <View style={styles.actionIconContainer}>
-              <FeatherIcon name="refresh-cw" size={24} color={palette.text} />
+              <ESSIIcon name="refresh-cw" size={24} color={palette.text} />
             </View>
             <Text style={styles.actionText}>{t('CreateInvite.NewCode')}</Text>
           </Pressable>
@@ -154,7 +155,7 @@ const ESSICreateInvite: React.FC = () => {
 
         {/* Info Card */}
         <View style={styles.infoCard}>
-          <FeatherIcon name="info" size={20} color={palette.primary} />
+          <ESSIIcon name="info" size={20} color={palette.primary} />
           <Text style={styles.infoText}>{t('CreateInvite.InfoText')}</Text>
         </View>
       </>

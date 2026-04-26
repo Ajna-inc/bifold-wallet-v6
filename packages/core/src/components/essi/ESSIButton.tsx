@@ -1,17 +1,50 @@
 import React from 'react'
-import { Pressable, Text, StyleSheet, ActivityIndicator } from 'react-native'
+import { Pressable, View, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle } from 'react-native'
+
 import { palette, radius, spacing, typography } from '../../theme/essi'
 
 interface ESSIButtonProps {
   title?: string
   children?: React.ReactNode
   onPress: () => void
-  variant?: 'primary' | 'secondary' | 'outline' | 'danger' | 'ghost'
+  variant?: 'primary' | 'accent' | 'subtle' | 'ghost' | 'danger' | 'secondary' | 'outline'
+  /** @deprecated Use 'subtle' instead */
+  secondary?: boolean
+  /** @deprecated Use 'ghost' instead */
+  outline?: boolean
   disabled?: boolean
   loading?: boolean
   fullWidth?: boolean
+  icon?: React.ReactNode
   testID?: string
-  style?: any
+  style?: ViewStyle
+}
+
+const variantStyles: Record<string, { bg: ViewStyle; text: TextStyle }> = {
+  primary: {
+    bg: { backgroundColor: palette.text },
+    text: { color: palette.bg },
+  },
+  accent: {
+    bg: { backgroundColor: palette.accent },
+    text: { color: '#fff' },
+  },
+  subtle: {
+    bg: { backgroundColor: palette.surface3 },
+    text: { color: palette.text },
+  },
+  ghost: {
+    bg: {
+      backgroundColor: 'transparent',
+      borderWidth: 0.5,
+      borderColor: palette.borderStrong as string,
+    },
+    text: { color: palette.text },
+  },
+  danger: {
+    bg: { backgroundColor: palette.danger },
+    text: { color: '#fff' },
+  },
 }
 
 export const ESSIButton: React.FC<ESSIButtonProps> = ({
@@ -19,12 +52,23 @@ export const ESSIButton: React.FC<ESSIButtonProps> = ({
   children,
   onPress,
   variant = 'primary',
+  secondary,
+  outline,
   disabled = false,
   loading = false,
   fullWidth = false,
+  icon,
   testID,
   style,
 }) => {
+  // Handle deprecated variant names and props
+  let resolvedVariant = variant
+  if (resolvedVariant === 'secondary') resolvedVariant = 'subtle'
+  if (resolvedVariant === 'outline') resolvedVariant = 'ghost'
+  if (secondary) resolvedVariant = 'subtle'
+  if (outline) resolvedVariant = 'ghost'
+
+  const vs = variantStyles[resolvedVariant] || variantStyles.primary
   const displayText = children || title
 
   return (
@@ -32,7 +76,7 @@ export const ESSIButton: React.FC<ESSIButtonProps> = ({
       testID={testID}
       style={({ pressed }) => [
         styles.button,
-        styles[variant],
+        vs.bg,
         fullWidth && styles.fullWidth,
         (disabled || loading) && styles.disabled,
         pressed && !disabled && !loading && styles.pressed,
@@ -42,9 +86,14 @@ export const ESSIButton: React.FC<ESSIButtonProps> = ({
       disabled={disabled || loading}
     >
       {loading ? (
-        <ActivityIndicator color={variant === 'outline' || variant === 'ghost' ? palette.primary : palette.text} />
+        <ActivityIndicator
+          color={resolvedVariant === 'ghost' || resolvedVariant === 'subtle' ? palette.text : '#fff'}
+        />
       ) : (
-        <Text style={[styles.text, styles[`${variant}Text`]]}>{displayText}</Text>
+        <View style={styles.content}>
+          {icon}
+          {displayText ? <Text style={[styles.text, vs.text]}>{displayText}</Text> : null}
+        </View>
       )}
     </Pressable>
   )
@@ -52,29 +101,18 @@ export const ESSIButton: React.FC<ESSIButtonProps> = ({
 
 const styles = StyleSheet.create({
   button: {
-    borderRadius: radius.lg,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
+    borderRadius: 999,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 56,
+    minHeight: 48,
   },
-  primary: {
-    backgroundColor: palette.primary,
-  },
-  secondary: {
-    backgroundColor: palette.surfaceSecondary,
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: palette.outline,
-  },
-  danger: {
-    backgroundColor: palette.danger,
-  },
-  ghost: {
-    backgroundColor: 'transparent',
+  content: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
   },
   fullWidth: {
     width: '100%',
@@ -83,25 +121,12 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   pressed: {
-    opacity: 0.8,
+    opacity: 0.85,
   },
   text: {
-    ...typography.bodyBold,
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: -0.2,
     textAlign: 'center',
-  },
-  primaryText: {
-    color: palette.text,
-  },
-  secondaryText: {
-    color: palette.text,
-  },
-  outlineText: {
-    color: palette.primary,
-  },
-  dangerText: {
-    color: palette.text,
-  },
-  ghostText: {
-    color: palette.muted,
   },
 })

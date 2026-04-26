@@ -4,9 +4,8 @@ import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import React, { useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Text, StyleSheet, DeviceEventEmitter } from 'react-native'
+import { Text, StyleSheet, DeviceEventEmitter, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
 import { EventTypes } from '../constants'
 import { TOKENS, useServices } from '../container-api'
@@ -18,6 +17,8 @@ import type { BifoldAgent } from '../utils/agent'
 import { connectFromScanOrDeepLink } from '../utils/helpers'
 import { testIdWithKey } from '../utils/testable'
 import { palette } from '../theme/essi'
+import { ESSIIcon } from '../components/essi/ESSIIcon'
+import type { IconName } from '../components/essi/icon-paths'
 
 import ESSICredentialStack from './ESSICredentialStack'
 import ESSIHomeStack from './ESSIHomeStack'
@@ -25,6 +26,18 @@ import ESSIContactStack from './ESSIContactStack'
 import ESSISettingStack from './ESSISettingStack'
 
 const Tab = createBottomTabNavigator<TabStackParams>()
+
+import ESSIInbox from '../screens/essi/ESSIInbox'
+
+// Inbox wraps the screen in a simple stack-like container
+const InboxTab: React.FC = () => <ESSIInbox />
+
+interface TabConfig {
+  name: TabStacks
+  component: React.FC<any>
+  icon: IconName
+  label: string
+}
 
 const ESSITabStack: React.FC = () => {
   const { t } = useTranslation()
@@ -84,6 +97,14 @@ const ESSITabStack: React.FC = () => {
     }
   }, [store.deepLink, agent, store.authentication.didAuthenticate, handleDeepLink])
 
+  const tabs: TabConfig[] = [
+    { name: TabStacks.HomeStack, component: ESSIHomeStack, icon: 'home', label: 'Home' },
+    { name: TabStacks.CredentialStack, component: ESSICredentialStack, icon: 'wallet', label: 'Wallet' },
+    { name: TabStacks.ConnectStack, component: InboxTab, icon: 'inbox', label: 'Inbox' },
+    { name: TabStacks.ContactStack, component: ESSIContactStack, icon: 'users', label: 'Chats' },
+    { name: TabStacks.SettingStack, component: ESSISettingStack, icon: 'gear', label: 'Settings' },
+  ]
+
   return (
     <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
       <Tab.Navigator
@@ -91,60 +112,34 @@ const ESSITabStack: React.FC = () => {
         screenOptions={{
           unmountOnBlur: true,
           tabBarStyle: styles.tabBar,
-          tabBarActiveTintColor: palette.primary,
-          tabBarInactiveTintColor: palette.text,
+          tabBarActiveTintColor: palette.text,
+          tabBarInactiveTintColor: palette.textMuted as string,
           header: () => null,
           tabBarShowLabel: true,
           tabBarLabelStyle: styles.tabBarLabel,
         }}
       >
-        <Tab.Screen
-          name={TabStacks.HomeStack}
-          component={ESSIHomeStack}
-          options={{
-            tabBarIcon: ({ color }) => <FeatherIcon name="home" size={24} color={color} />,
-            tabBarLabel: ({ color }) => <Text style={[styles.tabBarLabel, { color }]}>{t('TabStack.Home')}</Text>,
-            tabBarAccessibilityLabel: `${t('TabStack.Home')} (${notifications.length ?? 0})`,
-            tabBarTestID: testIdWithKey(t('TabStack.Home')),
-            tabBarBadge: notifications.length || undefined,
-            tabBarBadgeStyle: styles.tabBarBadge,
-          }}
-        />
-
-        <Tab.Screen
-          name={TabStacks.ContactStack}
-          component={ESSIContactStack}
-          options={{
-            tabBarIcon: ({ color }) => <FeatherIcon name="users" size={24} color={color} />,
-            tabBarLabel: ({ color }) => <Text style={[styles.tabBarLabel, { color }]}>{t('Screens.Contacts')}</Text>,
-            tabBarAccessibilityLabel: t('Screens.Contacts'),
-            tabBarTestID: testIdWithKey(t('Screens.Contacts')),
-          }}
-        />
-
-        <Tab.Screen
-          name={TabStacks.CredentialStack}
-          component={ESSICredentialStack}
-          options={{
-            tabBarIcon: ({ color }) => <FeatherIcon name="credit-card" size={24} color={color} />,
-            tabBarLabel: ({ color }) => (
-              <Text style={[styles.tabBarLabel, { color }]}>{t('TabStack.Credentials')}</Text>
-            ),
-            tabBarAccessibilityLabel: t('TabStack.Credentials'),
-            tabBarTestID: testIdWithKey(t('TabStack.Credentials')),
-          }}
-        />
-
-        <Tab.Screen
-          name={TabStacks.SettingStack}
-          component={ESSISettingStack}
-          options={{
-            tabBarIcon: ({ color }) => <FeatherIcon name="settings" size={24} color={color} />,
-            tabBarLabel: ({ color }) => <Text style={[styles.tabBarLabel, { color }]}>{t('TabStack.Settings')}</Text>,
-            tabBarAccessibilityLabel: t('TabStack.Settings'),
-            tabBarTestID: testIdWithKey(t('TabStack.Settings')),
-          }}
-        />
+        {tabs.map((tab) => (
+          <Tab.Screen
+            key={tab.name}
+            name={tab.name}
+            component={tab.component}
+            options={{
+              tabBarIcon: ({ color, focused }) => (
+                <ESSIIcon name={tab.icon} size={22} color={color} strokeWidth={focused ? 2 : 1.6} />
+              ),
+              tabBarLabel: ({ color }) => (
+                <Text style={[styles.tabBarLabel, { color }]}>{tab.label}</Text>
+              ),
+              tabBarAccessibilityLabel: tab.label,
+              tabBarTestID: testIdWithKey(tab.label),
+              ...(tab.name === TabStacks.HomeStack && {
+                tabBarBadge: notifications.length || undefined,
+                tabBarBadgeStyle: styles.tabBarBadge,
+              }),
+            }}
+          />
+        ))}
       </Tab.Navigator>
       <SafeAreaView style={styles.bottomSafeArea} edges={['bottom']} />
     </SafeAreaView>
@@ -154,26 +149,28 @@ const ESSITabStack: React.FC = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.background,
+    backgroundColor: palette.bg,
   },
   tabBar: {
     backgroundColor: palette.surface,
-    borderTopWidth: 1,
-    borderTopColor: palette.outline,
+    borderTopWidth: 0.5,
+    borderTopColor: palette.border as string,
     height: 72,
-    paddingBottom: 12,
+    paddingBottom: 10,
     paddingTop: 8,
   },
   tabBarLabel: {
-    fontSize: 12,
+    fontSize: 10,
+    fontWeight: '500',
+    letterSpacing: -0.1,
   },
   tabBarBadge: {
     backgroundColor: palette.danger,
-    color: palette.text,
-    fontSize: 12,
-    fontWeight: '600',
-    minWidth: 20,
-    height: 20,
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '700',
+    minWidth: 16,
+    height: 16,
   },
   bottomSafeArea: {
     backgroundColor: palette.surface,

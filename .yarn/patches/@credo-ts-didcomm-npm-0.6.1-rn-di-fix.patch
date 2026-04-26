@@ -1,0 +1,15 @@
+--- a/build/DidCommMessageSender.mjs
++++ b/build/DidCommMessageSender.mjs
+@@ -324,7 +324,7 @@
+ DidCommMessageSender = __decorate([injectable(), __decorateMetadata("design:paramtypes", [
+-	typeof (_ref = typeof DidCommEnvelopeService !== "undefined" && DidCommEnvelopeService) === "function" ? _ref : Object,
+-	typeof (_ref2 = typeof DidCommTransportService !== "undefined" && DidCommTransportService) === "function" ? _ref2 : Object,
+-	typeof (_ref3 = typeof DidCommModuleConfig !== "undefined" && DidCommModuleConfig) === "function" ? _ref3 : Object,
+-	typeof (_ref4 = typeof DidCommDocumentService !== "undefined" && DidCommDocumentService) === "function" ? _ref4 : Object,
+-	typeof (_ref5 = typeof EventEmitter !== "undefined" && EventEmitter) === "function" ? _ref5 : Object
++	DidCommEnvelopeService,
++	DidCommTransportService,
++	DidCommModuleConfig,
++	DidCommDocumentService,
++	EventEmitter
+ ])], DidCommMessageSender);

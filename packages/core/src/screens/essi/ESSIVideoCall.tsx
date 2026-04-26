@@ -1,8 +1,9 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useEffect, useState } from 'react'
 import { View, StyleSheet, TouchableOpacity, Text, SafeAreaView, StatusBar } from 'react-native'
 import { RTCView } from 'react-native-webrtc'
 import { StackScreenProps } from '@react-navigation/stack'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 import { useConnectionById } from '@credo-ts/react-hooks'
 
 import { useCallService } from '../../hooks/useCallService'
@@ -98,7 +99,7 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
       ) : (
         <View style={styles.remoteVideoPlaceholder}>
           <View style={styles.avatarLarge}>
-            <FeatherIcon name="user" size={64} color={palette.muted} />
+            <ESSIIcon name="user" size={64} color={palette.muted} />
           </View>
           <Text style={styles.statusText}>{getStatusText()}</Text>
         </View>
@@ -132,7 +133,7 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
             onPress={toggleMute}
             activeOpacity={0.7}
           >
-            <FeatherIcon
+            <ESSIIcon
               name={isMuted ? 'mic-off' : 'mic'}
               size={24}
               color={isMuted ? '#fff' : palette.text}
@@ -148,7 +149,7 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
             onPress={handleEndCall}
             activeOpacity={0.7}
           >
-            <FeatherIcon name="phone-off" size={28} color="#fff" />
+            <ESSIIcon name="phone-off" size={28} color="#fff" />
             <Text style={[styles.controlLabel, styles.endCallLabel]}>End</Text>
           </TouchableOpacity>
 
@@ -158,7 +159,7 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
             onPress={toggleCamera}
             activeOpacity={0.7}
           >
-            <FeatherIcon
+            <ESSIIcon
               name={isCameraOff ? 'video-off' : 'video'}
               size={24}
               color={isCameraOff ? '#fff' : palette.text}
@@ -174,7 +175,7 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
             onPress={switchCamera}
             activeOpacity={0.7}
           >
-            <FeatherIcon name="refresh-cw" size={24} color={palette.text} />
+            <ESSIIcon name="refresh-cw" size={24} color={palette.text} />
             <Text style={styles.controlLabel}>Flip</Text>
           </TouchableOpacity>
         </View>

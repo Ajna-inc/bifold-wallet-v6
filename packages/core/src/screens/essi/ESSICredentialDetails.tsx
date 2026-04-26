@@ -7,10 +7,10 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Alert, Image, useWindowDimensions, TouchableOpacity } from 'react-native'
 import Toast from 'react-native-toast-message'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 
-import { ESSIScreen, ESSIButton } from '../../components/essi'
+import { ESSIScreen, ESSIButton, ESSIGradientCard, ESSISurface, ESSISectionLabel, ESSITopIconButton, ESSIIcon } from '../../components/essi'
 import { EventTypes } from '../../constants'
 import { TOKENS, useServices } from '../../container-api'
 import { BifoldError } from '../../types/error'
@@ -456,7 +456,7 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
 
           {/* Status Badge */}
           {/* <View style={[styles.statusBadge, isRevoked ? styles.statusRevoked : styles.statusActive]}>
-            <FeatherIcon
+            <ESSIIcon
               name={isRevoked ? 'x-circle' : 'check-circle'}
               size={14}
               color={isRevoked ? palette.danger : palette.success}
@@ -476,7 +476,7 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
         {/* Issued Date */}
         {credential?.createdAt && (
           <View style={styles.metaRow}>
-            <FeatherIcon name="calendar" size={16} color={palette.muted} />
+            <ESSIIcon name="calendar" size={16} color={palette.muted} />
             <Text style={styles.metaText}>
               {t('CredentialDetails.Issued')}: {formatIssuedDate(credential.createdAt)}
             </Text>
@@ -492,7 +492,7 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
                 <View style={styles.aboutRow}>
                   <Text style={styles.aboutLabel}>Type</Text>
                   <View style={styles.aboutTypeValue}>
-                    <FeatherIcon name="info" size={14} color={palette.muted} />
+                    <ESSIIcon name="info" size={14} color={palette.muted} />
                     <Text style={styles.aboutValue}>{overlay.metaOverlay.name}</Text>
                   </View>
                 </View>
@@ -504,7 +504,7 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
                       {overlay.metaOverlay.description}
                     </Text>
                     {overlay.metaOverlay.description.length > 120 && (
-                      <FeatherIcon
+                      <ESSIIcon
                         name={descriptionExpanded ? 'chevron-up' : 'chevron-down'}
                         size={16}
                         color={palette.muted}
@@ -553,10 +553,10 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
             }}
           >
             <View style={styles.issuerAvatar}>
-              <FeatherIcon name="user" size={20} color={palette.text} />
+              <ESSIIcon name="user" size={20} color={palette.text} />
             </View>
             <Text style={styles.issuerCardText}>{issuerName}</Text>
-            <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
+            <ESSIIcon name="chevron-right" size={20} color={palette.muted} />
           </Pressable>
         </View>
       </ScrollView>

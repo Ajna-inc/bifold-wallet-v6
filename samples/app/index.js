@@ -1,3 +1,6 @@
+// reflect-metadata MUST be first — tsyringe decorator metadata depends on Reflect.metadata
+// being available before ANY @credo-ts or @ajna-inc module evaluates its class decorators
+import 'reflect-metadata'
 import 'fast-text-encoding' // polyfill for TextEncoder and TextDecoder
 import 'react-native-gesture-handler'
 import '@formatjs/intl-getcanonicallocales/polyfill'
@@ -15,7 +18,6 @@ import '@formatjs/intl-relativetimeformat/locale-data/en' // locale-data for en
 import '@formatjs/intl-datetimeformat/polyfill'
 import '@formatjs/intl-datetimeformat/locale-data/en' // locale-data for en
 import '@formatjs/intl-datetimeformat/add-all-tz' // Add ALL tz data
-import 'reflect-metadata'
 
 //Used to decode base64 in sub-modules like openID4Vp, or any other decoder
 import { decode, encode } from 'base-64'

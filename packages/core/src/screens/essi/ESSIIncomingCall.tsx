@@ -1,7 +1,8 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useEffect, useRef } from 'react'
 import { View, StyleSheet, TouchableOpacity, Text, SafeAreaView, Vibration, Animated, StatusBar } from 'react-native'
 import { StackScreenProps } from '@react-navigation/stack'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 import { useConnectionById, useAgent } from '@credo-ts/react-hooks'
 
 import { RootStackParams, Screens } from '../../types/navigators'
@@ -85,7 +86,7 @@ const ESSIIncomingCall: React.FC<Props> = ({ route, navigation }) => {
         <Animated.View style={[styles.avatarContainer, { transform: [{ scale: pulseAnim }] }]}>
           <View style={styles.avatarRing}>
             <View style={styles.avatar}>
-              <FeatherIcon name="user" size={64} color={palette.text} />
+              <ESSIIcon name="user" size={64} color={palette.text} />
             </View>
           </View>
         </Animated.View>
@@ -111,7 +112,7 @@ const ESSIIncomingCall: React.FC<Props> = ({ route, navigation }) => {
               onPress={handleReject}
               activeOpacity={0.7}
             >
-              <FeatherIcon name="phone-off" size={32} color="#fff" />
+              <ESSIIcon name="phone-off" size={32} color="#fff" />
             </TouchableOpacity>
             <Text style={styles.actionLabel}>Decline</Text>
           </View>
@@ -122,7 +123,7 @@ const ESSIIncomingCall: React.FC<Props> = ({ route, navigation }) => {
               onPress={handleAccept}
               activeOpacity={0.7}
             >
-              <FeatherIcon name="phone" size={32} color="#fff" />
+              <ESSIIcon name="phone" size={32} color="#fff" />
             </TouchableOpacity>
             <Text style={styles.actionLabel}>Accept</Text>
           </View>

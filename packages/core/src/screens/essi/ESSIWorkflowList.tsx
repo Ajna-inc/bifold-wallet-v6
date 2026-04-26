@@ -1,374 +1,173 @@
 import React, { useCallback, useMemo } from 'react'
-import { View, Text, FlatList, StyleSheet, RefreshControl, Pressable, ActivityIndicator } from 'react-native'
+import { View, Text, FlatList, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
-import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 import type { WorkflowInstanceRecord } from '@ajna-inc/workflow'
 
-import { ESSIScreen } from '../../components/essi'
+import {
+  ESSIScreen,
+  ESSIPageTitle,
+  ESSISurface,
+  ESSISectionLabel,
+  ESSIIcon,
+  ESSIChip,
+  ESSITopIconButton,
+  ESSIButton,
+} from '../../components/essi'
+import type { IconName } from '../../components/essi'
 import { useWorkflows } from '../../hooks/useWorkflows'
 import { useNewWorkflowEvents } from '../../hooks/useWorkflowEvents'
-import { palette, spacing, typography, radius } from '../../theme/essi'
+import { palette, spacing, typography } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 import { Screens, Stacks } from '../../types/navigators'
 
-// State configuration for icons and colors
-const stateConfig: Record<string, { icon: string; color: string }> = {
-  pending: { icon: 'clock', color: palette.warning },
-  in_progress: { icon: 'loader', color: palette.primary },
-  awaiting_input: { icon: 'edit-3', color: palette.accent },
-  completed: { icon: 'check-circle', color: palette.success },
-  failed: { icon: 'x-circle', color: palette.danger },
-  cancelled: { icon: 'slash', color: palette.muted },
-  default: { icon: 'git-branch', color: palette.primary },
-}
+// ── Status helpers ──
 
-interface WorkflowCardProps {
-  workflow: WorkflowInstanceRecord
-  onPress: () => void
-}
-
-const WorkflowCard: React.FC<WorkflowCardProps> = ({ workflow, onPress }) => {
-  const { icon, color } = useMemo(() => {
-    const status = (workflow as any).status?.toLowerCase() ?? 'default'
-    return stateConfig[status] ?? stateConfig.default
-  }, [workflow])
-
-  const templateName = useMemo(() => {
-    const templateId = (workflow as any).templateId ?? workflow.id
-    return templateId
-      .replace(/[-_]/g, ' ')
-      .replace(/\b\w/g, (c: string) => c.toUpperCase())
-  }, [workflow])
-
-  const stateLabel = useMemo(() => {
-    const state = (workflow as any).state ?? 'Unknown'
-    return state
-      .replace(/[-_]/g, ' ')
-      .replace(/\b\w/g, (c: string) => c.toUpperCase())
-  }, [workflow])
-
-  const sectionLabel = (workflow as any).section ?? ''
-
-  const createdAtLabel = useMemo(() => {
-    const createdAt = (workflow as any).createdAt
-    if (!createdAt) return ''
-    try {
-      const date = new Date(createdAt)
-      return date.toLocaleDateString(undefined, {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    } catch {
-      return ''
-    }
-  }, [workflow])
-
-  return (
-    <Pressable
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-      onPress={onPress}
-      testID={testIdWithKey(`WorkflowCard-${workflow.id}`)}
-    >
-      <View style={[styles.cardIcon, { backgroundColor: color + '20' }]}>
-        <FeatherIcon name={icon} size={28} color={color} />
-      </View>
-
-      <View style={styles.cardContent}>
-        <Text style={styles.cardTitle} numberOfLines={1}>
-          {templateName}
-        </Text>
-        <Text style={styles.cardState} numberOfLines={1}>
-          {stateLabel}
-        </Text>
-        {sectionLabel ? (
-          <Text style={styles.cardSection}>{sectionLabel}</Text>
-        ) : null}
-        {createdAtLabel ? (
-          <Text style={styles.cardMeta}>{createdAtLabel}</Text>
-        ) : null}
-      </View>
-
-      <View style={styles.cardAction}>
-        <View style={[styles.statusBadge, { backgroundColor: color + '20' }]}>
-          <Text style={[styles.statusText, { color }]}>
-            {(workflow as any).status ?? 'Active'}
-          </Text>
-        </View>
-        <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
-      </View>
-    </Pressable>
-  )
-}
-
-const EmptyState: React.FC = () => {
-  const { t } = useTranslation()
-  const navigation = useNavigation<any>()
-
-  const handleScanPress = () => {
-    navigation.navigate(Stacks.ConnectStack as any, { screen: Screens.Scan })
+function getStatusChip(status: string): { label: string; bg: string; color: string } {
+  switch (status?.toLowerCase()) {
+    case 'awaiting_input':
+      return { label: 'Action required', bg: palette.warnBgLight, color: palette.warnTextLight }
+    case 'completed': case 'done':
+      return { label: 'Completed', bg: palette.successBgLight, color: palette.successTextLight }
+    case 'in_progress': case 'pending':
+      return { label: 'In progress', bg: palette.surface3, color: palette.textMuted as string }
+    case 'failed': case 'cancelled':
+      return { label: status, bg: palette.surface3, color: palette.textMuted as string }
+    default:
+      return { label: status || 'Active', bg: palette.surface3, color: palette.textMuted as string }
   }
-
-  return (
-    <View style={styles.emptyContainer}>
-      <View style={styles.emptyIcon}>
-        <FeatherIcon name="git-branch" size={48} color={palette.primary} />
-      </View>
-      <Text style={styles.emptyTitle}>{t('Workflow.EmptyTitle')}</Text>
-      <Text style={styles.emptySubtitle}>{t('Workflow.EmptySubtitle')}</Text>
-      <Text style={styles.emptyHint}>{t('Workflow.EmptyHint')}</Text>
-      <Pressable
-        style={styles.scanButton}
-        onPress={handleScanPress}
-        testID={testIdWithKey('ScanToConnectButton')}
-      >
-        <FeatherIcon name="camera" size={20} color={palette.text} />
-        <Text style={styles.scanButtonText}>{t('Scan.ScanQRCode')}</Text>
-      </Pressable>
-    </View>
-  )
 }
+
+function getIconForTemplate(_templateId: string): IconName {
+  const lower = _templateId.toLowerCase()
+  if (lower.includes('onboard')) return 'users'
+  if (lower.includes('pay') || lower.includes('invoice')) return 'money'
+  if (lower.includes('sign')) return 'sign'
+  if (lower.includes('verify') || lower.includes('proof')) return 'shield'
+  if (lower.includes('issue') || lower.includes('credential')) return 'badge'
+  return 'flow'
+}
+
+function formatTemplateName(id: string): string {
+  return id.replace(/[-_]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())
+}
+
+// ── Main Screen ──
 
 const ESSIWorkflowList: React.FC = () => {
   const navigation = useNavigation<any>()
-  const { t } = useTranslation()
-  const { instances, loading, error, refresh, isAvailable } = useWorkflows()
+  const { instances, loading, error, refresh } = useWorkflows()
+  useNewWorkflowEvents(() => refresh())
 
-  // Subscribe to new workflow events to auto-refresh
-  useNewWorkflowEvents(
-    useCallback(() => {
-      refresh()
-    }, [refresh])
+  const actionCount = useMemo(
+    () => instances.filter((w: any) => w.status === 'awaiting_input').length,
+    [instances]
   )
 
-  const handleWorkflowPress = useCallback(
-    (workflow: WorkflowInstanceRecord) => {
-      navigation.navigate(Screens.WorkflowDetails, { instanceId: workflow.id })
+  const handlePress = useCallback(
+    (instanceId: string) => {
+      navigation.navigate(Screens.WorkflowDetails, { instanceId })
     },
     [navigation]
   )
 
+  const handleScan = useCallback(() => {
+    navigation.navigate(Stacks.ConnectStack, { screen: Screens.Scan })
+  }, [navigation])
+
   const renderItem = useCallback(
-    ({ item }: { item: WorkflowInstanceRecord }) => (
-      <WorkflowCard workflow={item} onPress={() => handleWorkflowPress(item)} />
-    ),
-    [handleWorkflowPress]
+    ({ item }: { item: WorkflowInstanceRecord }) => {
+      const templateId = (item as any).templateId || ''
+      const state = (item as any).state || ''
+      const section = (item as any).section || ''
+      const status = (item as any).status || 'pending'
+      const chip = getStatusChip(status)
+      const icon = getIconForTemplate(templateId)
+      const name = formatTemplateName(templateId)
+      const stateDisplay = state.replace(/[-_]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())
+
+      return (
+        <ESSISurface onPress={() => handlePress(item.id)} style={styles.card}>
+          <View style={styles.cardRow}>
+            <View style={styles.cardIcon}>
+              <ESSIIcon name={icon} size={16} color={palette.accentInk} />
+            </View>
+            <View style={styles.cardContent}>
+              <View style={styles.cardChips}>
+                <ESSIChip label={chip.label} bg={chip.bg} color={chip.color} />
+              </View>
+              <Text style={styles.cardTitle} numberOfLines={2}>{name}</Text>
+              {stateDisplay ? (
+                <Text style={styles.cardNext}>
+                  Next: <Text style={styles.cardNextBold}>{stateDisplay}</Text>
+                </Text>
+              ) : null}
+              <View style={styles.cardMeta}>
+                <Text style={styles.cardMetaText}>
+                  {section ? `${section} · ` : ''}
+                  {new Date(item.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                </Text>
+              </View>
+            </View>
+          </View>
+        </ESSISurface>
+      )
+    },
+    [handlePress]
   )
 
-  const keyExtractor = useCallback((item: WorkflowInstanceRecord) => item.id, [])
-
-  if (!isAvailable) {
-    return (
-      <ESSIScreen
-        headerTitle={t('Workflow.Workflows')}
-        headerLeft="back"
-        onHeaderLeftPress={() => navigation.goBack()}
-        testID={testIdWithKey('ESSIWorkflowList')}
-      >
-        <View style={styles.errorContainer}>
-          <FeatherIcon name="alert-circle" size={48} color={palette.danger} />
-          <Text style={styles.errorText}>{t('Workflow.NotAvailable')}</Text>
-        </View>
-      </ESSIScreen>
-    )
-  }
-
   return (
-    <ESSIScreen
-      headerTitle={t('Workflow.Workflows')}
-      headerLeft="back"
-      onHeaderLeftPress={() => navigation.goBack()}
-      scrollable={false}
-      testID={testIdWithKey('ESSIWorkflowList')}
-    >
+    <ESSIScreen testID={testIdWithKey('WorkflowList')} scrollable={false}>
+      <ESSIPageTitle
+        title="Workflows"
+        subtitle={`${instances.length} active · ${actionCount} need you`}
+        right={<ESSITopIconButton icon="plus" onPress={handleScan} />}
+      />
+
       {loading && instances.length === 0 ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={palette.primary} />
-          <Text style={styles.loadingText}>{t('Workflow.Loading')}</Text>
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={palette.accent} />
+        </View>
+      ) : instances.length === 0 ? (
+        <View style={styles.center}>
+          <ESSIIcon name="flow" size={40} color={palette.textDim as string} />
+          <Text style={styles.emptyTitle}>No workflows yet</Text>
+          <Text style={styles.emptySub}>Scan a QR code to start a workflow with an organization</Text>
+          <ESSIButton title="Scan QR" onPress={handleScan} variant="accent" icon={<ESSIIcon name="qr" size={16} color="#fff" />} />
         </View>
       ) : (
         <FlatList
           data={instances}
-          keyExtractor={keyExtractor}
           renderItem={renderItem}
-          refreshControl={
-            <RefreshControl
-              refreshing={loading}
-              onRefresh={refresh}
-              tintColor={palette.primary}
-              colors={[palette.primary]}
-            />
-          }
-          ListEmptyComponent={<EmptyState />}
-          contentContainerStyle={[
-            styles.listContent,
-            instances.length === 0 && styles.listContentEmpty,
-          ]}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          ItemSeparatorComponent={() => <View style={{ height: 10 }} />}
+          refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={palette.accent} />}
         />
-      )}
-
-      {error && (
-        <View style={styles.errorBanner}>
-          <FeatherIcon name="alert-triangle" size={16} color={palette.danger} />
-          <Text style={styles.errorBannerText}>{t('Workflow.FailedToLoad')}</Text>
-        </View>
       )}
     </ESSIScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  listContent: {
-    paddingBottom: spacing.xl,
-  },
-  listContentEmpty: {
-    flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    ...typography.body,
-    color: palette.muted,
-    marginTop: spacing.md,
-  },
-  errorContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  errorText: {
-    ...typography.body,
-    color: palette.danger,
-    marginTop: spacing.md,
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: palette.surfaceSecondary,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: palette.outline,
-  },
-  cardPressed: {
-    opacity: 0.8,
-  },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24, paddingBottom: 60 },
+  emptyTitle: { ...typography.bodyBold, color: palette.text },
+  emptySub: { ...typography.caption, color: palette.textMuted as string, textAlign: 'center', lineHeight: 20 },
+  list: { paddingBottom: 40 },
+  card: { marginBottom: 0 },
+  cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   cardIcon: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
+    width: 36, height: 36, borderRadius: 10,
+    backgroundColor: palette.accentSoft,
+    alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
-  cardContent: {
-    flex: 1,
-    marginRight: spacing.sm,
-  },
-  cardTitle: {
-    ...typography.bodyBold,
-    color: palette.text,
-    marginBottom: spacing.xxs,
-  },
-  cardState: {
-    ...typography.body,
-    color: palette.text,
-    fontSize: 14,
-  },
-  cardSection: {
-    ...typography.caption,
-    color: palette.muted,
-    marginTop: spacing.xxs,
-  },
-  cardMeta: {
-    ...typography.caption,
-    color: palette.muted,
-    marginTop: spacing.xxs,
-  },
-  cardAction: {
-    alignItems: 'flex-end',
-  },
-  statusBadge: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xxs,
-    borderRadius: radius.pill,
-    marginBottom: spacing.xs,
-  },
-  statusText: {
-    ...typography.caption,
-    fontWeight: '600',
-    textTransform: 'capitalize',
-  },
-  emptyContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.xl,
-  },
-  emptyIcon: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: palette.surfaceSecondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
-  emptyTitle: {
-    ...typography.headline,
-    color: palette.text,
-    marginBottom: spacing.sm,
-  },
-  emptySubtitle: {
-    ...typography.body,
-    color: palette.muted,
-    textAlign: 'center',
-  },
-  emptyHint: {
-    ...typography.caption,
-    color: palette.muted,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  scanButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    backgroundColor: palette.primary,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderRadius: radius.lg,
-    marginTop: spacing.lg,
-  },
-  scanButtonText: {
-    ...typography.bodyBold,
-    color: palette.text,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: palette.danger + '20',
-    padding: spacing.sm,
-    borderRadius: radius.sm,
-    position: 'absolute',
-    bottom: spacing.md,
-    left: spacing.md,
-    right: spacing.md,
-  },
-  errorBannerText: {
-    ...typography.caption,
-    color: palette.danger,
-    marginLeft: spacing.xs,
-  },
+  cardContent: { flex: 1, minWidth: 0 },
+  cardChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 4 },
+  cardTitle: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2, lineHeight: 20, color: palette.text },
+  cardNext: { fontSize: 12.5, color: palette.textMuted as string, marginTop: 4 },
+  cardNextBold: { color: palette.text, fontWeight: '500' },
+  cardMeta: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  cardMetaText: { fontSize: 11, color: palette.textDim as string },
 })
 
 export default ESSIWorkflowList

@@ -1,10 +1,11 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useState, useRef } from 'react'
 import { View, Text, StyleSheet, FlatList, Dimensions, Pressable } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIButton, ESSIProgressDots } from '../../components/essi'
+
+import { ESSIButton, ESSIProgressDots, ESSIGradientCard } from '../../components/essi'
 import { palette, spacing, typography } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 import { useStore } from '../../contexts/store'
@@ -84,7 +85,7 @@ const ESSIOnboarding: React.FC = () => {
   const renderSlide = ({ item }: { item: OnboardingSlide }) => (
     <View style={styles.slide}>
       <View style={styles.iconContainer}>
-        <FeatherIcon name={item.icon as any} size={80} color={palette.primary} />
+        <ESSIIcon name={item.icon as any} size={80} color={palette.primary} />
       </View>
       <Text style={styles.title}>{item.title}</Text>
       <Text style={styles.description}>{item.description}</Text>

@@ -41,6 +41,11 @@ import { askar } from '@openwallet-foundation/askar-react-native'
 import { EthereumLedgerService, KanonAnonCredsRegistry, KanonDIDRegistrar, KanonDIDResolver, KanonModule, KanonModuleConfig } from 'kanon-react-native'
 import { WorkflowModule } from '@ajna-inc/workflow'
 import { WebRTCModule } from '@ajna-inc/webrtc'
+import { CalendarModule } from '@ajna-inc/calendar'
+import { SigningModule } from '@ajna-inc/signing'
+// TODO: @ajna-inc/vaults uses WASM + import.meta which Metro can't handle
+// import { VaultsModule } from '@ajna-inc/vaults'
+import { PoeModule } from '@ajna-inc/poe'
 
 interface GetAgentModulesOptions {
   walletId: string
@@ -130,8 +135,9 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
       },
     }),
     kanon: new KanonModule(ethConfig),
-    pushNotificationsFcm: new PushNotificationsFcmModule(),
-    pushNotificationsApns: new PushNotificationsApnsModule(),
+    // TODO: @credo-ts/push-notifications 0.7.0 is Credo 5 — needs upgrade for Credo 6
+    // pushNotificationsFcm: new PushNotificationsFcmModule(),
+    // pushNotificationsApns: new PushNotificationsApnsModule(),
     openId4VcHolder: new OpenId4VcHolderModule(),
     dids: new DidsModule({
       resolvers: [
@@ -158,6 +164,10 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
       defaultPolicy: 'all',
       defaultTrickle: true,
     }),
+    calendar: new CalendarModule(),
+    signing: new SigningModule(),
+    // vaults: excluded — WASM + import.meta incompatible with Metro
+    poe: new PoeModule(),
   }
 }
 
@@ -172,10 +182,22 @@ export const createLinkSecretIfRequired = async (agent: Agent) => {
   // If we don't have any link secrets yet, we will create a
   // default link secret that will be used for all anoncreds
   // credential requests.
-  const linkSecretIds = await agent.modules.anoncreds.getLinkSecretIds()
-  if (linkSecretIds.length === 0) {
-    await agent.modules.anoncreds.createLinkSecret({
-      setAsDefault: true,
-    })
+  const anoncredsApi = (agent.modules as any)?.anoncreds
+  if (!anoncredsApi) {
+    console.warn('[createLinkSecret] anoncreds module not available on agent.modules')
+    return
+  }
+  try {
+    console.log('[createLinkSecret] holderService:', typeof anoncredsApi.anonCredsHolderService)
+    console.log('[createLinkSecret] linkSecretRepo:', typeof anoncredsApi.anonCredsLinkSecretRepository)
+    const linkSecretIds = await anoncredsApi.getLinkSecretIds()
+    console.log('[createLinkSecret] existing secrets:', linkSecretIds.length)
+    if (linkSecretIds.length === 0) {
+      await anoncredsApi.createLinkSecret({
+        setAsDefault: true,
+      })
+    }
+  } catch (e: unknown) {
+    console.error('[createLinkSecret] FAILED:', (e as Error)?.message, (e as Error)?.stack?.substring(0, 300))
   }
 }

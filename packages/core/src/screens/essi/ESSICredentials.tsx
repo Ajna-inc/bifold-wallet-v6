@@ -3,7 +3,7 @@ import { Animated, Dimensions, LayoutAnimation, Platform, UIManager, View, Text,
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import MCIcon from 'react-native-vector-icons/MaterialCommunityIcons'
 import { useCredentials, useConnectionById, useAgent } from '@credo-ts/react-hooks'
 import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
@@ -11,7 +11,7 @@ import { DidCommCredentialExchangeRecord as CredentialExchangeRecord, DidCommCre
 import type { BifoldAgent } from '../../utils/agent'
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 
-import { ESSIScreen, ESSIInfoCard } from '../../components/essi'
+import { ESSIScreen, ESSIInfoCard, ESSIPageTitle, ESSISectionLabel, ESSITopIconButton, ESSICredentialCardFactory } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
 import { useCredentialFavorites } from '../../hooks/useCredentialFavorites'
 import { Screens, Stacks } from '../../types/navigators'
@@ -371,17 +371,17 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
               resizeMode="cover"
             />
           ) : (
-            <FeatherIcon name={getIconName()} size={28} color={theme.accent} />
+            <ESSIIcon name="shield" size={28} color={theme.accent} />
           )}
         </View>
         <View style={styles.cardTopRight}>
           {badgeInfo && (
             <View style={[styles.typeBadge, { backgroundColor: theme.accent + '20' }]}>
-              <FeatherIcon name={badgeInfo.icon} size={12} color={theme.accent} />
+              <ESSIIcon name="badge" size={12} color={theme.accent} />
               <Text style={[styles.typeBadgeText, { color: theme.accent }]}>{badgeInfo.text}</Text>
             </View>
           )}
-          <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
+          <ESSIIcon name="chev" size={18} color={palette.textMuted as string} />
         </View>
       </View>
 
@@ -637,14 +637,14 @@ const ESSICredentials: React.FC = () => {
   const renderEmptyState = () => (
     <View style={styles.emptyContainer}>
       <ESSIInfoCard
-        icon={<FeatherIcon name="credit-card" size={48} color={palette.text} />}
+        icon={<ESSIIcon name="wallet" size={48} color={palette.text} />}
         title={t('Credentials.EmptyList')}
         subtitle={t('Credentials.GetVerifiableCredentials')}
         testID={testIdWithKey('CredentialsEmptyState')}
       />
       <View style={styles.emptyButtonsContainer}>
         <Pressable style={styles.addButton} onPress={handleAddCredential} testID={testIdWithKey('AddCredentialButton')}>
-          <FeatherIcon name="plus" size={20} color={palette.text} />
+          <ESSIIcon name="plus" size={20} color={palette.text} />
           <Text style={styles.addButtonText}>{t('Credentials.AddCredential')}</Text>
         </Pressable>
         <Pressable
@@ -652,7 +652,7 @@ const ESSICredentials: React.FC = () => {
           onPress={handleAddGovernmentID}
           testID={testIdWithKey('AddGovernmentIDButton')}
         >
-          <FeatherIcon name="shield" size={20} color={palette.text} />
+          <ESSIIcon name="shield" size={20} color={palette.text} />
           <Text style={styles.addButtonText}>{t('Credentials.AddGovernmentID')}</Text>
         </Pressable>
       </View>
@@ -835,24 +835,21 @@ const ESSICredentials: React.FC = () => {
 
   return (
     <ESSIScreen
-      headerTitle={t('Screens.Credentials')}
-      headerRight={
-        <View style={essiStyles.headerRight}>
-          {renderViewToggle()}
-          {allCredentials.length > 0 && (
-            <Pressable
-              onPress={handleAddCredential}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              testID={testIdWithKey('AddCredentialHeaderButton')}
-            >
-              <FeatherIcon name="plus" size={22} color={palette.text} />
-            </Pressable>
-          )}
-        </View>
-      }
       testID={testIdWithKey('Credentials')}
       scrollable={false}
     >
+      <ESSIPageTitle
+        title="Wallet"
+        subtitle={`${allCredentials.length} credentials`}
+        right={
+          <View style={essiStyles.headerRight}>
+            <ESSITopIconButton icon="search" onPress={() => {}} />
+            {allCredentials.length > 0 ? (
+              <ESSITopIconButton icon="plus" onPress={handleAddCredential} />
+            ) : null}
+          </View>
+        }
+      />
       {allCredentials.length > 0 ? (
         <View style={{ flex: 1 }}>
           {renderFavoritesCarousel()}

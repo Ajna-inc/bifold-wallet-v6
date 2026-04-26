@@ -1,3 +1,4 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 import { useAgent, useConnectionById, useCredentialByState } from '@credo-ts/react-hooks'
 import { useNavigation } from '@react-navigation/native'
@@ -6,10 +7,10 @@ import React, { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, Text, StyleSheet, Pressable, ScrollView, DeviceEventEmitter } from 'react-native'
 import Toast from 'react-native-toast-message'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 
 import type { BifoldAgent } from '../../utils/agent'
-import { ESSIScreen } from '../../components/essi'
+import { ESSIScreen ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import CommonRemoveModal from '../../components/modals/CommonRemoveModal'
 import { ToastType } from '../../components/toast/BaseToast'
 import { EventTypes } from '../../constants'
@@ -156,7 +157,7 @@ const ESSIContactDetails: React.FC<ESSIContactDetailsProps> = ({ route }) => {
       headerTitle={t('Screens.ContactDetails')}
       headerLeft={
         <Pressable onPress={() => navigation.goBack()} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <FeatherIcon name="arrow-left" size={24} color={palette.text} />
+          <ESSIIcon name="arrow-left" size={24} color={palette.text} />
         </Pressable>
       }
       testID={testIdWithKey('ContactDetails')}
@@ -181,15 +182,15 @@ const ESSIContactDetails: React.FC<ESSIContactDetailsProps> = ({ route }) => {
         <View style={styles.actionsSection}>
           <Pressable style={styles.actionItem} onPress={handleGoToChat} testID={testIdWithKey('GoToChat')}>
             <View style={styles.actionIconContainer}>
-              <FeatherIcon name="message-circle" size={20} color={palette.primary} />
+              <ESSIIcon name="message-circle" size={20} color={palette.primary} />
             </View>
             <Text style={styles.actionText}>{t('Screens.Chat')}</Text>
-            <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
+            <ESSIIcon name="chevron-right" size={20} color={palette.muted} />
           </Pressable>
 
           {connectionCredentials.length > 0 && (
             <View style={styles.credentialsInfo}>
-              <FeatherIcon name="credit-card" size={16} color={palette.muted} />
+              <ESSIIcon name="credit-card" size={16} color={palette.muted} />
               <Text style={styles.credentialsText}>
                 {t('ContactDetails.Credentials')}: {connectionCredentials.length}
               </Text>
@@ -202,10 +203,10 @@ const ESSIContactDetails: React.FC<ESSIContactDetailsProps> = ({ route }) => {
             testID={testIdWithKey('RemoveContact')}
           >
             <View style={[styles.actionIconContainer, styles.dangerIconContainer]}>
-              <FeatherIcon name="trash-2" size={20} color={palette.danger} />
+              <ESSIIcon name="trash-2" size={20} color={palette.danger} />
             </View>
             <Text style={[styles.actionText, styles.dangerText]}>{t('ContactDetails.RemoveContact')}</Text>
-            <FeatherIcon name="chevron-right" size={20} color={palette.danger} />
+            <ESSIIcon name="chevron-right" size={20} color={palette.danger} />
           </Pressable>
         </View>
 

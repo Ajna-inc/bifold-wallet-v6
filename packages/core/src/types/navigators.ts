@@ -73,6 +73,11 @@ export enum Screens {
   // ESSI Screens
   ESSICreateInvite = 'Create Invite',
   ESSICredentialDetails = 'ESSI Credential Details',
+  ESSICalendar = 'Calendar',
+  ESSIVault = 'Vault',
+  ESSIInbox = 'Inbox',
+  ESSISign = 'Signing',
+  ESSIPoeRequest = 'PoE Request',
   // Workflow Screens
   WorkflowList = 'Workflows',
   WorkflowDetails = 'Workflow Details',
@@ -208,6 +213,10 @@ export type HomeStackParams = {
     acr?: string
     viewIssued?: boolean
   }
+  [Screens.ESSICalendar]: undefined
+  [Screens.ESSIVault]: undefined
+  [Screens.ESSISign]: { sessionId?: string }
+  [Screens.ESSIPoeRequest]: { sessionId?: string; connectionId?: string }
 }
 
 export type ConnectStackParams = {

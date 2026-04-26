@@ -1,3 +1,5 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
+import { ChatProofCard, ChatPaymentCard, ChatFileCard, ChatActionCard } from '../../components/essi/chat'
 import { DidCommBasicMessageRepository as BasicMessageRepository, DidCommConnectionRecord as ConnectionRecord } from '@credo-ts/didcomm'
 import { useAgent, useBasicMessagesByConnectionId, useConnectionById } from '@credo-ts/react-hooks'
 import { CommonActions, useIsFocused, useNavigation } from '@react-navigation/native'
@@ -7,7 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { View, StyleSheet, Text, Pressable, KeyboardAvoidingView, Platform } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GiftedChat, IMessage, InputToolbar, Composer, Send } from 'react-native-gifted-chat'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 
 import type { BifoldAgent } from '../../utils/agent'
 import { useNetwork } from '../../contexts/network'
@@ -157,7 +159,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
           <View style={[styles.eventCard, isMe ? styles.eventCardRight : styles.eventCardLeft]}>
             {/* Icon */}
             <View style={styles.eventIconContainer}>
-              <FeatherIcon
+              <ESSIIcon
                 name={getCallbackIcon(message.messageOpensCallbackType)}
                 size={32}
                 color={palette.primary}
@@ -180,7 +182,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
               <Text style={styles.eventButtonText}>
                 {getCallbackButtonText(message.messageOpensCallbackType)}
               </Text>
-              <FeatherIcon name="chevron-right" size={16} color={palette.text} />
+              <ESSIIcon name="chevron-right" size={16} color={palette.text} />
             </Pressable>
           </View>
         </View>
@@ -229,7 +231,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const renderSend = (props: any) => (
     <Send {...props} alwaysShowSend={true} disabled={!props.text} containerStyle={styles.sendContainer}>
       <View style={[styles.sendButton, !props.text && styles.sendButtonDisabled]}>
-        <FeatherIcon name="send" size={20} color={props.text ? palette.text : palette.muted} />
+        <ESSIIcon name="send" size={20} color={props.text ? palette.text : palette.muted} />
       </View>
     </Send>
   )
@@ -239,11 +241,11 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
       {/* Custom Header */}
       <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
         <Pressable onPress={handleBackPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <FeatherIcon name="arrow-left" size={24} color={palette.text} />
+          <ESSIIcon name="arrow-left" size={24} color={palette.text} />
         </Pressable>
         <View style={styles.headerCenter}>
           <View style={styles.avatarSmall}>
-            <FeatherIcon name="user" size={16} color={palette.text} />
+            <ESSIIcon name="user" size={16} color={palette.text} />
           </View>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {theirLabel}
@@ -257,7 +259,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.headerButton}
             >
-              <FeatherIcon name="video" size={22} color={palette.text} />
+              <ESSIIcon name="video" size={22} color={palette.text} />
             </Pressable>
           )}
           {/* Refresh capabilities if WebRTC isn't available yet */}
@@ -267,17 +269,17 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
               hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.headerButton}
             >
-              <FeatherIcon name="refresh-cw" size={20} color={palette.muted} />
+              <ESSIIcon name="refresh-cw" size={20} color={palette.muted} />
             </Pressable>
           )}
           {/* Show loading indicator while discovering capabilities */}
           {capabilities.isLoading && (
             <View style={styles.headerButton}>
-              <FeatherIcon name="loader" size={22} color={palette.muted} />
+              <ESSIIcon name="loader" size={22} color={palette.muted} />
             </View>
           )}
           <Pressable onPress={handleInfoPress} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <FeatherIcon name="info" size={24} color={palette.text} />
+            <ESSIIcon name="info" size={24} color={palette.text} />
           </Pressable>
         </View>
       </View>

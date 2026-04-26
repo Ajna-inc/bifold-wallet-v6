@@ -1,287 +1,428 @@
-import React from 'react'
-import { View, Text, StyleSheet, Pressable, FlatList } from 'react-native'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { View, Text, StyleSheet, Pressable, FlatList, ScrollView } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
-import { useConnections } from '@credo-ts/react-hooks'
+import { useCredentials, useAgent } from '@credo-ts/react-hooks'
 import { DidCommConnectionType as ConnectionType, DidCommDidExchangeState as DidExchangeState } from '@credo-ts/didcomm'
+import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 
-import { ESSIScreen } from '../../components/essi'
-import { palette, radius, spacing, typography } from '../../theme/essi'
+import {
+  ESSIScreen,
+  ESSIPageTitle,
+  ESSISurface,
+  ESSISectionLabel,
+  ESSIIcon,
+  ESSITopIconButton,
+  ESSIDot,
+  ESSICredentialCardFactory,
+} from '../../components/essi'
+import { palette, spacing, typography } from '../../theme/essi'
 import { Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { TOKENS, useServices } from '../../container-api'
+import { useStore } from '../../contexts/store'
 import { NotificationType } from '../../components/listItems/NotificationListItem'
-import { WorkflowNotificationItem } from '../../components/listItems/WorkflowNotificationItem'
+import { getEffectiveCredentialName, getCredentialIdentifiers } from '../../utils/credential'
+import { BrandingOverlay } from '@bifold/oca'
+import type { CredentialOverlay } from '@bifold/oca/build/legacy'
+import type { BifoldAgent } from '../../utils/agent'
 
 const ESSIHome: React.FC = () => {
-  const { t } = useTranslation()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { t: _t, i18n } = useTranslation()
+  const t = _t as (key: string) => string
   const navigation = useNavigation<StackNavigationProp<any>>()
-  const [{ useNotifications, customNotificationConfig: customNotification }, NotificationListItem] = useServices([
+  const [store] = useStore()
+  const [{ useNotifications }, NotificationListItem, bundleResolver] = useServices([
     TOKENS.NOTIFICATIONS,
     TOKENS.NOTIFICATIONS_LIST_ITEM,
+    TOKENS.UTIL_OCA_RESOLVER,
   ])
   const notifications = useNotifications({})
-  const { records: connections } = useConnections()
+  const { records: credentials } = useCredentials()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent | undefined
 
-  // Filter to only show ready connections, excluding mediator connections
-  const activeConnections = connections?.filter((conn) =>
-    conn.state === DidExchangeState.Completed &&
-    !conn.connectionTypes?.includes(ConnectionType.Mediator)
-  ) || []
-  const hasConnections = activeConnections.length > 0
+  const walletName = store.preferences.walletName || t('Home.Welcome')
+
+  // Recent credentials (last 5, accepted only)
+  const recentCredentials = useMemo(
+    () =>
+      (credentials || [])
+        .filter((c) => c.state === CredentialState.CredentialReceived || c.state === CredentialState.Done)
+        .sort((a, b) => new Date(b.createdAt).valueOf() - new Date(a.createdAt).valueOf())
+        .slice(0, 5),
+    [credentials]
+  )
+
+  // Resolve OCA overlays for recent credentials
+  const [overlays, setOverlays] = useState<Record<string, CredentialOverlay<BrandingOverlay>>>({})
+
+  useEffect(() => {
+    if (!agent || recentCredentials.length === 0) return
+
+    const resolve = async () => {
+      const result: Record<string, CredentialOverlay<BrandingOverlay>> = {}
+      for (const cred of recentCredentials) {
+        try {
+          const identifiers = getCredentialIdentifiers(cred)
+          if (!identifiers?.schemaId && !identifiers?.credentialDefinitionId) continue
+          const resolved = await bundleResolver.resolveAllBundles({
+            identifiers: {
+              schemaId: identifiers.schemaId ?? '',
+              credentialDefinitionId: identifiers.credentialDefinitionId ?? '',
+            },
+            meta: { credName: getEffectiveCredentialName(cred) || '' },
+            attributes: cred.credentialAttributes?.map((a: any) => ({ name: a.name, value: a.value })) || [],
+            language: i18n.language,
+          })
+          result[cred.id] = resolved as CredentialOverlay<BrandingOverlay>
+        } catch {
+          // ignore
+        }
+      }
+      setOverlays(result)
+    }
+    resolve()
+  }, [agent, recentCredentials, bundleResolver, i18n.language])
+
+  // Pending action items from notifications
+  const pendingItems = useMemo(() => {
+    if (!notifications) return []
+    return notifications.slice(0, 3).map((item: any) => {
+      let kind: 'proof' | 'offer' | 'other' = 'other'
+      let title = ''
+      let from = ''
+      let icon: 'shield' | 'badge' | 'doc' = 'doc'
+
+      if (item.type === 'ProofRecord' || item.type === 'ProofExchangeRecord') {
+        kind = 'proof'
+        title = t('Home.NewProofRequest') || 'New proof request'
+        from = item.connectionLabel || t('Contacts.UnknownContact') || 'Unknown'
+        icon = 'shield'
+      } else if (item.type === 'CredentialRecord') {
+        kind = 'offer'
+        title = t('Home.NewCredentialOffer') || 'New credential offer'
+        from = item.connectionLabel || t('Contacts.UnknownContact') || 'Unknown'
+        icon = 'badge'
+      } else {
+        title = t('Home.NewNotification') || 'Notification'
+        from = ''
+      }
+
+      return { id: item.id, kind, title, from, icon, item }
+    })
+  }, [notifications, t])
 
   const handleScanPress = () => {
     navigation.navigate(Stacks.ConnectStack as any, { screen: Screens.Scan })
   }
 
-  const handleGetCredentialsPress = () => {
-    // Navigate to government ID types list
-    navigation.navigate(Screens.ESSIGovernmentIDTypes as any)
-  }
+  const handleCredentialPress = useCallback(
+    (credentialId: string) => {
+      navigation.navigate(Screens.ESSICredentialDetails as any, { credentialId })
+    },
+    [navigation]
+  )
 
-  const getNotificationType = (item: any): NotificationType => {
-    if (item.type === 'BasicMessageRecord') {
-      return NotificationType.BasicMessage
-    } else if (item.type === 'CredentialRecord') {
-      if (item.revocationNotification) {
-        return NotificationType.Revocation
+  const handlePendingPress = useCallback(
+    (item: any) => {
+      // Let the notification list item handle the navigation
+      if (item.kind === 'proof') {
+        navigation.navigate(Screens.ProofRequest as any, { proofId: item.item.id })
+      } else if (item.kind === 'offer') {
+        navigation.navigate(Screens.CredentialOffer as any, { credentialId: item.item.id })
       }
-      return NotificationType.CredentialOffer
-    } else if (item.type === 'CustomNotification') {
-      return NotificationType.Custom
-    } else if (item.type === 'WorkflowInstanceRecord') {
-      return NotificationType.Workflow
-    }
-    return NotificationType.ProofRequest
-  }
-
-  const handleWorkflowPress = (workflowId: string) => {
-    navigation.navigate(Screens.WorkflowDetails as any, { instanceId: workflowId })
-  }
-
-  const renderNotificationItem = ({ item }: { item: any }) => {
-    const notificationType = getNotificationType(item)
-
-    // Render workflow notifications using WorkflowNotificationItem
-    if (notificationType === NotificationType.Workflow) {
-      return (
-        <View style={styles.notificationItem}>
-          <WorkflowNotificationItem
-            workflow={item}
-            onPress={() => handleWorkflowPress(item.id)}
-          />
-        </View>
-      )
-    }
-
-    return (
-      <View style={styles.notificationItem}>
-        <NotificationListItem
-          notificationType={notificationType}
-          notification={item}
-          customNotification={notificationType === NotificationType.Custom ? customNotification : undefined}
-        />
-      </View>
-    )
-  }
+    },
+    [navigation]
+  )
 
   return (
     <ESSIScreen scrollable={true} testID={testIdWithKey('Home')}>
-      {/* Camera Button - Top Right */}
+      {/* Page Title with greeting */}
+      <ESSIPageTitle
+        title={`Hi ${walletName}`}
+        subtitle={
+          pendingItems.length > 0
+            ? `${pendingItems.length} ${pendingItems.length === 1 ? 'thing needs' : 'things need'} your attention`
+            : undefined
+        }
+        right={
+          <View style={styles.headerActions}>
+            <ESSITopIconButton icon="search" onPress={() => {}} />
+            <ESSITopIconButton
+              icon="bell"
+              badge={notifications?.length || undefined}
+              onPress={() => {}}
+            />
+          </View>
+        }
+      />
+
+      {/* Scan CTA — big dark button */}
       <Pressable
-        style={styles.cameraButton}
+        style={styles.scanCta}
         onPress={handleScanPress}
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
         testID={testIdWithKey('ScanButton')}
       >
-        <FeatherIcon name="camera" size={24} color={palette.text} />
+        <View style={styles.scanCtaIcon}>
+          <ESSIIcon name="qr" size={20} color="#fff" />
+        </View>
+        <View style={styles.scanCtaText}>
+          <Text style={styles.scanCtaTitle}>{t('Scan.ScanOrPaste') || 'Scan or paste'}</Text>
+          <Text style={styles.scanCtaSub}>
+            Credentials · Proofs · Payments · Workflows
+          </Text>
+        </View>
+        <ESSIIcon name="chev" size={16} color={palette.bg} />
       </Pressable>
 
-      {/* Notifications Section */}
-      {notifications && notifications.length > 0 && (
-        <View style={styles.notificationsSection}>
-          <View style={styles.notificationsHeader}>
-            <View style={styles.notificationsTitleContainer}>
-              <FeatherIcon name="bell" size={20} color={palette.text} />
-              <Text style={styles.sectionTitle}>{t('Home.Notifications')}</Text>
-              <View style={styles.notificationBadge}>
-                <Text style={styles.notificationBadgeText}>{notifications.length}</Text>
-              </View>
-            </View>
-          </View>
-          <FlatList
-            data={notifications}
-            renderItem={renderNotificationItem}
-            keyExtractor={(item, index) => (item as any).id || `notification-${index}`}
-            scrollEnabled={false}
-            ItemSeparatorComponent={() => <View style={styles.notificationSeparator} />}
-          />
-        </View>
-      )}
-
-      {/* Contacts Section */}
-      {(!notifications || notifications.length === 0) && (
+      {/* Pending Decisions */}
+      {pendingItems.length > 0 && (
         <>
-          <Text style={styles.sectionTitle}>{t('Screens.Contacts')}</Text>
-
-          {hasConnections ? (
-            <Pressable
-              style={styles.card}
-              onPress={() => navigation.navigate(Stacks.ContactStack as any)}
-            >
-              <FeatherIcon name="users" size={36} color={palette.text} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>
-                  {activeConnections.length} {t('Contacts.Contacts')}
-                </Text>
-                <Text style={styles.cardSubtitle}>{t('Contacts.PeopleAndOrganizations')}</Text>
-              </View>
-              <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
-            </Pressable>
-          ) : (
-            <View style={styles.card}>
-              <FeatherIcon name="users" size={36} color={palette.text} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>{t('Contacts.EmptyList')}</Text>
-                <Text style={styles.cardSubtitle}>{t('Contacts.PeopleAndOrganizations')}</Text>
-              </View>
-            </View>
-          )}
+          <ESSISectionLabel
+            label={t('Home.NeedsYourDecision') || 'Needs your decision'}
+            right={
+              <Text style={styles.seeAll}>
+                {t('Home.SeeAll') || 'See all'}
+              </Text>
+            }
+          />
+          <View style={styles.pendingList}>
+            {pendingItems.map((item, i) => (
+              <ESSISurface key={item.id || i} padding={0} onPress={() => handlePendingPress(item)}>
+                <View style={styles.pendingItem}>
+                  <View
+                    style={[
+                      styles.pendingIcon,
+                      {
+                        backgroundColor:
+                          item.kind === 'proof'
+                            ? palette.accentSoft
+                            : item.kind === 'offer'
+                              ? palette.warnBgLight
+                              : palette.surface3,
+                      },
+                    ]}
+                  >
+                    <ESSIIcon
+                      name={item.icon}
+                      size={20}
+                      color={
+                        item.kind === 'proof'
+                          ? palette.accentInk
+                          : item.kind === 'offer'
+                            ? palette.warnTextLight
+                            : palette.text
+                      }
+                    />
+                  </View>
+                  <View style={styles.pendingContent}>
+                    <View style={styles.pendingMeta}>
+                      <Text style={styles.pendingFrom}>{item.from}</Text>
+                      {item.from ? (
+                        <>
+                          <ESSIDot color={palette.textDim as string} size={3} />
+                          <Text style={styles.pendingTime}>now</Text>
+                        </>
+                      ) : null}
+                    </View>
+                    <Text style={styles.pendingTitle} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                  </View>
+                  <View style={styles.reviewButton}>
+                    <Text style={styles.reviewButtonText}>Review</Text>
+                  </View>
+                </View>
+              </ESSISurface>
+            ))}
+          </View>
         </>
       )}
 
-      {/* Scan Button */}
-      <Pressable style={styles.scanButton} onPress={handleScanPress} testID={testIdWithKey('CircularScanButton')}>
-        <FeatherIcon name="camera" size={36} color={palette.text} />
-      </Pressable>
+      {/* Recent Credentials — horizontal scroll */}
+      {recentCredentials.length > 0 && (
+        <>
+          <ESSISectionLabel
+            label={t('Home.RecentCredentials') || 'Recent credentials'}
+            right={
+              <Pressable onPress={() => navigation.navigate(Stacks.CredentialStack as any)}>
+                <Text style={styles.seeAll}>All</Text>
+              </Pressable>
+            }
+            style={styles.recentSection}
+          />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.recentScroll}
+          >
+            {recentCredentials.map((cred) => {
+              const overlay = overlays[cred.id] || {}
+              return (
+                <View key={cred.id} style={styles.recentCard}>
+                  <ESSICredentialCardFactory
+                    overlay={overlay}
+                    issuerFallback={t('Credentials.UnknownIssuer')}
+                    nameFallback={getEffectiveCredentialName(cred) || t('Credentials.UnknownCredential')}
+                    onPress={() => handleCredentialPress(cred.id)}
+                  />
+                </View>
+              )
+            })}
+          </ScrollView>
+        </>
+      )}
 
-      <Text style={styles.scanLabel}>{t('Scan.ScanQRCode')}</Text>
-      <Text style={styles.scanDescription}>{t('Scan.ScanDescription')}</Text>
-
-      {/* Get Credentials Card */}
-      <Pressable
-        style={styles.credentialTab}
-        onPress={handleGetCredentialsPress}
-        testID={testIdWithKey('GetCredentialsCard')}
-      >
-        <View style={{ flex: 1 }}>
-          <Text style={styles.credentialTitle}>{t('Credentials.GetVerifiableCredentials')}</Text>
-          <Text style={styles.credentialSubtitle}>{t('Credentials.LinkGovernmentIDs')}</Text>
+      {/* Empty state — when no notifications and no credentials */}
+      {pendingItems.length === 0 && recentCredentials.length === 0 && (
+        <View style={styles.emptyState}>
+          <ESSISurface padding={20}>
+            <View style={styles.emptyContent}>
+              <ESSIIcon name="wallet" size={32} color={palette.textMuted as string} />
+              <Text style={styles.emptyTitle}>{t('Home.Welcome')}</Text>
+              <Text style={styles.emptySubtitle}>
+                {t('Home.GetStarted') || 'Scan a QR code to receive credentials or connect with an organization.'}
+              </Text>
+            </View>
+          </ESSISurface>
         </View>
-        <FeatherIcon name="chevron-right" size={20} color={palette.text} />
-      </Pressable>
+      )}
     </ESSIScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  cameraButton: {
-    position: 'absolute',
-    top: -spacing.gutter - spacing.md,
-    right: 0,
-    zIndex: 10,
-    padding: spacing.xs,
+  headerActions: {
+    flexDirection: 'row',
+    gap: 8,
   },
-  notificationsSection: {
-    marginBottom: spacing.lg,
-  },
-  notificationsHeader: {
-    marginBottom: spacing.md,
-  },
-  notificationsTitleContainer: {
+  // ── Scan CTA ──
+  scanCta: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 14,
+    padding: 14,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: palette.text,
+    marginBottom: 18,
   },
-  notificationBadge: {
-    backgroundColor: palette.danger,
+  scanCtaIcon: {
+    width: 36,
+    height: 36,
     borderRadius: 10,
-    minWidth: 20,
-    height: 20,
+    backgroundColor: palette.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.xs,
   },
-  notificationBadgeText: {
-    ...typography.caption,
-    color: palette.text,
-    fontWeight: '600',
+  scanCtaText: {
+    flex: 1,
+  },
+  scanCtaTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+    color: palette.bg,
+  },
+  scanCtaSub: {
     fontSize: 12,
+    color: palette.bg,
+    opacity: 0.6,
   },
-  notificationItem: {
-    marginBottom: spacing.sm,
+  // ── Pending items ──
+  seeAll: {
+    fontSize: 12,
+    color: palette.textMuted as string,
   },
-  notificationSeparator: {
-    height: spacing.sm,
+  pendingList: {
+    gap: 10,
+    marginBottom: 22,
   },
-  sectionTitle: {
-    ...typography.bodyBold,
-    color: palette.text,
-    marginBottom: spacing.sm,
-  },
-  card: {
-    marginTop: spacing.sm,
-    borderRadius: radius.lg,
-    backgroundColor: palette.surfaceSecondary,
-    borderWidth: 1,
-    borderColor: palette.outline,
-    padding: spacing.lg,
+  pendingItem: {
     flexDirection: 'row',
-    gap: spacing.md,
     alignItems: 'center',
+    gap: 12,
+    padding: 14,
   },
-  cardTitle: {
-    ...typography.bodyBold,
-    color: palette.text,
-    marginBottom: spacing.xs,
-  },
-  cardSubtitle: {
-    ...typography.body,
-    color: palette.muted,
-  },
-  scanButton: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: palette.primary,
+  pendingIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    alignSelf: 'center',
-    marginTop: spacing.xl,
+    flexShrink: 0,
   },
-  scanLabel: {
-    ...typography.bodyBold,
-    color: palette.text,
-    textAlign: 'center',
-    marginTop: spacing.md,
+  pendingContent: {
+    flex: 1,
+    minWidth: 0,
   },
-  scanDescription: {
-    ...typography.body,
-    color: palette.muted,
-    textAlign: 'center',
-    marginTop: spacing.xs,
-  },
-  credentialTab: {
-    marginTop: spacing.xl,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: palette.outline,
-    backgroundColor: palette.surfaceSecondary,
-    padding: spacing.lg,
+  pendingMeta: {
     flexDirection: 'row',
-    gap: spacing.md,
     alignItems: 'center',
+    gap: 6,
   },
-  credentialTitle: {
+  pendingFrom: {
+    fontSize: 11.5,
+    color: palette.textMuted as string,
+    fontWeight: '500',
+  },
+  pendingTime: {
+    fontSize: 11.5,
+    color: palette.textDim as string,
+  },
+  pendingTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    letterSpacing: -0.2,
+    color: palette.text,
+    marginTop: 2,
+  },
+  reviewButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: palette.text,
+  },
+  reviewButtonText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: palette.bg,
+  },
+  // ── Recent credentials ──
+  recentSection: {
+    marginTop: 22,
+  },
+  recentScroll: {
+    paddingHorizontal: 0,
+    paddingVertical: 4,
+    gap: 12,
+  },
+  recentCard: {
+    width: 240,
+    maxWidth: 240,
+  },
+  // ── Empty state ──
+  emptyState: {
+    marginTop: spacing.xl,
+  },
+  emptyContent: {
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 12,
+  },
+  emptyTitle: {
     ...typography.bodyBold,
     color: palette.text,
+    textAlign: 'center',
   },
-  credentialSubtitle: {
-    ...typography.body,
-    color: palette.muted,
-    marginTop: spacing.xs,
+  emptySubtitle: {
+    ...typography.caption,
+    color: palette.textMuted as string,
+    textAlign: 'center',
+    lineHeight: 20,
   },
 })
 

@@ -1,14 +1,15 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useCallback, useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, Text, StyleSheet, Linking, Platform, Switch, Pressable } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { check, PERMISSIONS, PermissionStatus, request, RESULTS } from 'react-native-permissions'
 import { getSupportedBiometryType, BIOMETRY_TYPE } from 'react-native-keychain'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 
-import { ESSIButton } from '../../components/essi'
+import { ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 import { useAuth } from '../../contexts/auth'
@@ -131,7 +132,7 @@ const ESSIBiometry: React.FC = () => {
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             testID={testIdWithKey('BackButton')}
           >
-            <FeatherIcon name="arrow-left" size={24} color={palette.text} />
+            <ESSIIcon name="arrow-left" size={24} color={palette.text} />
           </Pressable>
         )}
         <Text style={styles.headerTitle}>{t('Screens.Biometry')}</Text>
@@ -141,7 +142,7 @@ const ESSIBiometry: React.FC = () => {
       <View style={styles.content}>
         {/* Icon */}
         <View style={styles.iconContainer}>
-          <FeatherIcon name="shield" size={80} color={palette.primary} />
+          <ESSIIcon name="shield" size={80} color={palette.primary} />
         </View>
 
         {/* Title */}

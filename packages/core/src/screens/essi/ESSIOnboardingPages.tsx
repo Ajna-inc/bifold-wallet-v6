@@ -1,11 +1,12 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View, StyleSheet, Text, Pressable } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons'
 
-import { ESSIButton, ESSIProgressDots } from '../../components/essi'
+import { ESSIButton, ESSIProgressDots ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { GenericFn } from '../../types/fn'
 import { testIdWithKey } from '../../utils/testable'
@@ -37,8 +38,8 @@ const renderIllustration = (type: Slide['illustration']) => {
     case 'wallet':
       return (
         <View style={styles.illustrationContent}>
-          <FeatherIcon name="smartphone" size={36} color={palette.text} />
-          <FeatherIcon name="lock" size={32} color={palette.text} />
+          <ESSIIcon name="smartphone" size={36} color={palette.text} />
+          <ESSIIcon name="lock" size={32} color={palette.text} />
         </View>
       )
     case 'journey':
@@ -46,7 +47,7 @@ const renderIllustration = (type: Slide['illustration']) => {
       return (
         <View style={styles.illustrationContent}>
           <MaterialCommunityIcons name="city-variant-outline" size={36} color={palette.text} />
-          <FeatherIcon name="smartphone" size={32} color={palette.text} />
+          <ESSIIcon name="smartphone" size={32} color={palette.text} />
         </View>
       )
   }

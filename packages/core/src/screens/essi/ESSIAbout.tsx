@@ -1,11 +1,12 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React from 'react'
 import { ScrollView, StyleSheet, Text, View, Linking } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useNavigation } from '@react-navigation/native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIButton } from '../../components/essi'
+
+import { ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 
@@ -33,7 +34,7 @@ const ESSIAbout: React.FC = () => {
           onPress={() => navigation.goBack()}
           testID={testIdWithKey('BackButton')}
         >
-          <FeatherIcon name="arrow-left" size={24} color={palette.text} />
+          <ESSIIcon name="arrow-left" size={24} color={palette.text} />
         </ESSIButton>
         <Text style={styles.headerTitle}>{t('Settings.AboutApp')}</Text>
         <View style={{ width: 48 }} />
@@ -47,7 +48,7 @@ const ESSIAbout: React.FC = () => {
         {/* Logo & App Info */}
         <View style={styles.logoSection}>
           <View style={styles.logoContainer}>
-            <FeatherIcon name="shield" size={64} color={palette.primary} />
+            <ESSIIcon name="shield" size={64} color={palette.primary} />
           </View>
           <Text style={styles.appName}>ESSI Wallet</Text>
           <Text style={styles.companyName}>by Ajna Inc.</Text>
@@ -69,19 +70,19 @@ const ESSIAbout: React.FC = () => {
           <Text style={styles.sectionTitle}>Key Features</Text>
           <View style={styles.featureList}>
             <View style={styles.featureItem}>
-              <FeatherIcon name="lock" size={20} color={palette.primary} />
+              <ESSIIcon name="lock" size={20} color={palette.primary} />
               <Text style={styles.featureText}>Self-custodial credential storage</Text>
             </View>
             <View style={styles.featureItem}>
-              <FeatherIcon name="shield" size={20} color={palette.primary} />
+              <ESSIIcon name="shield" size={20} color={palette.primary} />
               <Text style={styles.featureText}>End-to-end encrypted communications</Text>
             </View>
             <View style={styles.featureItem}>
-              <FeatherIcon name="check-circle" size={20} color={palette.primary} />
+              <ESSIIcon name="check-circle" size={20} color={palette.primary} />
               <Text style={styles.featureText}>Verifiable credential support</Text>
             </View>
             <View style={styles.featureItem}>
-              <FeatherIcon name="git-branch" size={20} color={palette.primary} />
+              <ESSIIcon name="git-branch" size={20} color={palette.primary} />
               <Text style={styles.featureText}>Workflow automation</Text>
             </View>
           </View>
@@ -96,7 +97,7 @@ const ESSIAbout: React.FC = () => {
               onPress={handleWebsitePress}
               testID={testIdWithKey('WebsiteButton')}
             >
-              <FeatherIcon name="globe" size={18} color={palette.text} style={{ marginRight: 8 }} />
+              <ESSIIcon name="globe" size={18} color={palette.text} style={{ marginRight: 8 }} />
               ajna.io
             </ESSIButton>
             <ESSIButton
@@ -104,7 +105,7 @@ const ESSIAbout: React.FC = () => {
               onPress={handleEmailPress}
               testID={testIdWithKey('EmailButton')}
             >
-              <FeatherIcon name="mail" size={18} color={palette.text} style={{ marginRight: 8 }} />
+              <ESSIIcon name="mail" size={18} color={palette.text} style={{ marginRight: 8 }} />
               support@ajna.io
             </ESSIButton>
           </View>

@@ -8,6 +8,10 @@ import ESSIGovernmentIDTypes from '../screens/essi/ESSIGovernmentIDTypes'
 import ESSIAadharImport from '../screens/essi/ESSIAadharImport'
 import ESSIAadharList from '../screens/essi/ESSIAadharList'
 import ESSIDigilockerImport from '../screens/essi/ESSIDigilockerImport'
+import ESSICalendar from '../screens/essi/ESSICalendar'
+import ESSIVault from '../screens/essi/ESSIVault'
+import ESSISign from '../screens/essi/ESSISign'
+import ESSIPoeRequest from '../screens/essi/ESSIPoeRequest'
 import { palette } from '../theme/essi'
 
 const ESSIHomeStack: React.FC = () => {
@@ -55,6 +59,26 @@ const ESSIHomeStack: React.FC = () => {
         options={{
           title: 'Import via DigiLocker',
         }}
+      />
+      <Stack.Screen
+        name={Screens.ESSICalendar}
+        component={ESSICalendar}
+        options={{ title: 'Calendar' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIVault}
+        component={ESSIVault}
+        options={{ title: 'Vault' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSISign}
+        component={ESSISign}
+        options={{ title: 'Signing' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIPoeRequest}
+        component={ESSIPoeRequest}
+        options={{ title: 'PoE Request' }}
       />
     </Stack.Navigator>
   )

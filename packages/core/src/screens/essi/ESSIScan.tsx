@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View, Text, Linking } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import { PERMISSIONS, Permission, RESULTS, Rationale, check, request, PermissionStatus } from 'react-native-permissions'
 import { Platform } from 'react-native'
 import Toast from 'react-native-toast-message'
@@ -268,7 +268,7 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
             testID={testIdWithKey('BackButton')}
             style={styles.controlButton}
           >
-            <FeatherIcon name="arrow-left" size={24} color={palette.text} />
+            <ESSIIcon name="x" size={20} color="#fff" />
           </Pressable>
           <Text style={styles.headerTitle}>{t('Scan.ScanQRCode')}</Text>
           <View style={{ width: 40 }} />
@@ -283,7 +283,7 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
           {qrCodeScanError && (
             <View style={styles.messageContainer}>
               <View style={styles.errorIconContainer}>
-                <FeatherIcon name="alert-circle" size={20} color={palette.danger} />
+                <ESSIIcon name="warn" size={20} color={palette.danger} />
               </View>
               <Text style={styles.errorText}>{qrCodeScanError.message}</Text>
               <Pressable
@@ -291,7 +291,7 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 testID={testIdWithKey('ShowDetails')}
               >
-                <FeatherIcon name="info" size={20} color={palette.text} />
+                <ESSIIcon name="info" size={20} color={palette.text} />
               </Pressable>
             </View>
           )}
@@ -304,7 +304,7 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
               testID={testIdWithKey('ScanHelp')}
               style={styles.controlButton}
             >
-              <FeatherIcon name="help-circle" size={24} color={palette.text} />
+              <ESSIIcon name="info" size={22} color="#fff" />
             </Pressable>
             <Pressable
               onPress={handlePasteFromClipboard}
@@ -312,7 +312,7 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
               testID={testIdWithKey('PasteFromClipboard')}
               style={styles.controlButton}
             >
-              <FeatherIcon name="clipboard" size={24} color={palette.text} />
+              <ESSIIcon name="doc" size={22} color="#fff" />
             </Pressable>
             <Pressable
               onPress={() => setTorchActive(!torchActive)}
@@ -320,10 +320,10 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
               testID={testIdWithKey('ToggleTorch')}
               style={styles.controlButton}
             >
-              <FeatherIcon
-                name={torchActive ? 'zap' : 'zap-off'}
-                size={24}
-                color={torchActive ? palette.primary : palette.text}
+              <ESSIIcon
+                name="spark"
+                size={22}
+                color={torchActive ? palette.accent : '#fff'}
               />
             </Pressable>
           </View>
@@ -344,9 +344,9 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
   )
 }
 
-const SCAN_AREA_SIZE = 300
-const CORNER_SIZE = 24
-const CORNER_THICKNESS = 4
+const SCAN_AREA_SIZE = 240
+const CORNER_SIZE = 36
+const CORNER_THICKNESS = 3
 
 const styles = StyleSheet.create({
   container: {
@@ -383,8 +383,8 @@ const styles = StyleSheet.create({
     height: CORNER_SIZE,
     borderTopWidth: CORNER_THICKNESS,
     borderLeftWidth: CORNER_THICKNESS,
-    borderColor: palette.primary,
-    borderTopLeftRadius: 12,
+    borderColor: palette.accent,
+    borderTopLeftRadius: 18,
   },
   cornerTopRight: {
     position: 'absolute',
@@ -394,8 +394,8 @@ const styles = StyleSheet.create({
     height: CORNER_SIZE,
     borderTopWidth: CORNER_THICKNESS,
     borderRightWidth: CORNER_THICKNESS,
-    borderColor: palette.primary,
-    borderTopRightRadius: 12,
+    borderColor: palette.accent,
+    borderTopRightRadius: 18,
   },
   cornerBottomLeft: {
     position: 'absolute',
@@ -405,8 +405,8 @@ const styles = StyleSheet.create({
     height: CORNER_SIZE,
     borderBottomWidth: CORNER_THICKNESS,
     borderLeftWidth: CORNER_THICKNESS,
-    borderColor: palette.primary,
-    borderBottomLeftRadius: 12,
+    borderColor: palette.accent,
+    borderBottomLeftRadius: 18,
   },
   cornerBottomRight: {
     position: 'absolute',
@@ -416,8 +416,8 @@ const styles = StyleSheet.create({
     height: CORNER_SIZE,
     borderBottomWidth: CORNER_THICKNESS,
     borderRightWidth: CORNER_THICKNESS,
-    borderColor: palette.primary,
-    borderBottomRightRadius: 12,
+    borderColor: palette.accent,
+    borderBottomRightRadius: 18,
   },
   overlayContent: {
     ...StyleSheet.absoluteFillObject,
@@ -431,10 +431,10 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
   },
   controlButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255, 255, 255, 0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },

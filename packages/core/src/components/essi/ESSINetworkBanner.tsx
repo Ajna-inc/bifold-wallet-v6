@@ -1,8 +1,9 @@
+import { ESSIIcon } from './ESSIIcon'
 import React from 'react'
 import { View, Text, StyleSheet, Pressable } from 'react-native'
 import { useNetInfo } from '@react-native-community/netinfo'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { useNetwork } from '../../contexts/network'
@@ -44,13 +45,13 @@ const ESSINetworkBanner: React.FC<ESSINetworkBannerProps> = ({ onPress }) => {
       accessibilityRole="alert"
     >
       <View style={styles.iconContainer}>
-        <FeatherIcon name="wifi-off" size={18} color={palette.danger} />
+        <ESSIIcon name="wifi-off" size={18} color={palette.danger} />
       </View>
       <View style={styles.textContainer}>
         <Text style={styles.title}>{t('NetInfo.NoInternetConnectionTitle')}</Text>
         <Text style={styles.subtitle}>{t('NetInfo.NoInternetConnectionMessage')}</Text>
       </View>
-      <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
+      <ESSIIcon name="chevron-right" size={20} color={palette.muted} />
     </Pressable>
   )
 }
