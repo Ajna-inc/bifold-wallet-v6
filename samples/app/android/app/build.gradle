@@ -69,7 +69,7 @@ apply from: "../../node_modules/react-native-vector-icons/fonts.gradle"
 
 // Ensure lint vital generation waits for vector icon fonts to be copied
 tasks.configureEach { task ->
-    if (task.name == "generateReleaseLintVitalReportModel") {
+    if (task.name.contains("LintVitalReportModel") || task.name.contains("LintReport")) {
         task.dependsOn("copyReactNativeVectorIconFonts")
     }
 }

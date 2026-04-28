@@ -131,7 +131,11 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
       },
       mediationRecipient: {
         mediatorInvitationUrl: mediatorInvitationUrl,
-        mediatorPickupStrategy: DidCommMediatorPickupStrategy.Implicit,
+        // PickUpV2LiveMode: picks up any queued messages on connect, then
+        // enables live push delivery — messages arrive instantly over WS.
+        // Falls back to PickUpV2 polling if live mode isn't supported.
+        mediatorPickupStrategy: DidCommMediatorPickupStrategy.PickUpV2LiveMode,
+        mediatorPollingInterval: 5000, // fallback polling interval
       },
     }),
     kanon: new KanonModule(ethConfig),
