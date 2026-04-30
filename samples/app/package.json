@@ -24,7 +24,7 @@
     "@ajna-inc/poe": "0.6.2",
     "@ajna-inc/poe-proofs": "0.2.0",
     "@ajna-inc/signing": "0.6.2",
-    "@ajna-inc/vaults": "0.6.4",
+    "@ajna-inc/vaults": "0.6.3",
     "@ajna-inc/webrtc": "0.6.2",
     "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.6.4#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.4-rncompat.patch",
     "@bifold/core": "2.11.4",

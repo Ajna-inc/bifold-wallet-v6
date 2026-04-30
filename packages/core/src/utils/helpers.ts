@@ -1086,7 +1086,8 @@ export const connectFromInvitation = async (
   uri: string,
   agent: BifoldAgent | undefined,
   implicitInvitations: boolean = false,
-  reuseConnection: boolean = false
+  reuseConnection: boolean = false,
+  ourLabel?: string
 ): Promise<OutOfBandRecord> => {
   const invitation = await agent?.oob.parseInvitation(uri)
 
@@ -1094,13 +1095,17 @@ export const connectFromInvitation = async (
     throw new Error('Could not parse invitation from URL')
   }
 
+  // Credo 0.6: label was removed from agent config. Pass our wallet name
+  // per-call so the other party sees it as theirLabel on their connection.
+  const label = ourLabel || 'Invitation'
+
   if (implicitInvitations) {
     try {
       if (invitation.getDidServices().length > 0) {
         const did = parseDid(invitation.getDidServices()[0])
         const record = await agent?.oob.receiveImplicitInvitation({
           did: did.did,
-          label: invitation.label ?? 'Invitation',
+          label,
           handshakeProtocols: invitation.handshakeProtocols as HandshakeProtocol[] | undefined,
           autoAcceptConnection: true,
         })
@@ -1113,7 +1118,7 @@ export const connectFromInvitation = async (
   }
 
   const record = await agent?.oob.receiveInvitation(invitation, {
-    label: invitation.label ?? 'Invitation',
+    label,
     reuseConnection,
     autoAcceptConnection: true,
     autoAcceptInvitation: true,
@@ -1155,7 +1160,8 @@ export const connectFromScanOrDeepLink = async (
   navigation: any,
   isDeepLink: boolean,
   implicitInvitations: boolean = false,
-  reuseConnection: boolean = false
+  reuseConnection: boolean = false,
+  walletLabel?: string
 ) => {
   if (!agent) {
     return
@@ -1191,7 +1197,7 @@ export const connectFromScanOrDeepLink = async (
     }
 
     const aUrl = processBetaUrlIfRequired(uri)
-    const receivedInvitation = await connectFromInvitation(aUrl, agent, implicitInvitations, reuseConnection)
+    const receivedInvitation = await connectFromInvitation(aUrl, agent, implicitInvitations, reuseConnection, walletLabel)
 
     if (receivedInvitation?.id) {
       navigation.navigate(Stacks.ConnectionStack as any, {
@@ -1213,8 +1219,8 @@ export const connectFromScanOrDeepLink = async (
  * @param goalCode add goalCode to connection invitation
  * @returns a connection record
  */
-export const createConnectionInvitation = async (agent: BifoldAgent | undefined, goalCode?: string) => {
-  const record = await agent?.oob.createInvitation({ goalCode })
+export const createConnectionInvitation = async (agent: BifoldAgent | undefined, goalCode?: string, label?: string) => {
+  const record = await agent?.oob.createInvitation({ goalCode, ...(label ? { label } : {}) })
   if (!record) {
     throw new Error('Could not create new invitation')
   }
