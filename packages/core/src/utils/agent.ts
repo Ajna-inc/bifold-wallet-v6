@@ -74,8 +74,8 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
   const ethConfig = new KanonModuleConfig({
     networks: [
       {
-        network: 'testnet',
-        rpcUrl: kanonRpcUrl || 'https://ethereum-sepolia.rpc.subquery.network/public',
+        network: 'besu',
+        rpcUrl: kanonRpcUrl || 'https://besu.essi.studio',
         // dummy private key since not a registrar
         privateKey: '0x00000000002a655b0cca24b8029acb27738fe32d131ceaa9a43fd9929c4e6116',
       },
