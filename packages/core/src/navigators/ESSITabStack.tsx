@@ -82,7 +82,8 @@ const ESSITabStack: React.FC = () => {
           navigation,
           true,
           enableImplicitInvitations,
-          enableReuseConnections
+          enableReuseConnections,
+          store.preferences.walletName || 'ESSI Wallet'
         )
       } catch (err: unknown) {
         const error = new BifoldError(

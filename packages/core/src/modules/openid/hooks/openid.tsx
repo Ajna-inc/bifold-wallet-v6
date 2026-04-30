@@ -7,6 +7,8 @@ import { EventTypes } from '../../../constants'
 import { BifoldError } from '../../../types/error'
 import {
   acquirePreAuthorizedAccessToken,
+  isAnonCredsOffer,
+  receiveAnonCredsOpenId4VciOffer,
   receiveCredentialFromOpenId4VciOffer,
   resolveOpenId4VciOffer,
 } from '../offerResolve'
@@ -102,6 +104,19 @@ export const useOpenID = ({
             userPinRequired,
           }
           return pendingOffer
+        }
+
+        // AnonCreds OID4VCI branch — no JWT key-binding proof, no
+        // OAuth-style refresh tokens; the credential lives in
+        // agent.modules.anoncreds.* storage. Skip the standard pipeline.
+        if (isAnonCredsOffer(resolvedCredentialOffer)) {
+          await receiveAnonCredsOpenId4VciOffer({
+            agent,
+            resolvedCredentialOffer,
+          })
+          // Return undefined — there is no Credo record to surface; the
+          // credential list re-renders against agent.modules.anoncreds.
+          return
         }
 
         const tokenResponse = await acquirePreAuthorizedAccessToken({ agent, resolvedCredentialOffer })

@@ -84,11 +84,15 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
   const credentials = useCredentialsByConnectionId(connection?.id)
   const proofs = useProofsByConnectionId(connection?.id)
   const { instances: workflows } = useWorkflows(connection?.id)
-  const [theirLabel, setTheirLabel] = useState(getConnectionName(connection, store.preferences.alternateContactNames))
+  const [theirLabel, setTheirLabel] = useState(() => {
+    const name = getConnectionName(connection, store.preferences.alternateContactNames)
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(name) ? (connection?.theirLabel || 'Contact') : name
+  })
 
   // This useEffect is for properly rendering changes to the alt contact name, useMemo did not pick them up
   useEffect(() => {
-    setTheirLabel(getConnectionName(connection, store.preferences.alternateContactNames))
+    const name = getConnectionName(connection, store.preferences.alternateContactNames)
+    setTheirLabel(/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(name) ? (connection?.theirLabel || 'Contact') : name)
   }, [connection, store.preferences.alternateContactNames])
 
   useEffect(() => {

@@ -25,7 +25,12 @@ import { NotificationEventType, useOpenId4VciNotifications } from '../notificati
 import { setRefreshCredentialMetadata, temporaryMetaVanillaObject } from '../metadata'
 import { useAcceptReplacement } from '../hooks/useAcceptReplacement'
 import { useDeclineReplacement } from '../hooks/useDeclineReplacement'
-import { acquirePreAuthorizedAccessToken, receiveCredentialFromOpenId4VciOffer } from '../offerResolve'
+import {
+  acquirePreAuthorizedAccessToken,
+  isAnonCredsOffer,
+  receiveAnonCredsOpenId4VciOffer,
+  receiveCredentialFromOpenId4VciOffer,
+} from '../offerResolve'
 import { getCredentialConfigurationIds } from '../utils/utils'
 import { RefreshStatus } from '../refresh/types'
 import { OpenId4VciPendingCredentialOffer } from '../types'
@@ -199,6 +204,29 @@ const OpenIDCredentialOffer: React.FC<OpenIDCredentialDetailsProps> = ({ navigat
         if (preAuthGrant?.tx_code && /[A-Za-z]/.test(normalizedCode)) {
           preAuthGrant.tx_code.input_mode = 'text'
         }
+        // AnonCreds OID4VCI branch — runs the blinded link-secret commitment
+        // flow. Returns a tagged result rather than a Credo record. Refresh
+        // metadata is skipped (AnonCreds creds are revoked via the registry,
+        // not refreshed via OAuth).
+        if (isAnonCredsOffer(resolvedCredentialOffer)) {
+          const anoncredsResult = await receiveAnonCredsOpenId4VciOffer({
+            agent,
+            resolvedCredentialOffer,
+            txCode: normalizedCode || undefined,
+          })
+          // The wallet's existing acceptNewCredential pipeline expects a
+          // Credo record. AnonCreds credentials live in their own repository,
+          // so we surface them via the notification path and let the credential
+          // list refresh against agent.modules.anoncreds.getCredentials().
+          temporaryMetaVanillaObject.notification = {
+            notificationId: `anoncreds:${anoncredsResult.result.credentialId}`,
+            metadata: resolvedCredentialOffer.metadata,
+          }
+          await handleSendNotification(NotificationEventType.CREDENTIAL_ACCEPTED)
+          setAcceptModalVisible(true)
+          return
+        }
+
         const tokenResponse = await acquirePreAuthorizedAccessToken({
           agent,
           resolvedCredentialOffer,

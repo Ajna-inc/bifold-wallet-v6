@@ -21,6 +21,7 @@ import DismissiblePopupModal from '../../components/modals/DismissiblePopupModal
 import { ToastType } from '../../components/toast/BaseToast'
 import type { BifoldAgent } from '../../utils/agent'
 import { TOKENS, useServices } from '../../container-api'
+import { useStore } from '../../contexts/store'
 import { connectFromScanOrDeepLink } from '../../utils/helpers'
 import { PermissionContract } from '../../types/permissions'
 
@@ -31,6 +32,7 @@ type CameraPermissionState = 'loading' | 'granted' | 'denied' | 'blocked' | 'una
 const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
   const { agent } = useAgent()
   const { t } = useTranslation()
+  const [store] = useStore()
   const [loading, setLoading] = useState<boolean>(true)
   const [permissionState, setPermissionState] = useState<CameraPermissionState>('loading')
   const [showDisclosureModal, setShowDisclosureModal] = useState<boolean>(false)
@@ -53,7 +55,8 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
           navigation?.getParent(),
           false, // isDeepLink
           enableImplicitInvitations,
-          enableReuseConnections
+          enableReuseConnections,
+          store.preferences.walletName || 'ESSI Wallet'
         )
       } catch (err: unknown) {
         const error = new BifoldError(

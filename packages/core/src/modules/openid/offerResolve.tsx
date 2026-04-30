@@ -19,6 +19,21 @@ import {
   setOpenId4VcCredentialMetadata,
   temporaryMetaVanillaObject,
 } from './metadata'
+import {
+  receiveAnonCredsCredentialFromOffer,
+  type AnonCredsOidcResult,
+} from './anonCredsOfferFlow'
+
+/**
+ * Tagged result for AnonCreds OID4VCI issuance. Returned in lieu of a
+ * SdJwtVcRecord/MdocRecord/W3cCredentialRecord so callers can dispatch.
+ *
+ * Spec: docs/specs/anoncreds-oid4vci-profile.md
+ */
+export interface AnonCredsOpenId4VciResult {
+  type: 'anoncreds'
+  result: AnonCredsOidcResult
+}
 
 export const resolveOpenId4VciOffer = async ({
   agent,
@@ -276,4 +291,55 @@ export const receiveCredentialFromOpenId4VciOffer = async ({
   setOpenId4VcCredentialMetadata(record, openId4VcMetadata)
 
   return record
+}
+
+/**
+ * Returns true when the resolved offer's first (or specified) credential
+ * configuration is the AnonCreds format profile.
+ *
+ * Use this to route between `receiveCredentialFromOpenId4VciOffer` (the
+ * standard JWT/SD-JWT/mdoc path) and `receiveAnonCredsOpenId4VciOffer`
+ * below.
+ */
+export function isAnonCredsOffer(
+  resolvedCredentialOffer: OpenId4VciResolvedCredentialOffer,
+  credentialConfigurationId?: string,
+): boolean {
+  const ids = Object.keys(resolvedCredentialOffer.offeredCredentialConfigurations)
+  const id = credentialConfigurationId ?? ids[0]
+  const cfg = resolvedCredentialOffer.offeredCredentialConfigurations[id] as any
+  return cfg?.format === 'anoncreds'
+}
+
+/**
+ * AnonCreds OID4VCI variant of `receiveCredentialFromOpenId4VciOffer`.
+ *
+ * Returns a tagged result instead of a Credo credential record because
+ * AnonCreds credentials live in their own repository
+ * (`AnonCredsCredentialRepository`) — there is no shared "record" interface
+ * with SD-JWT/mdoc. Screens dispatch on the tag.
+ *
+ * Spec: docs/specs/anoncreds-oid4vci-profile.md (this profile is non-
+ * standard; defined and reference-implemented in ESSI Studio).
+ */
+export async function receiveAnonCredsOpenId4VciOffer({
+  agent,
+  resolvedCredentialOffer,
+  credentialConfigurationIdsToRequest,
+  txCode,
+}: {
+  agent: Agent
+  resolvedCredentialOffer: OpenId4VciResolvedCredentialOffer
+  credentialConfigurationIdsToRequest?: string[]
+  txCode?: string
+}): Promise<AnonCredsOpenId4VciResult> {
+  const offeredIds = Object.keys(resolvedCredentialOffer.offeredCredentialConfigurations)
+  const id = credentialConfigurationIdsToRequest?.[0] ?? offeredIds[0]
+  const result = await receiveAnonCredsCredentialFromOffer({
+    agent,
+    resolvedCredentialOffer,
+    credentialConfigurationId: id,
+    txCode,
+  })
+  return { type: 'anoncreds', result }
 }

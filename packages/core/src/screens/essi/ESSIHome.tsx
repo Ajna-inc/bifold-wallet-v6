@@ -154,7 +154,7 @@ const ESSIHome: React.FC = () => {
             <ESSITopIconButton
               icon="bell"
               badge={notifications?.length || undefined}
-              onPress={() => {}}
+              onPress={() => navigation.navigate(Stacks.ConnectStack as any, { screen: Screens.ESSIInbox })}
             />
           </View>
         }

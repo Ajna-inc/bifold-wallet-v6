@@ -36,7 +36,7 @@ diff --git a/build/serialize.js b/build/serialize.js
  const serialize = (arg) => {
      switch (typeof arg) {
          case 'undefined':
-@@ -16,10 +19,10 @@
+@@ -16,11 +19,11 @@
          case 'object':
              if (arg instanceof Date) {
                  return arg.valueOf();

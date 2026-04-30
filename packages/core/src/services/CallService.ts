@@ -63,8 +63,14 @@ export class CallService {
       const answerSub = this.agent.events.on(WebRTCEvents.IncomingAnswer, async (event: any) => {
         const payload = event.payload || event // Support both payload-wrapped and direct access
         console.log('[CallService] IncomingAnswer event received, threadId:', payload?.thid, 'myThreadId:', this.threadId)
-        if (payload?.thid === this.threadId && this.pc) {
+        // Accept answer if threadId matches OR if we have an active pc (single-call mode)
+        const threadMatch = this.threadId ? payload?.thid === this.threadId : true
+        if (threadMatch && this.pc) {
           try {
+            // Adopt the threadId from the answer if ours was lost
+            if (!this.threadId && payload?.thid) {
+              this.threadId = payload.thid
+            }
             console.log('[CallService] Received answer for thread:', payload.thid, 'SDP length:', payload.sdp?.length)
             await this.pc.setRemoteDescription(new RTCSessionDescription({ type: 'answer', sdp: payload.sdp }))
             this.hasRemoteDescription = true
@@ -79,7 +85,8 @@ export class CallService {
 
       const iceSub = this.agent.events.on(WebRTCEvents.IncomingIce, async (event: any) => {
         const payload = event.payload || event // Support both payload-wrapped and direct access
-        if (payload?.thid === this.threadId && this.pc) {
+        const iceThreadMatch = this.threadId ? payload?.thid === this.threadId : true
+        if (iceThreadMatch && this.pc) {
           try {
             if (payload.candidate && !payload.endOfCandidates) {
               const candidate = new RTCIceCandidate(payload.candidate as any)

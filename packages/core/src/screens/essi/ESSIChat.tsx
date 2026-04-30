@@ -50,7 +50,11 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const chatMessages = useChatMessagesByConnection(connection)
   const isFocused = useIsFocused()
   const { assertNetworkConnected, silentAssertConnectedNetwork } = useNetwork()
-  const [theirLabel, setTheirLabel] = useState(getConnectionName(connection, store.preferences.alternateContactNames))
+  const [theirLabel, setTheirLabel] = useState(() => {
+    const name = getConnectionName(connection, store.preferences.alternateContactNames)
+    // If the name is a UUID (no theirLabel set), show a friendlier fallback
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(name) ? (connection?.theirLabel || 'Contact') : name
+  })
   const insets = useSafeAreaInsets()
   const { capabilities, refresh } = useConnectionCapabilities(connectionId)
   const {
@@ -67,7 +71,8 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
   const bottomOffset = insets.bottom
 
   useEffect(() => {
-    setTheirLabel(getConnectionName(connection, store.preferences.alternateContactNames))
+    const name = getConnectionName(connection, store.preferences.alternateContactNames)
+    setTheirLabel(/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(name) ? (connection?.theirLabel || 'Contact') : name)
   }, [isFocused, connection, store.preferences.alternateContactNames])
 
   useEffect(() => {
