@@ -1,0 +1,48 @@
+diff --git a/build/messages/AcceptPoeMessage.mjs b/build/messages/AcceptPoeMessage.mjs
+index 7b365a0..ed9ea8b 100644
+--- a/build/messages/AcceptPoeMessage.mjs
++++ b/build/messages/AcceptPoeMessage.mjs
+@@ -47,7 +47,7 @@ __decorate([
+ 	Expose({ name: "public_constraints" }),
+ 	IsOptional(),
+ 	IsObject(),
+-	__decorateMetadata("design:type", Record)
++	__decorateMetadata("design:type", Object)
+ ], AcceptPoeMessage.prototype, "publicConstraints", void 0);
+ __decorate([
+ 	Expose({ name: "inputs_digest" }),
+diff --git a/build/messages/PoeProblemReportMessage.mjs b/build/messages/PoeProblemReportMessage.mjs
+index 7133e7c..279ad1a 100644
+--- a/build/messages/PoeProblemReportMessage.mjs
++++ b/build/messages/PoeProblemReportMessage.mjs
+@@ -56,7 +56,7 @@ __decorate([
+ 	Expose({ name: "details" }),
+ 	IsOptional(),
+ 	IsObject(),
+-	__decorateMetadata("design:type", Record)
++	__decorateMetadata("design:type", Object)
+ ], PoeProblemReportMessage.prototype, "details", void 0);
+ 
+ //#endregion
+diff --git a/build/messages/ProposePoeMessage.mjs b/build/messages/ProposePoeMessage.mjs
+index 8e0d7bc..b0e6606 100644
+--- a/build/messages/ProposePoeMessage.mjs
++++ b/build/messages/ProposePoeMessage.mjs
+@@ -45,7 +45,7 @@ __decorate([
+ 	IsObject(),
+ 	ValidateNested(),
+ 	Type(() => Object),
+-	__decorateMetadata("design:type", Partial)
++	__decorateMetadata("design:type", Object)
+ ], ProposePoeMessage.prototype, "program", void 0);
+ __decorate([
+ 	Expose({ name: "disclosure" }),
+@@ -61,7 +61,7 @@ __decorate([
+ 	Expose({ name: "counter_proposal" }),
+ 	IsOptional(),
+ 	IsObject(),
+-	__decorateMetadata("design:type", Record)
++	__decorateMetadata("design:type", Object)
+ ], ProposePoeMessage.prototype, "counterProposal", void 0);
+ 
+ //#endregion

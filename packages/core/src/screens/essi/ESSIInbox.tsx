@@ -99,6 +99,14 @@ const ESSIInbox: React.FC = () => {
     })
   }, [notifications])
 
+  const filteredItems = useMemo(() => {
+    if (filter === 'all') return items
+    if (filter === 'action') return items.filter((i) => i.category === 'Offer' || i.category === 'Proof' || i.category === 'Workflow')
+    if (filter === 'waiting') return items.filter((i) => i.category === 'Workflow')
+    if (filter === 'done') return items.filter((i) => i.category === 'Revocation')
+    return items
+  }, [items, filter])
+
   const handlePress = (item: InboxItem) => {
     if (item.screen) {
       navigation.navigate(item.screen, item.params)
@@ -163,10 +171,10 @@ const ESSIInbox: React.FC = () => {
         })}
       </View>
 
-      {items.length > 0 ? (
+      {filteredItems.length > 0 ? (
         <ESSISurface padding={0} style={styles.listSurface}>
           <FlatList
-            data={items}
+            data={filteredItems}
             renderItem={renderItem}
             keyExtractor={(item) => item.id}
             showsVerticalScrollIndicator={false}

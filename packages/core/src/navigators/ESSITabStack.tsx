@@ -1,7 +1,7 @@
 import { useAgent } from '@credo-ts/react-hooks'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { useNavigation } from '@react-navigation/native'
-import { StackNavigationProp } from '@react-navigation/stack'
+import { StackNavigationProp, createStackNavigator } from '@react-navigation/stack'
 import React, { useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Text, StyleSheet, DeviceEventEmitter, View } from 'react-native'
@@ -12,7 +12,7 @@ import { TOKENS, useServices } from '../container-api'
 import { DispatchAction } from '../contexts/reducers/store'
 import { useStore } from '../contexts/store'
 import { BifoldError } from '../types/error'
-import { TabStackParams, TabStacks } from '../types/navigators'
+import { Screens, TabStackParams, TabStacks } from '../types/navigators'
 import type { BifoldAgent } from '../utils/agent'
 import { connectFromScanOrDeepLink } from '../utils/helpers'
 import { testIdWithKey } from '../utils/testable'
@@ -24,13 +24,24 @@ import ESSICredentialStack from './ESSICredentialStack'
 import ESSIHomeStack from './ESSIHomeStack'
 import ESSIContactStack from './ESSIContactStack'
 import ESSISettingStack from './ESSISettingStack'
+import ESSIInbox from '../screens/essi/ESSIInbox'
+import ESSICredentialOffer from '../screens/essi/ESSICredentialOffer'
 
 const Tab = createBottomTabNavigator<TabStackParams>()
 
-import ESSIInbox from '../screens/essi/ESSIInbox'
+const InboxCredentialOfferScreen = ({ navigation, route }: any) => (
+  <ESSICredentialOffer navigation={navigation} credentialId={route.params?.credentialId} />
+)
 
-// Inbox wraps the screen in a simple stack-like container
-const InboxTab: React.FC = () => <ESSIInbox />
+const InboxStack: React.FC = () => {
+  const Stack = createStackNavigator<any>()
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { backgroundColor: palette.background } }}>
+      <Stack.Screen name="ESSIInbox" component={ESSIInbox} />
+      <Stack.Screen name={Screens.CredentialOffer} component={InboxCredentialOfferScreen} />
+    </Stack.Navigator>
+  )
+}
 
 interface TabConfig {
   name: TabStacks
@@ -100,7 +111,7 @@ const ESSITabStack: React.FC = () => {
   const tabs: TabConfig[] = [
     { name: TabStacks.HomeStack, component: ESSIHomeStack, icon: 'home', label: 'Home' },
     { name: TabStacks.CredentialStack, component: ESSICredentialStack, icon: 'wallet', label: 'Wallet' },
-    { name: TabStacks.ConnectStack, component: InboxTab, icon: 'inbox', label: 'Inbox' },
+    { name: TabStacks.ConnectStack, component: InboxStack, icon: 'inbox', label: 'Inbox' },
     { name: TabStacks.ContactStack, component: ESSIContactStack, icon: 'users', label: 'Chats' },
     { name: TabStacks.SettingStack, component: ESSISettingStack, icon: 'gear', label: 'Settings' },
   ]

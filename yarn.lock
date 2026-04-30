@@ -112,6 +112,18 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ajna-inc/poe@patch:@ajna-inc/poe@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-poe-npm-0.6.2-record-fix.patch":
+  version: 0.6.2
+  resolution: "@ajna-inc/poe@patch:@ajna-inc/poe@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-poe-npm-0.6.2-record-fix.patch::version=0.6.2&hash=cbbc1b"
+  dependencies:
+    "@credo-ts/core": "npm:0.6.1"
+    "@credo-ts/didcomm": "npm:0.6.1"
+    class-transformer: "npm:0.5.1"
+    class-validator: "npm:^0.14.1"
+  checksum: 10c0/fb82733ab5dc629c8690c1bcc3b670779a9dbf8eb9d768092a7a1a278a1ed2aeee7fb866264301d51989a636202ab8d2de971e54dc73b84496906f5d30556c79
+  languageName: node
+  linkType: hard
+
 "@ajna-inc/signing@npm:0.6.2":
   version: 0.6.2
   resolution: "@ajna-inc/signing@npm:0.6.2"
@@ -160,6 +172,18 @@ __metadata:
     class-transformer: "npm:0.5.1"
     class-validator: "npm:^0.14.1"
   checksum: 10c0/44fd7d112e746c6fdfc392e585241d309ede099e59070425893fc63fce292e1e2da8eed7bb2e8a105d80e92a86dd8fb2d06c2bd6c640b3a9570fc5a3f2d3c0d6
+  languageName: node
+  linkType: hard
+
+"@ajna-inc/webrtc@patch:@ajna-inc/webrtc@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-webrtc-npm-0.6.2-record-fix.patch":
+  version: 0.6.2
+  resolution: "@ajna-inc/webrtc@patch:@ajna-inc/webrtc@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-webrtc-npm-0.6.2-record-fix.patch::version=0.6.2&hash=3d9984"
+  dependencies:
+    "@credo-ts/core": "npm:0.6.1"
+    "@credo-ts/didcomm": "npm:0.6.1"
+    class-transformer: "npm:0.5.1"
+    class-validator: "npm:^0.14.1"
+  checksum: 10c0/91fa6036110495278f4bed4afb7bf7ccc4bbf8c2e4b1ac5d1349101ba3806644b920abdf23ff1ecfe05026cf86ddb3444a2ea94a03591179523f7fcdfd11f7d5
   languageName: node
   linkType: hard
 
@@ -3008,6 +3032,7 @@ __metadata:
     "@credo-ts/anoncreds": "npm:0.6.1"
     "@credo-ts/askar": "npm:0.6.1"
     "@credo-ts/core": "npm:0.6.1"
+    "@credo-ts/didcomm": "npm:0.6.1"
     "@credo-ts/indy-sdk-to-askar-migration": "npm:0.5.17"
     "@credo-ts/indy-vdr": "npm:0.6.1"
     "@credo-ts/openid4vc": "npm:0.6.1"
@@ -3135,6 +3160,7 @@ __metadata:
     "@credo-ts/anoncreds": 0.6.1
     "@credo-ts/askar": 0.6.1
     "@credo-ts/core": 0.6.1
+    "@credo-ts/didcomm": 0.6.1
     "@credo-ts/indy-sdk-to-askar-migration": 0.5.17
     "@credo-ts/indy-vdr": 0.6.1
     "@credo-ts/openid4vc": 0.6.1

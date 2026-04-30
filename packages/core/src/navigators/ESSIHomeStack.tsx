@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { HomeStackParams, Screens } from '../types/navigators'
 import ESSIHome from '../screens/essi/ESSIHome'
+import ESSICredentialOffer from '../screens/essi/ESSICredentialOffer'
 import ESSIGovernmentIDTypes from '../screens/essi/ESSIGovernmentIDTypes'
 import ESSIAadharImport from '../screens/essi/ESSIAadharImport'
 import ESSIAadharList from '../screens/essi/ESSIAadharList'
@@ -13,6 +14,10 @@ import ESSIVault from '../screens/essi/ESSIVault'
 import ESSISign from '../screens/essi/ESSISign'
 import ESSIPoeRequest from '../screens/essi/ESSIPoeRequest'
 import { palette } from '../theme/essi'
+
+const CredentialOfferScreen = ({ navigation, route }: any) => (
+  <ESSICredentialOffer navigation={navigation} credentialId={route.params?.credentialId} />
+)
 
 const ESSIHomeStack: React.FC = () => {
   const Stack = createStackNavigator<HomeStackParams>()
@@ -79,6 +84,11 @@ const ESSIHomeStack: React.FC = () => {
         name={Screens.ESSIPoeRequest}
         component={ESSIPoeRequest}
         options={{ title: 'PoE Request' }}
+      />
+      <Stack.Screen
+        name={Screens.CredentialOffer as any}
+        component={CredentialOfferScreen}
+        options={{ headerShown: false }}
       />
     </Stack.Navigator>
   )

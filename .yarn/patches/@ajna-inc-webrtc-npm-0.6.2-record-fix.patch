@@ -1,0 +1,39 @@
+diff --git a/build/webrtc/messages/AnswerMessage.mjs b/build/webrtc/messages/AnswerMessage.mjs
+index 553835d26192d5521f2daccbfce5aeb70f0aab72..010b9523d92d88a93c3e0c7b8a2071a5aaaf9d9e 100644
+--- a/build/webrtc/messages/AnswerMessage.mjs
++++ b/build/webrtc/messages/AnswerMessage.mjs
+@@ -36,7 +36,7 @@ __decorate([
+ __decorate([
+ 	IsOptional(),
+ 	IsObject(),
+-	__decorateMetadata("design:type", Record)
++	__decorateMetadata("design:type", Object)
+ ], AnswerMessage.prototype, "jws", void 0);
+ 
+ //#endregion
+diff --git a/build/webrtc/messages/IceMessage.mjs b/build/webrtc/messages/IceMessage.mjs
+index ceb1dda8ddf90390e0627e5cb5db89ba4ea6c85e..b4c168bb41d21d2976afeb167fe37f4655ab63f5 100644
+--- a/build/webrtc/messages/IceMessage.mjs
++++ b/build/webrtc/messages/IceMessage.mjs
+@@ -25,7 +25,7 @@ __decorate([IsValidMessageType(IceMessage.type), __decorateMetadata("design:type
+ __decorate([
+ 	IsOptional(),
+ 	IsObject(),
+-	__decorateMetadata("design:type", Record)
++	__decorateMetadata("design:type", Object)
+ ], IceMessage.prototype, "candidate", void 0);
+ __decorate([
+ 	IsOptional(),
+diff --git a/build/webrtc/messages/OfferMessage.mjs b/build/webrtc/messages/OfferMessage.mjs
+index fd51e3298331a0f4fb953e45442635aefee3bb96..c7c756ab45c0930ca0a30b4a27c31340246367cb 100644
+--- a/build/webrtc/messages/OfferMessage.mjs
++++ b/build/webrtc/messages/OfferMessage.mjs
+@@ -78,7 +78,7 @@ __decorate([
+ __decorate([
+ 	IsOptional(),
+ 	IsObject(),
+-	__decorateMetadata("design:type", Record)
++	__decorateMetadata("design:type", Object)
+ ], OfferMessage.prototype, "jws", void 0);
+ 
+ //#endregion

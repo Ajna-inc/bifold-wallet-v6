@@ -75,6 +75,8 @@
     "expo-modules-core@npm:2.2.3": "patch:expo-modules-core@npm%3A2.2.3#~/.yarn/patches/expo-modules-core-npm-2.2.3-81f40f33f5.patch",
     "@2060.io/ffi-napi@npm:^4.0.9": "patch:@2060.io/ffi-napi@npm%3A4.0.9#~/.yarn/patches/@2060.io-ffi-napi-npm-4.0.9-80e718cd52.patch",
     "@ajna-inc/workflow@npm:0.6.2": "patch:@ajna-inc/workflow@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.2-rncompat.patch",
+    "@ajna-inc/webrtc@npm:0.6.2": "patch:@ajna-inc/webrtc@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-webrtc-npm-0.6.2-record-fix.patch",
+    "@ajna-inc/poe@npm:0.6.2": "patch:@ajna-inc/poe@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-poe-npm-0.6.2-record-fix.patch",
     "@credo-ts/didcomm@npm:0.6.1": "patch:@credo-ts/didcomm@npm%3A0.6.1#~/.yarn/patches/@credo-ts-didcomm-npm-0.6.1-rn-di-fix.patch"
   },
   "dependencies": {

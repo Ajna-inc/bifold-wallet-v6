@@ -37,6 +37,7 @@ import { PushNotificationsApnsModule, PushNotificationsFcmModule } from '@credo-
 import { WebVhDidResolver } from '@credo-ts/webvh'
 import { useAgent } from '@credo-ts/react-hooks'
 import { anoncreds } from '@hyperledger/anoncreds-react-native' 
+import { registerAnoncreds } from '@hyperledger/anoncreds-shared'
 import { askar } from '@openwallet-foundation/askar-react-native'
 import { EthereumLedgerService, KanonAnonCredsRegistry, KanonDIDRegistrar, KanonDIDResolver, KanonModule, KanonModuleConfig } from 'kanon-react-native'
 import { WorkflowModule } from '@ajna-inc/workflow'
@@ -56,6 +57,7 @@ interface GetAgentModulesOptions {
 }
 
 export type BifoldAgent = Agent<any> & DidCommApi<any>
+registerAnoncreds({ lib: anoncreds as any })
 
 /**
  * Constructs the modules to be used in the agent setup
