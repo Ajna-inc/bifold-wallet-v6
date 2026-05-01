@@ -4,7 +4,7 @@
  * Implements the wallet-side wire protocol from
  * docs/specs/anoncreds-oid4vci-profile.md (ESSI Studio).
  *
- * Why we route around `agent.modules.openId4VcHolder.requestCredentials`:
+ * Why we route around `agent.modules.openid4vc.holder.requestCredentials`:
  *   Credo 0.6.1's holder service only emits JWT-style key-binding proofs.
  *   AnonCreds requires a blinded link-secret commitment (`proof_type:
  *   "anoncreds"`), so we build the credential request and POST it directly.

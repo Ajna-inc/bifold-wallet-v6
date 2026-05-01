@@ -32,7 +32,7 @@ import {
 import Config from 'react-native-config'
 import { IndyVdrAnonCredsRegistry, IndyVdrModule, IndyVdrPoolConfig } from '@credo-ts/indy-vdr'
 import { indyVdr } from '@hyperledger/indy-vdr-react-native'
-import { OpenId4VcHolderModule } from '@credo-ts/openid4vc'
+import { OpenId4VcModule } from '@credo-ts/openid4vc'
 import { PushNotificationsApnsModule, PushNotificationsFcmModule } from '@credo-ts/push-notifications'
 import { WebVhDidResolver } from '@credo-ts/webvh'
 import { useAgent } from '@credo-ts/react-hooks'
@@ -70,8 +70,10 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
   const indyCredentialFormat = new LegacyIndyDidCommCredentialFormatService()
   const indyProofFormat = new LegacyIndyDidCommProofFormatService()
   const kanonRpcUrl = Config.KANON_RPC_URL
+  const kanonContractAddress = Config.KANON_CONTRACT_ADDRESS
 
   const ethConfig = new KanonModuleConfig({
+    contractAddress: kanonContractAddress || '0x42699A7612A82f1d9C36148af9C77354759b210b',
     networks: [
       {
         network: 'besu',
@@ -144,7 +146,7 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
     // TODO: @credo-ts/push-notifications 0.7.0 is Credo 5 — needs upgrade for Credo 6
     // pushNotificationsFcm: new PushNotificationsFcmModule(),
     // pushNotificationsApns: new PushNotificationsApnsModule(),
-    openId4VcHolder: new OpenId4VcHolderModule(),
+    openid4vc: new OpenId4VcModule({}),
     dids: new DidsModule({
       resolvers: [
         new WebVhDidResolver(),

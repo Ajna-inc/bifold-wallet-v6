@@ -107,7 +107,7 @@ export async function receiveAnonCredsCredentialFromOffer(
   }
 
   // 1. Token exchange (Credo handles pre-auth-code + tx_code + DPoP).
-  const tokenResponse = (await agent.modules.openId4VcHolder.requestToken({
+  const tokenResponse = (await agent.modules.openid4vc.holder.requestToken({
     resolvedCredentialOffer,
     txCode,
   })) as any

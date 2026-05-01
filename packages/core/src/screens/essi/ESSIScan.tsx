@@ -1,8 +1,8 @@
 import { useAgent } from '@credo-ts/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, View, Text, Linking } from 'react-native'
+import { Animated, Easing, Pressable, StyleSheet, View, Text, Linking } from 'react-native'
 import Clipboard from '@react-native-clipboard/clipboard'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ESSIIcon } from '../../components/essi/ESSIIcon'
@@ -40,6 +40,19 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
   const [qrCodeScanError, setQrCodeScanError] = useState<QrCodeScanError | null>(null)
   const [torchActive, setTorchActive] = useState(false)
   const [showErrorDetailsModal, setShowErrorDetailsModal] = useState(false)
+  const scanLineAnim = useRef(new Animated.Value(0)).current
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scanLineAnim, { toValue: 1, duration: 2000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.timing(scanLineAnim, { toValue: 0, duration: 2000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+      ])
+    )
+    loop.start()
+    return () => loop.stop()
+  }, [scanLineAnim])
+
   const [{ enableImplicitInvitations, enableReuseConnections }, logger] = useServices([
     TOKENS.CONFIG,
     TOKENS.UTIL_LOGGER,
@@ -255,6 +268,19 @@ const ESSIScan: React.FC<ScanProps> = ({ navigation }) => {
             <View style={styles.cornerTopRight} />
             <View style={styles.cornerBottomLeft} />
             <View style={styles.cornerBottomRight} />
+            <Animated.View
+              style={[
+                styles.scanLine,
+                {
+                  transform: [{
+                    translateY: scanLineAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [0, 240],
+                    }),
+                  }],
+                },
+              ]}
+            />
           </View>
           <View style={styles.overlaySide} />
         </View>
@@ -376,6 +402,19 @@ const styles = StyleSheet.create({
     width: SCAN_AREA_SIZE,
     height: SCAN_AREA_SIZE,
     position: 'relative',
+    overflow: 'hidden',
+  },
+  scanLine: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    height: 2,
+    backgroundColor: palette.accent,
+    shadowColor: palette.accent,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.8,
+    shadowRadius: 8,
+    elevation: 5,
   },
   // Corner indicators with rounded edges
   cornerTopLeft: {

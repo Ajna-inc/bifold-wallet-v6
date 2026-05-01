@@ -22,6 +22,8 @@ export interface KanonOCABundleResolverOptions extends OCABundleResolverOptions 
 export class KanonOCABundleResolver extends DefaultOCABundleResolver {
   private agent: Agent | null = null
   private cachedOverlays: Map<string, OCABundle> = new Map()
+  // Cache failed lookups to avoid infinite retry loops for old/orphaned cred defs
+  private failedLookups: Set<string> = new Set()
 
   constructor(bundle?: Record<string, unknown>, options?: KanonOCABundleResolverOptions) {
     super(bundle as any, options)

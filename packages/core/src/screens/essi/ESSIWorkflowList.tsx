@@ -63,6 +63,26 @@ const ESSIWorkflowList: React.FC = () => {
     [instances]
   )
 
+  const completedCount = useMemo(
+    () => instances.filter((w: any) => w.status === 'completed' || w.status === 'done').length,
+    [instances]
+  )
+
+  // Simple weekly distribution for the bar chart (last 4 weeks)
+  const weeklyBars = useMemo(() => {
+    const now = Date.now()
+    const weeks = [0, 0, 0, 0]
+    instances.forEach((w: any) => {
+      if (w.status === 'completed' || w.status === 'done') {
+        const age = now - new Date(w.updatedAt || w.createdAt).getTime()
+        const weekIdx = Math.min(3, Math.floor(age / (7 * 24 * 60 * 60 * 1000)))
+        weeks[3 - weekIdx] = (weeks[3 - weekIdx] || 0) + 1
+      }
+    })
+    const max = Math.max(1, ...weeks)
+    return weeks.map((v) => v / max)
+  }, [instances])
+
   const handlePress = useCallback(
     (instanceId: string) => {
       navigation.navigate(Screens.WorkflowDetails, { instanceId })
@@ -123,6 +143,24 @@ const ESSIWorkflowList: React.FC = () => {
         right={<ESSITopIconButton icon="plus" onPress={handleScan} />}
       />
 
+      {/* Monthly stats bar chart */}
+      {instances.length > 0 && (
+        <ESSISurface style={styles.statsCard}>
+          <View style={styles.statsHeader}>
+            <Text style={styles.statsTitle}>This month</Text>
+            <Text style={styles.statsCount}>{completedCount} completed</Text>
+          </View>
+          <View style={styles.barsRow}>
+            {weeklyBars.map((h, i) => (
+              <View key={i} style={styles.barCol}>
+                <View style={[styles.bar, { height: Math.max(4, h * 40) }]} />
+                <Text style={styles.barLabel}>{['W1', 'W2', 'W3', 'W4'][i]}</Text>
+              </View>
+            ))}
+          </View>
+        </ESSISurface>
+      )}
+
       {loading && instances.length === 0 ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={palette.accent} />
@@ -150,6 +188,14 @@ const ESSIWorkflowList: React.FC = () => {
 }
 
 const styles = StyleSheet.create({
+  statsCard: { marginBottom: 12 },
+  statsHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  statsTitle: { ...typography.caption, color: palette.textMuted as string, textTransform: 'uppercase', letterSpacing: 0.8 },
+  statsCount: { ...typography.caption, color: palette.text },
+  barsRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'flex-end', height: 50 },
+  barCol: { alignItems: 'center', gap: 4, flex: 1 },
+  bar: { width: 20, borderRadius: 4, backgroundColor: palette.accent },
+  barLabel: { fontSize: 10, color: palette.textDim as string },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 24, paddingBottom: 60 },
   emptyTitle: { ...typography.bodyBold, color: palette.text },
   emptySub: { ...typography.caption, color: palette.textMuted as string, textAlign: 'center', lineHeight: 20 },

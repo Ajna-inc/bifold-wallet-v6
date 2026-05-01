@@ -30,7 +30,7 @@ export const useOpenId4VciNotifications = () => {
       logger.error(`[OpenIDCredentialNotification] ${error}`)
       throw new Error(error)
     }
-    await agent.modules.openId4VcHolder.sendNotification({
+    await agent.modules.openid4vc.holder.sendNotification({
       metadata: options.metadata,
       notificationId: options.notificationId,
       accessToken: options?.accessToken,

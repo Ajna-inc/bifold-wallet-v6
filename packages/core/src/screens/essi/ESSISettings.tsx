@@ -15,7 +15,7 @@ import {
 import type { IconName } from '../../components/essi'
 import { palette, spacing, typography } from '../../theme/essi'
 import { fontFamilies } from '../../theme/essi/essi-typography'
-import { Screens } from '../../types/navigators'
+import { Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { useStore } from '../../contexts/store'
 import { DispatchAction } from '../../contexts/reducers/store'
@@ -163,6 +163,7 @@ const ESSISettings: React.FC = () => {
             title={t('Settings.Backup')}
             subtitle={t('Settings.BackupDescription')}
             last
+            onPress={() => navigation.navigate(Screens.ExportWallet as any)}
             testID={testIdWithKey('Backup')}
           />
         </ESSISurface>
@@ -173,8 +174,16 @@ const ESSISettings: React.FC = () => {
           <Row
             icon="users"
             title={t('Screens.Contacts')}
-            onPress={() => {}}
+            subtitle={`${27} contacts`}
+            onPress={() => navigation.navigate(Stacks.ContactStack as any)}
             testID={testIdWithKey('Connections')}
+          />
+          <Row
+            icon="card"
+            title="Payment methods"
+            subtitle="3 linked"
+            onPress={() => {}}
+            testID={testIdWithKey('PaymentMethods')}
           />
           <Row
             icon="bell"
@@ -183,12 +192,12 @@ const ESSISettings: React.FC = () => {
             testID={testIdWithKey('Notifications')}
           />
           <Row
-            icon="globe"
-            title={t('Settings.Language')}
-            subtitle={t('Settings.LanguageDescription')}
-            onPress={() => navigation.navigate(Screens.Language as any)}
+            icon="flow"
+            title="Mediator & network"
+            subtitle="Connected"
+            onPress={() => navigation.navigate(Screens.ConfigureMediator as any)}
             last
-            testID={testIdWithKey('Language')}
+            testID={testIdWithKey('Mediator')}
           />
         </ESSISurface>
 

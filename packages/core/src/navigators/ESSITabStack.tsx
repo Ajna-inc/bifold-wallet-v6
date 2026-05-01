@@ -4,8 +4,8 @@ import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp, createStackNavigator } from '@react-navigation/stack'
 import React, { useCallback, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Text, StyleSheet, DeviceEventEmitter, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { Text, StyleSheet, DeviceEventEmitter, View, Pressable, Platform } from 'react-native'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { EventTypes } from '../constants'
 import { TOKENS, useServices } from '../container-api'
@@ -117,18 +117,55 @@ const ESSITabStack: React.FC = () => {
     { name: TabStacks.SettingStack, component: ESSISettingStack, icon: 'gear', label: 'Settings' },
   ]
 
+  const CustomTabBar = useCallback(({ state, descriptors, navigation: tabNav }: any) => {
+    const insets = useSafeAreaInsets()
+    return (
+      <View style={[styles.tabBarOuter, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+        {/* Gradient fade using stacked opacity layers */}
+        <View style={[StyleSheet.absoluteFill, styles.gradientTop]} pointerEvents="none" />
+        <View style={[StyleSheet.absoluteFill, styles.gradientBottom]} pointerEvents="none" />
+        <View style={styles.tabBarInner}>
+          {state.routes.map((route: any, index: number) => {
+            const tab = tabs[index]
+            if (!tab) return null
+            const isActive = state.index === index
+            const color = isActive ? palette.text : (palette.textMuted as string)
+            const badgeCount = tab.name === TabStacks.HomeStack ? notifications.length : 0
+            return (
+              <Pressable
+                key={route.key}
+                onPress={() => tabNav.navigate(route.name)}
+                style={styles.tabItem}
+                accessibilityLabel={tab.label}
+                testID={testIdWithKey(tab.label)}
+              >
+                <View>
+                  <ESSIIcon name={tab.icon} size={22} color={color} strokeWidth={isActive ? 2 : 1.6} />
+                  {badgeCount > 0 && (
+                    <View style={styles.tabBadge}>
+                      <Text style={styles.tabBadgeText}>{badgeCount > 99 ? '99+' : badgeCount}</Text>
+                    </View>
+                  )}
+                </View>
+                <Text style={[styles.tabBarLabel, { color, fontWeight: isActive ? '600' : '500' }]}>
+                  {tab.label}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      </View>
+    )
+  }, [tabs, notifications.length])
+
   return (
-    <SafeAreaView style={styles.container} edges={['left', 'right', 'top']}>
+    <View style={styles.container}>
       <Tab.Navigator
         initialRouteName={TabStacks.HomeStack}
+        tabBar={(props) => <CustomTabBar {...props} />}
         screenOptions={{
           unmountOnBlur: true,
-          tabBarStyle: styles.tabBar,
-          tabBarActiveTintColor: palette.text,
-          tabBarInactiveTintColor: palette.textMuted as string,
           header: () => null,
-          tabBarShowLabel: true,
-          tabBarLabelStyle: styles.tabBarLabel,
         }}
       >
         {tabs.map((tab) => (
@@ -136,25 +173,10 @@ const ESSITabStack: React.FC = () => {
             key={tab.name}
             name={tab.name}
             component={tab.component}
-            options={{
-              tabBarIcon: ({ color, focused }) => (
-                <ESSIIcon name={tab.icon} size={22} color={color} strokeWidth={focused ? 2 : 1.6} />
-              ),
-              tabBarLabel: ({ color }) => (
-                <Text style={[styles.tabBarLabel, { color }]}>{tab.label}</Text>
-              ),
-              tabBarAccessibilityLabel: tab.label,
-              tabBarTestID: testIdWithKey(tab.label),
-              ...(tab.name === TabStacks.HomeStack && {
-                tabBarBadge: notifications.length || undefined,
-                tabBarBadgeStyle: styles.tabBarBadge,
-              }),
-            }}
           />
         ))}
       </Tab.Navigator>
-      <SafeAreaView style={styles.bottomSafeArea} edges={['bottom']} />
-    </SafeAreaView>
+    </View>
   )
 }
 
@@ -163,20 +185,56 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: palette.bg,
   },
-  tabBar: {
-    backgroundColor: palette.surface,
+  tabBarOuter: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
     borderTopWidth: 0.5,
     borderTopColor: palette.border as string,
-    height: 72,
-    paddingBottom: 10,
-    paddingTop: 8,
+    paddingTop: 10,
+  },
+  gradientTop: {
+    bottom: '40%',
+    backgroundColor: 'rgba(10,10,12,0.5)',
+    opacity: 0.6,
+  },
+  gradientBottom: {
+    backgroundColor: 'rgba(10,10,12,0.95)',
+  },
+  tabBarInner: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 3,
+    paddingVertical: 6,
   },
   tabBarLabel: {
     fontSize: 10,
     fontWeight: '500',
     letterSpacing: -0.1,
   },
-  tabBarBadge: {
+  tabBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -8,
+    backgroundColor: palette.danger,
+    borderRadius: 8,
+    minWidth: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  tabBadgeText: {
+    color: '#fff',
+    fontSize: 9,
+    fontWeight: '700',
+  },
+  oldTabBarBadge: {
     backgroundColor: palette.danger,
     color: '#fff',
     fontSize: 10,

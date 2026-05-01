@@ -59,7 +59,7 @@ export async function reissueCredentialWithAccessToken({
 
   logger.info('*** Starting to get new credential via re-issuance flow ***')
   // Request a **new** credential using the *existing* configuration id
-  const { credentials } = await agent.modules.openId4VcHolder.requestCredentials({
+  const { credentials } = await agent.modules.openid4vc.holder.requestCredentials({
     resolvedCredentialOffer,
     accessToken: tokenResponse.access_token,
     cNonce: tokenResponse.c_nonce,

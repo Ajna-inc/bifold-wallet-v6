@@ -201,7 +201,7 @@ export const getCredentialsForProofRequest = async ({
 
     // Temp solution to add and remove the trusted certificate
     const resolved = await withTrustedCertificate(agent, certificate, () => {
-      return agent.modules.openId4VcHolder.resolveSiopAuthorizationRequest(requestUri)
+      return agent.modules.openid4vc.holder.resolveOpenId4VpAuthorizationRequest(requestUri)
     })
 
     if (!resolved.presentationExchange) {
@@ -263,7 +263,7 @@ export const shareProof = async ({
     const certificate = null
 
     const result = await withTrustedCertificate(agent, certificate, () =>
-      agent.modules.openId4VcHolder.acceptSiopAuthorizationRequest({
+      agent.modules.openid4vc.holder.acceptOpenId4VpAuthorizationRequest({
         authorizationRequest,
         presentationExchange: {
           credentials,
