@@ -261,12 +261,15 @@
     ]
   },
   "dependencies": {
+    "@ajna-inc/openbadges": "0.6.1",
     "@ajna-inc/poe-proofs": "0.2.0",
     "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.6.4#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.4-rncompat.patch",
     "@credo-ts/didcomm": "0.6.1",
     "@types/base-64": "^1.0.2",
     "mlkem": "^2.5.0",
     "react-native-document-picker": "^9.3.1",
+    "react-native-mmkv": "^4.3.1",
+    "react-native-nitro-modules": "^0.35.6",
     "react-native-sha256": "^1.4.10",
     "react-native-zip-archive": "^7.0.2"
   }

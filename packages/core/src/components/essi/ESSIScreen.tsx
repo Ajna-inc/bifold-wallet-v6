@@ -66,8 +66,8 @@ export const ESSIScreen: React.FC<ESSIScreenProps> = ({
 
   return (
     <View style={styles.container} testID={testID}>
-      <StatusBar barStyle="light-content" backgroundColor={palette.bg} />
-      <SafeAreaView style={styles.safeArea} edges={['left', 'right']}>
+      <StatusBar barStyle="dark-content" backgroundColor={palette.bg} translucent={false} />
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
         {(headerTitle || headerLeft || headerRight) && (
           <View style={styles.header}>
             <View style={styles.headerLeft}>{renderHeaderLeft()}</View>
@@ -122,8 +122,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contentContainer: {
+    // Tab bar is now part of the layout flow (no longer position:absolute),
+    // so screens don't need extra bottom reservation for it.
     padding: spacing.gutter,
-    paddingBottom: 110,
     flexGrow: 1,
   },
   nonScrollContainer: {

@@ -256,7 +256,7 @@ const ESSIWorkflowDetails: React.FC<Props> = ({ route, navigation }) => {
               ) : null}
             </View>
 
-            {/* Current Step Action Panel (inverted) */}
+            {/* Step header */}
             {!isComplete && primaryAction ? (
               <View style={s.actionPanel}>
                 <Text style={s.actionPanelStep}>
@@ -270,24 +270,6 @@ const ESSIWorkflowDetails: React.FC<Props> = ({ route, navigation }) => {
                 {uiHints.filter((h: WorkflowUiHint) => h.type === 'text').map((h: WorkflowUiHint, i: number) => (
                   <Text key={i} style={s.actionPanelDesc}>{h.text}</Text>
                 ))}
-
-                {/* CTA button inside panel */}
-                <Pressable
-                  style={s.actionPanelCta}
-                  onPress={() => {
-                    if (primaryHint && (primaryHint as any).input_schema) {
-                      const input = buildNestedObject(primaryFields, formValues)
-                      handleAction(primaryHint.event!, input)
-                    } else {
-                      handleAction(primaryAction.event)
-                    }
-                  }}
-                  disabled={actionLoading !== null || (primaryHint && !isFormValid)}
-                >
-                  <Text style={s.actionPanelCtaText}>
-                    {actionLoading ? 'Processing...' : primaryAction.label || 'Continue'}
-                  </Text>
-                </Pressable>
               </View>
             ) : null}
 
@@ -306,6 +288,26 @@ const ESSIWorkflowDetails: React.FC<Props> = ({ route, navigation }) => {
               <View style={s.formSection}>
                 {renderFormFields(primaryHint)}
               </View>
+            ) : null}
+
+            {/* CTA button — below form fields */}
+            {!isComplete && primaryAction ? (
+              <Pressable
+                style={s.actionPanelCta}
+                onPress={() => {
+                  if (primaryHint && (primaryHint as any).input_schema) {
+                    const input = buildNestedObject(primaryFields, formValues)
+                    handleAction(primaryHint.event!, input)
+                  } else {
+                    handleAction(primaryAction.event)
+                  }
+                }}
+                disabled={actionLoading !== null || (primaryHint && !isFormValid)}
+              >
+                <Text style={s.actionPanelCtaText}>
+                  {actionLoading ? 'Processing...' : primaryAction.label || 'Continue'}
+                </Text>
+              </Pressable>
             ) : null}
 
             {/* Info callout from ui hints */}

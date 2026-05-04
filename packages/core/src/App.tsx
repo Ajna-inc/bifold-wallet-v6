@@ -2,6 +2,7 @@ import React, { useEffect } from 'react'
 import { StatusBar } from 'react-native'
 import SplashScreen from 'react-native-splash-screen'
 import Toast from 'react-native-toast-message'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { useNavigationContainerRef } from '@react-navigation/native'
 import { isTablet } from 'react-native-device-info'
@@ -45,31 +46,33 @@ const createApp = (container: Container): React.FC => {
 
     return (
       <ErrorBoundaryWrapper logger={bifoldLoggerInstance}>
-        <ContainerProvider value={container}>
-          <StoreProvider>
-            <ThemeProvider themes={[bifoldTheme, essiTheme]} defaultThemeName={essiTheme.themeName}>
-              <NavContainer navigationRef={navigationRef}>
-                <AnimatedComponentsProvider value={animatedComponents}>
-                  <AuthProvider>
-                    <NetworkProvider>
-                      <StatusBar
-                        hidden={false}
-                        barStyle="light-content"
-                        backgroundColor={essiTheme.ColorPalette.brand.primaryBackground}
-                        translucent={false}
-                      />
-                      <ErrorModal />
-                      <TourProvider tours={tours} overlayColor={'gray'} overlayOpacity={0.7}>
-                        <RootStack />
-                      </TourProvider>
-                      <Toast topOffset={15} config={toastConfig} />
-                    </NetworkProvider>
-                  </AuthProvider>
-                </AnimatedComponentsProvider>
-              </NavContainer>
-            </ThemeProvider>
-          </StoreProvider>
-        </ContainerProvider>
+        <SafeAreaProvider>
+          <ContainerProvider value={container}>
+            <StoreProvider>
+              <ThemeProvider themes={[bifoldTheme, essiTheme]} defaultThemeName={essiTheme.themeName}>
+                <NavContainer navigationRef={navigationRef}>
+                  <AnimatedComponentsProvider value={animatedComponents}>
+                    <AuthProvider>
+                      <NetworkProvider>
+                        <StatusBar
+                          hidden={false}
+                          barStyle="light-content"
+                          backgroundColor={essiTheme.ColorPalette.brand.primaryBackground}
+                          translucent={false}
+                        />
+                        <ErrorModal />
+                        <TourProvider tours={tours} overlayColor={'gray'} overlayOpacity={0.7}>
+                          <RootStack />
+                        </TourProvider>
+                        <Toast topOffset={15} config={toastConfig} />
+                      </NetworkProvider>
+                    </AuthProvider>
+                  </AnimatedComponentsProvider>
+                </NavContainer>
+              </ThemeProvider>
+            </StoreProvider>
+          </ContainerProvider>
+        </SafeAreaProvider>
       </ErrorBoundaryWrapper>
     )
   }

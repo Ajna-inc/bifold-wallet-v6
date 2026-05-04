@@ -1,31 +1,31 @@
-import { darkAccents, semanticColors, utilityColors } from './color-utils'
+import { lightAccents, semanticColors, utilityColors } from './color-utils'
 import type { AccentPalette } from './color-utils'
 
 /**
- * ESSI Design System — Color Palette (Dark Mode)
+ * ESSI Design System — Color Palette (Light Mode)
  *
  * Derived from the ESSI Mobile design spec (tokens.jsx).
  * All oklch values have been pre-computed to hex via color-utils.ts.
  */
 
 // Default accent is indigo (h:245, c:0.17)
-const defaultAccent: AccentPalette = darkAccents.indigo
+const defaultAccent: AccentPalette = lightAccents.indigo
 
 export const palette = {
   // ── Backgrounds ──
-  bg: '#0A0A0C',
-  surface: '#141418',
-  surface2: '#1C1C22',
-  surface3: '#24242C',
+  bg: '#F5F3EE',
+  surface: '#FFFFFF',
+  surface2: '#FAF8F3',
+  surface3: '#EFEDE7',
 
   // ── Borders ──
-  border: 'rgba(255,255,255,0.07)',
-  borderStrong: 'rgba(255,255,255,0.14)',
+  border: 'rgba(20,18,14,0.08)',
+  borderStrong: 'rgba(20,18,14,0.16)',
 
   // ── Text ──
-  text: '#F4F3F0',
-  textMuted: 'rgba(244,243,240,0.62)',
-  textDim: 'rgba(244,243,240,0.38)',
+  text: '#14120E',
+  textMuted: 'rgba(20,18,14,0.58)',
+  textDim: 'rgba(20,18,14,0.36)',
 
   // ── Accent (indigo default) ──
   accent: defaultAccent.accent,
@@ -33,9 +33,9 @@ export const palette = {
   accentInk: defaultAccent.accentInk,
 
   // ── Semantic ──
-  success: semanticColors.dark.success,
-  warn: semanticColors.dark.warn,
-  danger: semanticColors.dark.danger,
+  success: semanticColors.light.success,
+  warn: semanticColors.light.warn,
+  danger: semanticColors.light.danger,
 
   // ── Utility (chip/badge backgrounds) ──
   warnBgLight: utilityColors.warnBgLight,
@@ -44,7 +44,6 @@ export const palette = {
   successTextLight: utilityColors.successTextLight,
 
   // ── Backward-compatible aliases ──
-  // These map old property names so existing screens continue to compile.
   /** @deprecated Use `bg` */
   get background() {
     return this.bg
@@ -80,17 +79,17 @@ export const palette = {
 } as const
 
 export const gradients = {
-  screen: ['#0A0A0C', '#0A0A0C'],
+  screen: ['#F5F3EE', '#F5F3EE'],
   accent: [defaultAccent.accent, defaultAccent.accent],
-  card: ['#141418', '#141418'],
+  card: ['#FFFFFF', '#FFFFFF'],
 } as const
 
 export const opacity = {
   high: 0.9,
-  medium: 0.62,
-  low: 0.38,
+  medium: 0.58,
+  low: 0.36,
 } as const
 
 // Re-export accent utilities for screens that need other accent colors
-export { darkAccents, semanticColors, utilityColors } from './color-utils'
+export { lightAccents, semanticColors, utilityColors } from './color-utils'
 export type { AccentPalette, AccentName } from './color-utils'

@@ -80,6 +80,32 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@ajna-inc/openbadges@npm:0.6.1":
+  version: 0.6.1
+  resolution: "@ajna-inc/openbadges@npm:0.6.1"
+  dependencies:
+    "@credo-ts/core": "npm:0.6.1"
+    "@credo-ts/didcomm": "npm:0.6.1"
+    "@digitalcredentials/jsonld": "npm:^6.0.0"
+    "@digitalcredentials/jsonld-signatures": "npm:^9.4.0"
+    "@digitalcredentials/vc": "npm:^6.0.1"
+    "@stablelib/ed25519": "npm:^1.0.3"
+    "@types/pako": "npm:^2.0.3"
+    bs58: "npm:^5.0.0"
+    class-transformer: "npm:0.5.1"
+    class-validator: "npm:^0.14.1"
+    jose: "npm:^5.0.0"
+    pako: "npm:^2.1.0"
+    rxjs: "npm:^7.8.2"
+  peerDependencies:
+    express: ^4.18.0
+  peerDependenciesMeta:
+    express:
+      optional: true
+  checksum: 10c0/98dcf03091c3065e05be235536da0d8346f199650a04b54adc4b7238e061f5a36e7dfe9f7d9e0aae905294b2b3b6277e92dfe345093d01713bd1fd2caf40cd94
+  languageName: node
+  linkType: hard
+
 "@ajna-inc/poe-proofs@npm:0.2.0":
   version: 0.2.0
   resolution: "@ajna-inc/poe-proofs@npm:0.2.0"
@@ -187,9 +213,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ajna-inc/workflow@npm:0.6.2":
-  version: 0.6.2
-  resolution: "@ajna-inc/workflow@npm:0.6.2"
+"@ajna-inc/workflow@npm:0.6.4":
+  version: 0.6.4
+  resolution: "@ajna-inc/workflow@npm:0.6.4"
   dependencies:
     "@credo-ts/core": "npm:0.6.1"
     "@credo-ts/didcomm": "npm:0.6.1"
@@ -200,13 +226,13 @@ __metadata:
     jmespath: "npm:^0.16.0"
     rxjs: "npm:^7.8.2"
     semver: "npm:^7.6.3"
-  checksum: 10c0/063201c6dec33211f530cae12fa9c72cfb60a99de3b6591df7cf01e2c11d1995448286d8f31cca8646cd6369e127b580656aa7dfe8940b8380bcc2a361035459
+  checksum: 10c0/27d88c18a7831f3e66251b52a03fb848f0aadb62e00481bd8c9596dd1f0d5347473b22d0105086f7f177f4b1b0e3fe30f8c5c95a5934ef09ef7a7a3da2979a63
   languageName: node
   linkType: hard
 
-"@ajna-inc/workflow@patch:@ajna-inc/workflow@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.2-rncompat.patch":
-  version: 0.6.2
-  resolution: "@ajna-inc/workflow@patch:@ajna-inc/workflow@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.2-rncompat.patch::version=0.6.2&hash=df466b"
+"@ajna-inc/workflow@patch:@ajna-inc/workflow@npm%3A0.6.4#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.4-rncompat.patch":
+  version: 0.6.4
+  resolution: "@ajna-inc/workflow@patch:@ajna-inc/workflow@npm%3A0.6.4#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.4-rncompat.patch::version=0.6.4&hash=df466b"
   dependencies:
     "@credo-ts/core": "npm:0.6.1"
     "@credo-ts/didcomm": "npm:0.6.1"
@@ -217,7 +243,7 @@ __metadata:
     jmespath: "npm:^0.16.0"
     rxjs: "npm:^7.8.2"
     semver: "npm:^7.6.3"
-  checksum: 10c0/1d70a50eeff05de767d74aff22c94e65e3223060cd929cbdf81cb641e08596597ba5802b90954d22968ea345e37780c2dba8954d5c33ed53b9b14b35834a348f
+  checksum: 10c0/314cace0e988682c617b38d4a5f43acad930940e102dffa318e3961b69c072766aca4219da99c0b1541c862e1f32a900748263cfca309cb0519754f4db1972bb
   languageName: node
   linkType: hard
 
@@ -3018,12 +3044,13 @@ __metadata:
   resolution: "@bifold/core@workspace:packages/core"
   dependencies:
     "@ajna-inc/calendar": "npm:0.1.1"
+    "@ajna-inc/openbadges": "npm:0.6.1"
     "@ajna-inc/poe": "npm:0.6.2"
     "@ajna-inc/poe-proofs": "npm:0.2.0"
     "@ajna-inc/signing": "npm:0.6.2"
     "@ajna-inc/vaults": "npm:0.6.3"
     "@ajna-inc/webrtc": "npm:0.6.2"
-    "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.2-rncompat.patch"
+    "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.6.4#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.4-rncompat.patch"
     "@babel/core": "npm:~7.22.20"
     "@babel/runtime": "npm:~7.23.9"
     "@bifold/oca": "npm:2.11.4"
@@ -3096,7 +3123,7 @@ __metadata:
     i18next: "npm:~21.6.16"
     install-peerdeps: "npm:~3.0.7"
     jest: "npm:~29.6.4"
-    kanon-react-native: "npm:0.0.9"
+    kanon-react-native: "npm:0.0.12"
     lodash.flatten: "npm:~4.4.0"
     lodash.startcase: "npm:~4.4.0"
     mlkem: "npm:^2.5.0"
@@ -3125,6 +3152,8 @@ __metadata:
     react-native-keychain: "npm:~8.1.3"
     react-native-localize: "npm:~2.2.6"
     react-native-logs: "npm:~5.1.0"
+    react-native-mmkv: "npm:^4.3.1"
+    react-native-nitro-modules: "npm:^0.35.6"
     react-native-orientation-locker: "npm:~1.6.0"
     react-native-permissions: "npm:~5.4.1"
     react-native-qrcode-svg: "npm:~6.2.0"
@@ -3156,7 +3185,7 @@ __metadata:
     "@ajna-inc/signing": 0.6.2
     "@ajna-inc/vaults": 0.6.3
     "@ajna-inc/webrtc": 0.6.2
-    "@ajna-inc/workflow": 0.6.2
+    "@ajna-inc/workflow": 0.6.4
     "@credo-ts/anoncreds": 0.6.1
     "@credo-ts/askar": 0.6.1
     "@credo-ts/core": 0.6.1
@@ -3194,7 +3223,7 @@ __metadata:
     axios: ~1.4.0
     base-64: ~1.0.0
     i18next: ~21.6.16
-    kanon-react-native: 0.0.9
+    kanon-react-native: 0.0.12
     lodash.flatten: ~4.4.0
     lodash.startcase: ~4.4.0
     moment: ~2.29.4
@@ -5226,14 +5255,14 @@ __metadata:
 
 "@hyperledger/anoncreds-react-native@patch:@hyperledger/anoncreds-react-native@npm%3A0.2.4#~/.yarn/patches/@hyperledger-anoncreds-react-native-npm-0.2.4-644cafe308.patch":
   version: 0.2.4
-  resolution: "@hyperledger/anoncreds-react-native@patch:@hyperledger/anoncreds-react-native@npm%3A0.2.4#~/.yarn/patches/@hyperledger-anoncreds-react-native-npm-0.2.4-644cafe308.patch::version=0.2.4&hash=a92157"
+  resolution: "@hyperledger/anoncreds-react-native@patch:@hyperledger/anoncreds-react-native@npm%3A0.2.4#~/.yarn/patches/@hyperledger-anoncreds-react-native-npm-0.2.4-644cafe308.patch::version=0.2.4&hash=c4dbc7"
   dependencies:
     "@hyperledger/anoncreds-shared": "npm:0.2.4"
     "@mapbox/node-pre-gyp": "npm:^1.0.10"
   peerDependencies:
     react: ">= 16"
     react-native: ">= 0.66.0"
-  checksum: 10c0/aa4af337e6f57f7a9a9f61413dffe62bb0520827f783c26a0f98df32982b5be3680746680921f5b25df169b02cb5df7a36dae5de93794a7f3f23b7c187f7187e
+  checksum: 10c0/c00e24f4fe5b91c1b09e9778a55f08fceb7b1e0c956dd293a5e1e159eac2739095a2a16a9a62814675655f768c8f1c099e254349e28c843bde99ee59d06e59ac
   languageName: node
   linkType: hard
 
@@ -8071,7 +8100,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@stablelib/ed25519@npm:^1.0.1, @stablelib/ed25519@npm:^1.0.2":
+"@stablelib/ed25519@npm:^1.0.1, @stablelib/ed25519@npm:^1.0.2, @stablelib/ed25519@npm:^1.0.3":
   version: 1.0.3
   resolution: "@stablelib/ed25519@npm:1.0.3"
   dependencies:
@@ -8736,6 +8765,13 @@ __metadata:
   version: 2.4.4
   resolution: "@types/normalize-package-data@npm:2.4.4"
   checksum: 10c0/aef7bb9b015883d6f4119c423dd28c4bdc17b0e8a0ccf112c78b4fe0e91fbc4af7c6204b04bba0e199a57d2f3fbbd5b4a14bf8739bf9d2a39b2a0aad545e0f86
+  languageName: node
+  linkType: hard
+
+"@types/pako@npm:^2.0.3":
+  version: 2.0.4
+  resolution: "@types/pako@npm:2.0.4"
+  checksum: 10c0/5765bf8bc7e77ee141c454118f03e544b8f6cb51eb257d82dc5830feeab8cd00818af3a1eabefdfbe8dd3ae9916ed5403937bf1031a0ee51deea27fdf4dccdfb
   languageName: node
   linkType: hard
 
@@ -10270,6 +10306,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"base-x@npm:^4.0.0":
+  version: 4.0.1
+  resolution: "base-x@npm:4.0.1"
+  checksum: 10c0/26a5a24105b27d94f21fa0640d5345620d758ab5d9269cf11828c502094d4f2fc5e84f3bfee63e9af29e83e0d3c97129264f1ac9653620b9bdab3f81d6aca881
+  languageName: node
+  linkType: hard
+
 "base64-js@npm:*, base64-js@npm:1.5.1, base64-js@npm:^1.2.3, base64-js@npm:^1.3.0, base64-js@npm:^1.3.1, base64-js@npm:^1.5.1":
   version: 1.5.1
   resolution: "base64-js@npm:1.5.1"
@@ -10339,7 +10382,7 @@ __metadata:
     "@ajna-inc/signing": "npm:0.6.2"
     "@ajna-inc/vaults": "npm:0.6.3"
     "@ajna-inc/webrtc": "npm:0.6.2"
-    "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.2-rncompat.patch"
+    "@ajna-inc/workflow": "patch:@ajna-inc/workflow@npm%3A0.6.4#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.4-rncompat.patch"
     "@babel/core": "npm:~7.22.20"
     "@babel/preset-env": "npm:~7.22.20"
     "@babel/runtime": "npm:~7.23.9"
@@ -10402,7 +10445,7 @@ __metadata:
     expo-secure-store: "npm:*"
     fast-text-encoding: "npm:~1.0.6"
     i18next: "npm:~21.6.16"
-    kanon-react-native: "npm:0.0.9"
+    kanon-react-native: "npm:0.0.12"
     lodash.flatten: "npm:~4.4.0"
     lodash.startcase: "npm:~4.4.0"
     metro-react-native-babel-transformer: "npm:~0.77.0"
@@ -10430,6 +10473,8 @@ __metadata:
     react-native-keychain: "npm:~8.1.3"
     react-native-localize: "npm:~2.2.6"
     react-native-logs: "npm:~5.1.0"
+    react-native-mmkv: "npm:^4.3.1"
+    react-native-nitro-modules: "npm:^0.35.6"
     react-native-orientation-locker: "npm:~1.6.0"
     react-native-permissions: "npm:~5.4.1"
     react-native-qrcode-svg: "npm:~6.2.0"
@@ -10443,6 +10488,7 @@ __metadata:
     react-native-svg-transformer: "npm:~0.14.3"
     react-native-tcp-socket: "npm:~6.0.6"
     react-native-toast-message: "npm:~2.1.10"
+    react-native-url-polyfill: "npm:^3.0.0"
     react-native-uuid: "npm:~2.0.3"
     react-native-vector-icons: "npm:~10.0.3"
     react-native-vision-camera: "npm:~4.7.3"
@@ -10668,6 +10714,15 @@ __metadata:
   dependencies:
     fast-json-stable-stringify: "npm:2.x"
   checksum: 10c0/80e89aaaed4b68e3374ce936f2eb097456a0dddbf11f75238dbd53140b1e39259f0d248a5089ed456f1158984f22191c3658d54a713982f676709fbe1a6fa5a0
+  languageName: node
+  linkType: hard
+
+"bs58@npm:^5.0.0":
+  version: 5.0.0
+  resolution: "bs58@npm:5.0.0"
+  dependencies:
+    base-x: "npm:^4.0.0"
+  checksum: 10c0/0d1b05630b11db48039421b5975cb2636ae0a42c62f770eec257b2e5c7d94cb5f015f440785f3ec50870a6e9b1132b35bd0a17c7223655b22229f24b2a3491d1
   languageName: node
   linkType: hard
 
@@ -16450,6 +16505,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"jose@npm:^5.0.0":
+  version: 5.10.0
+  resolution: "jose@npm:5.10.0"
+  checksum: 10c0/e20d9fc58d7e402f2e5f04e824b8897d5579aae60e64cb88ebdea1395311c24537bf4892f7de413fab1acf11e922797fb1b42269bc8fc65089a3749265ccb7b0
+  languageName: node
+  linkType: hard
+
 "js-base64@npm:^3.7.6, js-base64@npm:^3.7.8":
   version: 3.7.8
   resolution: "js-base64@npm:3.7.8"
@@ -16738,6 +16800,21 @@ __metadata:
   version: 4.0.0
   resolution: "jwt-decode@npm:4.0.0"
   checksum: 10c0/de75bbf89220746c388cf6a7b71e56080437b77d2edb29bae1c2155048b02c6b8c59a3e5e8d6ccdfd54f0b8bda25226e491a4f1b55ac5f8da04cfbadec4e546c
+  languageName: node
+  linkType: hard
+
+"kanon-react-native@npm:0.0.12":
+  version: 0.0.12
+  resolution: "kanon-react-native@npm:0.0.12"
+  dependencies:
+    add: "npm:^2.0.6"
+    bn.js: "npm:^5.2.1"
+    reflect-metadata: "npm:^0.2.2"
+    yarn: "npm:^1.22.22"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/56950210a80c8c9661080bd3223216887dcb33189fd2b15a26792e6559adf22f090829523b5e93d87ac4651c9edc3dbccec0e0355e959d745aabaa3e218a8928
   languageName: node
   linkType: hard
 
@@ -19995,6 +20072,27 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-mmkv@npm:^4.3.1":
+  version: 4.3.1
+  resolution: "react-native-mmkv@npm:4.3.1"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+    react-native-nitro-modules: "*"
+  checksum: 10c0/cfafff8e9837e9244c4544fcf26d8570f66539e97ade7ee9cfd2dc51328b6e793357a29a8336bf6f5a540f894780726ae404fef5059756b157ea3cee2fce6566
+  languageName: node
+  linkType: hard
+
+"react-native-nitro-modules@npm:^0.35.6":
+  version: 0.35.6
+  resolution: "react-native-nitro-modules@npm:0.35.6"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10c0/57ec2a2d2e57da923c5c8c81d28f323691be0373d528b81a1a6e1da0e6675f29faa443cc16babd0abd4cd5e08e51ff273ed04a139f368236662212f15cc3a678
+  languageName: node
+  linkType: hard
+
 "react-native-orientation-locker@npm:~1.6.0":
   version: 1.6.0
   resolution: "react-native-orientation-locker@npm:1.6.0"
@@ -20225,6 +20323,17 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10c0/83df79e5450aa0254fc1aed3d0aa2f9adaaaf77f3ada1dfef28dcf1b031a4f624b97ba29d634cbd9080159398f2ffc7ba676b346920f0d92d08bafa4849a0aa7
+  languageName: node
+  linkType: hard
+
+"react-native-url-polyfill@npm:^3.0.0":
+  version: 3.0.0
+  resolution: "react-native-url-polyfill@npm:3.0.0"
+  dependencies:
+    whatwg-url-without-unicode: "npm:8.0.0-3"
+  peerDependencies:
+    react-native: "*"
+  checksum: 10c0/a1e539c2a28dc48125ada8bf29f3536ee2c149e4a5e3d205858755783afafe7f871ce1de8b66cb1c4cc05e15e212c74c49e93ddde856cda63fcf660cf943522a
   languageName: node
   linkType: hard
 

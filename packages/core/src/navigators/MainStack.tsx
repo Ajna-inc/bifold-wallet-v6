@@ -22,7 +22,7 @@ import ESSIWorkflowList from '../screens/essi/ESSIWorkflowList'
 import ESSIWorkflowDetails from '../screens/essi/ESSIWorkflowDetails'
 import ESSIVideoCall from '../screens/essi/ESSIVideoCall'
 import ESSIIncomingCall from '../screens/essi/ESSIIncomingCall'
-import OpenIDCredentialDetails from '../modules/openid/screens/OpenIDCredentialDetails'
+import OpenIDCredentialDetails from '../screens/essi/ESSIOpenIDCredentialDetails'
 import { palette } from '../theme/essi'
 import { useIncomingCallHandler } from '../hooks/useIncomingCallHandler'
 
@@ -97,8 +97,8 @@ const MainStack: React.FC = () => {
           name={Screens.OpenIDCredentialDetails}
           component={OpenIDCredentialDetails}
           options={{
-            title: t('Screens.CredentialDetails'),
             ...ScreenOptionsDictionary[Screens.OpenIDCredentialDetails],
+            headerShown: false,
           }}
         />
         <Stack.Screen

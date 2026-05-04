@@ -10,7 +10,8 @@ import Toast from 'react-native-toast-message'
 
 
 import type { BifoldAgent } from '../../utils/agent'
-import { ESSIScreen ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
+import { ESSIScreen ,  ESSISurface, ESSITopIconButton, ESSIChip } from '../../components/essi'
+import { useKemKeyExchange } from '../../hooks/useKemKeyExchange'
 import CommonRemoveModal from '../../components/modals/CommonRemoveModal'
 import { ToastType } from '../../components/toast/BaseToast'
 import { EventTypes } from '../../constants'
@@ -43,6 +44,14 @@ const ESSIContactDetails: React.FC<ESSIContactDetailsProps> = ({ route }) => {
     ...useCredentialByState(CredentialState.CredentialReceived),
     ...useCredentialByState(CredentialState.Done),
   ].filter((credential) => credential.connectionId === connection?.id)
+
+  const {
+    status: kemStatus,
+    isExchanging,
+    isAccepting,
+    exchangeKeys,
+    acceptKeyExchange,
+  } = useKemKeyExchange(connectionId)
 
   const [isRemoveModalDisplayed, setIsRemoveModalDisplayed] = useState<boolean>(false)
   const [isCredentialsRemoveModalDisplayed, setIsCredentialsRemoveModalDisplayed] = useState<boolean>(false)
@@ -186,6 +195,33 @@ const ESSIContactDetails: React.FC<ESSIContactDetailsProps> = ({ route }) => {
             </View>
             <Text style={styles.actionText}>{t('Screens.Chat')}</Text>
             <ESSIIcon name="chevron-right" size={20} color={palette.muted} />
+          </Pressable>
+
+          {/* KEM Key Exchange */}
+          <Pressable
+            style={styles.actionItem}
+            onPress={kemStatus.hasPendingRequest ? acceptKeyExchange : exchangeKeys}
+            disabled={kemStatus.ready || isExchanging || isAccepting}
+            testID={testIdWithKey('KeyExchange')}
+          >
+            <View style={styles.actionIconContainer}>
+              <ESSIIcon name="key" size={20} color={kemStatus.ready ? palette.success : palette.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.actionText}>
+                {kemStatus.ready ? 'Encrypted' : kemStatus.hasPendingRequest ? 'Accept Key Exchange' : kemStatus.hasLocalKey ? 'Waiting for peer...' : 'Exchange Keys'}
+              </Text>
+              <Text style={{ fontSize: 11, color: palette.muted as string, marginTop: 2 }}>
+                {kemStatus.ready ? 'Post-quantum keys exchanged' : 'Enable encrypted sharing'}
+              </Text>
+            </View>
+            {kemStatus.ready ? (
+              <ESSIIcon name="check" size={18} color={palette.success} />
+            ) : isExchanging || isAccepting ? (
+              <Text style={{ fontSize: 11, color: palette.muted as string }}>Sending...</Text>
+            ) : (
+              <ESSIIcon name="chevron-right" size={20} color={palette.muted} />
+            )}
           </Pressable>
 
           {connectionCredentials.length > 0 && (

@@ -8,6 +8,7 @@ import {
   DidCommConnectionRecord,
   DidCommDidExchangeState,
 } from '@credo-ts/didcomm'
+import { CalendarEventTypes } from '@ajna-inc/calendar'
 import { DidCommProtocol } from '@credo-ts/didcomm'
 import { IndyVdrPoolService } from '@credo-ts/indy-vdr'
 import { agentDependencies } from '@credo-ts/react-native'
@@ -68,6 +69,46 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         } catch (error) {
           logger.warn(`KEM auto-accept failed on incoming message: ${error}`)
         }
+      })
+    },
+    [logger]
+  )
+
+  const calendarListenerRef = useRef<BifoldAgent | null>(null)
+  const registerCalendarNotifications = useCallback(
+    (targetAgent: BifoldAgent) => {
+      if (calendarListenerRef.current === targetAgent) return
+      calendarListenerRef.current = targetAgent
+
+      // Listen for incoming calendar invitations
+      targetAgent.events.on(CalendarEventTypes.CalendarEventStateChanged, (event: any) => {
+        const { eventRecord, action } = event.payload || {}
+        if (!eventRecord) return
+        const role = eventRecord.role
+        const title = eventRecord.event?.title || 'Calendar Event'
+        // Only notify for incoming events (invitee role)
+        if (role === 'invitee' && (action === 'invite' || action === 'propose')) {
+          // Emit a DeviceEvent that the notification system can pick up
+          const { DeviceEventEmitter } = require('react-native')
+          DeviceEventEmitter.emit('CalendarInviteReceived', {
+            eventId: eventRecord.eventId,
+            title,
+            type: eventRecord.event?.type || 'meeting',
+          })
+          logger.info(`[Calendar] Received invite: ${title}`)
+        }
+      })
+
+      // Listen for reminders
+      targetAgent.events.on(CalendarEventTypes.CalendarReminderTriggered, (event: any) => {
+        const { eventRecord } = event.payload || {}
+        if (!eventRecord) return
+        const { DeviceEventEmitter } = require('react-native')
+        DeviceEventEmitter.emit('CalendarReminderTriggered', {
+          eventId: eventRecord.eventId,
+          title: eventRecord.event?.title || 'Reminder',
+        })
+        logger.info(`[Calendar] Reminder: ${eventRecord.event?.title}`)
       })
     },
     [logger]
@@ -207,6 +248,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
             logger.warn(`Failed to register KEM protocol feature: ${error}`)
           }
           registerKemAutoExchange(restartedAgent)
+          registerCalendarNotifications(restartedAgent)
           await autoKemExchangeForExistingConnections(restartedAgent)
           agentInstanceRef.current = restartedAgent
           setAgent(restartedAgent)
@@ -222,7 +264,74 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       await migrateIfRequired(newAgent, walletSecret)
 
       logger.info('Initializing agent...')
-      await newAgent.initialize()
+      try {
+        await newAgent.initialize()
+      } catch (initError: any) {
+        // Walk the full cause chain — Credo wraps errors 3-4 levels deep, so the
+        // actual "table config already exists" lives in cause.cause.cause.message.
+        const collectErrMsg = (err: any, depth = 0): string => {
+          if (!err || depth > 10) return ''
+          const m = String(err?.message || '') + ' ' + String(err?.errorMessage || '')
+          return m + ' ' + collectErrMsg(err?.cause, depth + 1)
+        }
+        const errMsg = collectErrMsg(initError)
+        logger.warn(`[AgentSetup] init error (chain): ${errMsg}`)
+        // Handle "table config already exists" — Askar DB persists after uninstall on some devices.
+        // Remove the stale SQLite file and recreate the agent from scratch.
+        if (errMsg.includes('already exists')) {
+          logger.warn('[AgentSetup] Store already exists from previous install, removing stale DB and retrying...')
+          const walletDir = `${agentDependencies.FileSystem.dataPath}/wallet/${walletSecret.id}`
+          const dbPath = `${walletDir}/sqlite.db`
+          // First try Askar's clean removal (closes any open handles + drops file)
+          try {
+            const { Store } = require('@openwallet-foundation/askar-react-native')
+            const uri = `sqlite://${dbPath}`
+            logger.info(`[AgentSetup] Store.remove at: ${uri}`)
+            await Store.remove(uri)
+          } catch (removeErr: any) {
+            logger.warn(`[AgentSetup] Store.remove failed (will fall back to file delete): ${removeErr?.message}`)
+          }
+          // Belt-and-suspenders: delete the SQLite file + journal + WAL + SHM siblings,
+          // then nuke the wallet directory entirely. Some Android paths don't get fully
+          // cleaned by Store.remove (or pm clear) and leave the journal behind, which
+          // causes the "table config already exists" error to recur.
+          try {
+            const RNFS = require('react-native-fs')
+            for (const f of [dbPath, `${dbPath}-journal`, `${dbPath}-wal`, `${dbPath}-shm`]) {
+              try {
+                if (await RNFS.exists(f)) {
+                  await RNFS.unlink(f)
+                  logger.info(`[AgentSetup] Deleted stale file: ${f}`)
+                }
+              } catch (e: any) {
+                logger.warn(`[AgentSetup] Failed to delete ${f}: ${e?.message}`)
+              }
+            }
+            try {
+              if (await RNFS.exists(walletDir)) {
+                await RNFS.unlink(walletDir)
+                logger.info(`[AgentSetup] Deleted wallet dir: ${walletDir}`)
+              }
+            } catch (e: any) {
+              logger.warn(`[AgentSetup] Failed to delete wallet dir: ${e?.message}`)
+            }
+          } catch (e: any) {
+            logger.warn(`[AgentSetup] RNFS cleanup failed: ${e?.message}`)
+          }
+          // Recreate agent and initialize fresh
+          const freshAgent = await createNewAgent(walletSecret, mediatorUrl)
+          await freshAgent.initialize()
+          // Copy properties from fresh agent to newAgent so callers use the right instance
+          const skipKeys2 = new Set(['config', 'context', 'isInitialized', 'constructor'])
+          for (const key of Object.keys(freshAgent)) {
+            if (!skipKeys2.has(key)) {
+              try { (newAgent as any)[key] = (freshAgent as any)[key] } catch {}
+            }
+          }
+        } else {
+          throw initError
+        }
+      }
       try {
         newAgent.didcomm?.features.register(
           new DidCommProtocol({
@@ -233,6 +342,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         logger.warn(`Failed to register KEM protocol feature: ${error}`)
       }
       registerKemAutoExchange(newAgent)
+      registerCalendarNotifications(newAgent)
       await autoKemExchangeForExistingConnections(newAgent)
 
       logger.info('Creating link secret if required...')
@@ -253,6 +363,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       logger,
       restartExistingAgent,
       registerKemAutoExchange,
+      registerCalendarNotifications,
       autoKemExchangeForExistingConnections,
       createNewAgent,
       migrateIfRequired,

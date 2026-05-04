@@ -186,21 +186,22 @@ const styles = StyleSheet.create({
     backgroundColor: palette.bg,
   },
   tabBarOuter: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    // Natural layout — bottom-tabs navigator allocates space for this so
+    // screens never render behind the tab bar. (Was position:absolute,
+    // which caused chat input + page footers to be hidden underneath.)
     borderTopWidth: 0.5,
     borderTopColor: palette.border as string,
+    backgroundColor: 'rgba(245,243,238,1)',
     paddingTop: 10,
   },
   gradientTop: {
+    // Subtle top fade kept for visual continuity within the tab bar.
     bottom: '40%',
-    backgroundColor: 'rgba(10,10,12,0.5)',
+    backgroundColor: 'rgba(245,243,238,0.5)',
     opacity: 0.6,
   },
   gradientBottom: {
-    backgroundColor: 'rgba(10,10,12,0.95)',
+    backgroundColor: 'rgba(245,243,238,0.95)',
   },
   tabBarInner: {
     flexDirection: 'row',

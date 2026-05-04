@@ -9,7 +9,6 @@ import {
 } from '@bifold/oca/build/legacy'
 import { BrandingOverlay } from '@bifold/oca'
 import { EthereumLedgerService } from 'kanon-react-native'
-
 export interface KanonOCABundleResolverOptions extends OCABundleResolverOptions {}
 
 /**
@@ -60,6 +59,7 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
         const kanonBundle = await this.fetchKanonOCA(credDefId, params.language)
         if (kanonBundle) {
           this.cachedOverlays.set(credDefId, kanonBundle)
+          this.persistCache()
           return kanonBundle
         }
       } catch (error) {
@@ -327,6 +327,7 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
         const kanonBundle = await this.fetchKanonOCA(credDefId, params.language)
         if (kanonBundle) {
           this.cachedOverlays.set(credDefId, kanonBundle)
+          this.persistCache()
           return this.processBundle(kanonBundle, params)
         }
       } catch (error) {
@@ -341,7 +342,7 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
   /**
    * Process a bundle into CredentialOverlay format
    */
-  private processBundle(bundle: OCABundle, params: OCABundleResolveAllParams): CredentialOverlay<BrandingOverlay> {
+  public processBundle(bundle: OCABundle, params: OCABundleResolveAllParams): CredentialOverlay<BrandingOverlay> {
     const lang = params.language || 'en'
 
     // Extract meta overlay

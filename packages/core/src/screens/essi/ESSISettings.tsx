@@ -163,7 +163,7 @@ const ESSISettings: React.FC = () => {
             title={t('Settings.Backup')}
             subtitle={t('Settings.BackupDescription')}
             last
-            onPress={() => navigation.navigate(Screens.ExportWallet as any)}
+            onPress={() => {}}
             testID={testIdWithKey('Backup')}
           />
         </ESSISurface>

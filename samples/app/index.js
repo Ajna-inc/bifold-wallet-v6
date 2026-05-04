@@ -1,6 +1,7 @@
 // reflect-metadata MUST be first — tsyringe decorator metadata depends on Reflect.metadata
 // being available before ANY @credo-ts or @ajna-inc module evaluates its class decorators
 import 'reflect-metadata'
+import 'react-native-url-polyfill/auto' // polyfill URL.search/searchParams for Hermes
 import 'fast-text-encoding' // polyfill for TextEncoder and TextDecoder
 import 'react-native-gesture-handler'
 import '@formatjs/intl-getcanonicallocales/polyfill'

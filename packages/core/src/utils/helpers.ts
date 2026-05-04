@@ -1268,22 +1268,23 @@ export const getCredentialSchemaIdForRecord = (record: CredentialExchangeRecord)
 }
 
 export function getCredentialEventRole(record: CredentialExchangeRecord) {
+  // Holder side: cards represent events from the issuer's side of the
+  // exchange. Anything that came *from them* (offer, the eventual issued
+  // credential) renders on the left so the chat reads naturally:
+  //   ┌── them: offered credential
+  //   ├── me:   sent request
+  //   └── them: issued credential
   switch (record.state) {
-    // assuming only Holder states are supported here
     case CredentialState.ProposalSent:
-      return Role.me
-    case CredentialState.OfferReceived:
-      return Role.them
     case CredentialState.RequestSent:
-      return Role.me
     case CredentialState.Declined:
       return Role.me
+    case CredentialState.OfferReceived:
     case CredentialState.CredentialReceived:
-      return Role.me
     case CredentialState.Done:
-      return Role.me
+      return Role.them
     default:
-      return Role.me
+      return Role.them
   }
 }
 

@@ -1,6 +1,7 @@
 import { createStackNavigator } from '@react-navigation/stack'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { SettingStackParams, Screens } from '../types/navigators'
 import ESSISettings from '../screens/essi/ESSISettings'
@@ -10,7 +11,7 @@ import ESSIAbout from '../screens/essi/ESSIAbout'
 import ESSIPrivacyPolicy from '../screens/essi/ESSIPrivacyPolicy'
 import ESSIHelp from '../screens/essi/ESSIHelp'
 import Language from '../screens/Language'
-import PINChange from '../screens/PINChange'
+import PINChange from '../screens/essi/ESSIPINChange'
 import PINChangeSuccess from '../screens/PINChangeSuccess'
 import DataRetention from '../screens/DataRetention'
 import Tours from '../screens/Tours'
@@ -27,11 +28,16 @@ import { POE_ENABLED } from '../utils/featureFlags'
 const ESSISettingStack: React.FC = () => {
   const Stack = createStackNavigator<SettingStackParams>()
   const { t } = useTranslation()
+  // Android 15 edge-to-edge forces status bar to be translucent regardless of
+  // RN StatusBar API. Force the Stack header to add the status-bar-height inset
+  // explicitly so titles don't render under the system status bar.
+  const insets = useSafeAreaInsets()
 
   return (
     <Stack.Navigator
       screenOptions={{
         headerShown: true,
+        headerStatusBarHeight: insets.top,
         headerStyle: {
           backgroundColor: palette.background,
           elevation: 0,

@@ -27,6 +27,7 @@ export interface EnrichedWorkflowStatus {
   status: string
   context: Record<string, unknown>
   actions?: WorkflowAction[]
+  allowed_events?: string[]
   ui?: WorkflowUiHint[]
   uiProfile?: 'sender' | 'receiver'
 }
@@ -80,7 +81,8 @@ export function useWorkflowInstance(instanceId: string) {
           section: (statusData.section as string) ?? '',
           status: (statusData.status as string) ?? '',
           context: instanceContext,
-          actions: statusData.actions as WorkflowAction[] | undefined,
+          actions: (statusData.action_menu ?? statusData.actions ?? []) as WorkflowAction[] | undefined,
+          allowed_events: statusData.allowed_events as string[] | undefined,
           ui: statusData.ui as WorkflowUiHint[] | undefined,
           uiProfile,
         })
@@ -174,8 +176,24 @@ export function useWorkflowInstance(instanceId: string) {
   }, [service, instanceId, refresh])
 
   // Extract available actions from status
+  // Prefer action_menu (from display_hints), fall back to allowed_events only when
+  // the template has NO display_hints for this state (otherwise empty menu is intentional)
   const actions = useMemo(() => {
-    return (status as any)?.actions ?? []
+    const menu = (status as any)?.actions ?? []
+    if (menu.length > 0) return menu
+    // Only fall back to allowed_events if there are no UI hints at all
+    // (empty actions + existing UI text hints = intentionally no buttons for this role)
+    const uiHints = (status as any)?.ui ?? []
+    if (uiHints.length > 0) return [] // display_hints exist but no buttons — intentional
+    // No display_hints at all — generate from allowed_events so user can still advance
+    const allowed = (status as any)?.allowed_events as string[] | undefined
+    if (allowed && allowed.length > 0) {
+      return allowed.map((event: string) => ({
+        event,
+        label: event.replace(/[-_]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()),
+      }))
+    }
+    return []
   }, [status])
 
   // Extract UI hints from status

@@ -289,10 +289,12 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
         }
       : undefined
 
+    // Filter out messages with empty text (unhandled credential/proof states)
+    const filtered = transformedMessages.filter((m: any) => m.text && m.text.trim() !== '')
     setMessages(
       connectedMessage
-        ? [...transformedMessages.sort((a: any, b: any) => b.createdAt - a.createdAt), connectedMessage]
-        : transformedMessages.sort((a: any, b: any) => b.createdAt - a.createdAt)
+        ? [...filtered.sort((a: any, b: any) => b.createdAt - a.createdAt), connectedMessage]
+        : filtered.sort((a: any, b: any) => b.createdAt - a.createdAt)
     )
   }, [ColorPalette, basicMessages, theme, credentials, t, navigation, proofs, workflows, theirLabel, connection])
 

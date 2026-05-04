@@ -9,6 +9,8 @@ import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Aler
 import Toast from 'react-native-toast-message'
 
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
+import { SvgUri } from 'react-native-svg'
+import { WebView } from 'react-native-webview'
 
 import { ESSIScreen, ESSIButton, ESSIGradientCard, ESSISurface, ESSISectionLabel, ESSITopIconButton, ESSIIcon } from '../../components/essi'
 import { EventTypes } from '../../constants'
@@ -409,17 +411,26 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
                   </Svg>
                 )}
                 {overlay.brandingOverlay?.backgroundImage && (
-                  <Image
-                    source={toImageSource(overlay.brandingOverlay.backgroundImage)}
-                    style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg, opacity: 0.9 }]}
-                    resizeMode="cover"
-                    // onError={(e) => {
-                    //   console.info('[ESSICredentialDetails] background image failed to load', {
-                    //     uri: overlay.brandingOverlay?.backgroundImage,
-                    //     error: e.nativeEvent?.error,
-                    //   })
-                    // }}
-                  />
+                  typeof overlay.brandingOverlay.backgroundImage === 'string' && (overlay.brandingOverlay.backgroundImage.endsWith('.svg') || overlay.brandingOverlay.backgroundImage.includes('/image')) ? (
+                    <View style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg, overflow: 'hidden' }]}>
+                      <WebView
+                        source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>*{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:transparent}img{width:100%;height:100%;object-fit:cover}</style></head><body><img src="${overlay.brandingOverlay.backgroundImage}"/></body></html>` }}
+                        style={{ flex: 1, backgroundColor: 'transparent' }}
+                        scrollEnabled={false}
+                        pointerEvents="none"
+                        androidLayerType="hardware"
+                        showsHorizontalScrollIndicator={false}
+                        showsVerticalScrollIndicator={false}
+                        originWhitelist={['*']}
+                      />
+                    </View>
+                  ) : (
+                    <Image
+                      source={toImageSource(overlay.brandingOverlay.backgroundImage)}
+                      style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg }]}
+                      resizeMode="cover"
+                    />
+                  )
                 )}
               </>
             )}
@@ -430,11 +441,17 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
                 {overlayIssuer}
               </Text>
               {overlay.brandingOverlay?.logo ? (
-                <Image
-                  source={toImageSource(overlay.brandingOverlay.logo)}
-                  style={styles.overlayLogo}
-                  resizeMode="cover"
-                />
+                typeof overlay.brandingOverlay.logo === 'string' && (overlay.brandingOverlay.logo.endsWith('.svg') || overlay.brandingOverlay.logo.includes('/image')) ? (
+                  <View style={styles.overlayLogo}>
+                    <SvgUri width="100%" height="100%" uri={overlay.brandingOverlay.logo} />
+                  </View>
+                ) : (
+                  <Image
+                    source={toImageSource(overlay.brandingOverlay.logo)}
+                    style={styles.overlayLogo}
+                    resizeMode="cover"
+                  />
+                )
               ) : null}
             </View>
             <View>
@@ -579,7 +596,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: spacing.xl,
+    paddingBottom: 100,
   },
   credentialCard: {
     backgroundColor: palette.surfaceSecondary,
@@ -587,8 +604,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     alignItems: 'stretch',
     marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: palette.outline,
+    borderWidth: 0,
+    overflow: 'hidden',
   },
   overlayContent: {
     width: '100%',

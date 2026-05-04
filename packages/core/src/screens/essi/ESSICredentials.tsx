@@ -10,6 +10,8 @@ import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
 import { DidCommCredentialExchangeRecord as CredentialExchangeRecord, DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 import type { BifoldAgent } from '../../utils/agent'
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
+import { SvgUri } from 'react-native-svg'
+import { WebView } from 'react-native-webview'
 
 import { ESSIScreen, ESSIInfoCard, ESSIPageTitle, ESSISectionLabel, ESSITopIconButton, ESSICredentialCardFactory } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
@@ -19,8 +21,8 @@ import { testIdWithKey } from '../../utils/testable'
 import { getEffectiveCredentialName, ensureCredentialMetadata, getCredentialIdentifiers, toImageSource } from '../../utils/credential'
 import { TOKENS, useServices } from '../../container-api'
 import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredentialRecordProvider'
-import OpenIDCredentialCard from '../../modules/openid/components/OpenIDCredentialCard'
 import { OpenIDCredentialType } from '../../modules/openid/types'
+import { getCredentialForDisplay } from '../../modules/openid/display'
 import { BrandingOverlay } from '@bifold/oca'
 import { Attribute, CredentialOverlay } from '@bifold/oca/build/legacy'
 import { useSvgTemplate } from '../../hooks/useSvgTemplate'
@@ -153,24 +155,29 @@ const getDisplayCredentialName = (rawName: string, credentialType: 'law' | 'educ
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
 const maxCardWidth = 640
 
-interface CredentialCardProps {
+export interface CredentialCardProps {
   credential: CredentialExchangeRecord
   onPress: () => void
   testID?: string
   credentialName: string
   attributes?: CredentialAttribute[]
   agent: BifoldAgent | undefined
+  /** Compact mode for home screen horizontal scroll */
+  compact?: boolean
 }
 
-const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, testID, credentialName, attributes = [], agent }) => {
+export const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, testID, credentialName, attributes = [], agent, compact }) => {
   const { t, i18n } = useTranslation()
   const { width, height } = useWindowDimensions()
   const connection = useConnectionById(credential?.connectionId ?? '')
   const [bundleResolver] = useServices([TOKENS.UTIL_OCA_RESOLVER])
+
   const [overlay, setOverlay] = useState<CredentialOverlay<BrandingOverlay>>({})
+  const overlayLoadedRef = React.useRef(false)
+
   const gradientId = `essi-cred-list-gradient-${credential.id}`
   const shortSide = Math.min(width, height)
-  const cardHeight = clamp(shortSide * 0.5, 170, 280)
+  const cardHeight = compact ? 120 : clamp(shortSide * 0.5, 170, 280)
 
   // Get raw issuer from connection
   const rawIssuer = connection?.theirLabel || connection?.alias || t('Credentials.UnknownIssuer')
@@ -257,12 +264,13 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
       try {
         const resolved = await bundleResolver.resolveAllBundles(params)
         setOverlay(resolved as CredentialOverlay<BrandingOverlay>)
+        overlayLoadedRef.current = true
       } catch {
         // Ignore overlay resolution errors
       }
     }
 
-    resolveOverlay()
+    if (!overlayLoadedRef.current) resolveOverlay()
   }, [agent, attributes, bundleResolver, credential, credentialName, i18n.language, rawIssuer, t])
 
   const hideCardText = false
@@ -295,13 +303,17 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
   const primaryValue = getAttributeValue(overlay.brandingOverlay?.primaryAttribute)
   const secondaryValue = getAttributeValue(overlay.brandingOverlay?.secondaryAttribute)
 
+  const hasOCABackground = !!(overlay.brandingOverlay?.backgroundImage || overlay.brandingOverlay?.primaryBackgroundColor)
+
   return (
     <Pressable
       style={[
         styles.credentialCard,
         {
-          backgroundColor: theme.gradientStart,
-          borderColor: theme.accent + '40',
+          backgroundColor: overlay.brandingOverlay?.backgroundImage
+            ? 'transparent'
+            : (overlay.brandingOverlay?.primaryBackgroundColor || theme.gradientStart),
+          borderColor: hasOCABackground ? 'transparent' : theme.accent + '40',
           minHeight: cardHeight,
           width: '100%',
           maxWidth: maxCardWidth,
@@ -346,17 +358,26 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
               </Svg>
             )}
             {overlay.brandingOverlay?.backgroundImage && (
-              <Image
-                source={toImageSource(overlay.brandingOverlay.backgroundImage)}
-                style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg, opacity: 0.9 }]}
-                resizeMode="cover"
-                // onError={(e) => {
-                //   console.info('[ESSICredentials] background image failed to load', {
-                //     uri: overlay.brandingOverlay?.backgroundImage,
-                //     error: e.nativeEvent?.error,
-                //   })
-                // }}
-              />
+              typeof overlay.brandingOverlay.backgroundImage === 'string' && (overlay.brandingOverlay.backgroundImage.endsWith('.svg') || overlay.brandingOverlay.backgroundImage.includes('/image')) ? (
+                <View style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg, overflow: 'hidden' }]}>
+                  <WebView
+                    source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>*{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:transparent}img{width:100%;height:100%;object-fit:cover}</style></head><body><img src="${overlay.brandingOverlay.backgroundImage}"/></body></html>` }}
+                    style={{ flex: 1, backgroundColor: 'transparent' }}
+                    scrollEnabled={false}
+                    pointerEvents="none"
+                    androidLayerType="hardware"
+                    showsHorizontalScrollIndicator={false}
+                    showsVerticalScrollIndicator={false}
+                    originWhitelist={['*']}
+                  />
+                </View>
+              ) : (
+                <Image
+                  source={toImageSource(overlay.brandingOverlay.backgroundImage)}
+                  style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg }]}
+                  resizeMode="cover"
+                />
+              )
             )}
           </>
         )}
@@ -365,11 +386,15 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
       <View style={styles.cardTopSection}>
         <View style={[styles.credentialIcon, { backgroundColor: 'transparent' }]}>
           {overlay.brandingOverlay?.logo ? (
-            <Image
-              source={toImageSource(overlay.brandingOverlay.logo)}
-              style={{ width: 48, height: 48 }}
-              resizeMode="cover"
-            />
+            typeof overlay.brandingOverlay.logo === 'string' && (overlay.brandingOverlay.logo.endsWith('.svg') || overlay.brandingOverlay.logo.includes('/image')) ? (
+              <SvgUri width={48} height={48} uri={overlay.brandingOverlay.logo} />
+            ) : (
+              <Image
+                source={toImageSource(overlay.brandingOverlay.logo)}
+                style={{ width: 48, height: 48 }}
+                resizeMode="cover"
+              />
+            )
           ) : (
             <ESSIIcon name="shield" size={28} color={theme.accent} />
           )}
@@ -398,8 +423,10 @@ const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPress, te
         </>
       )}
 
-      {/* Bottom accent line */}
-      <View style={[styles.accentLine, { backgroundColor: theme.accent }]} />
+      {/* Bottom accent line — hidden when OCA background covers the card */}
+      {!hasOCABackground && (
+        <View style={[styles.accentLine, { backgroundColor: theme.accent }]} />
+      )}
     </Pressable>
   )
 }
@@ -545,7 +572,34 @@ const ESSICredentials: React.FC = () => {
   )
 
   const allCredentials = useMemo(() => {
+    // Collect credential record IDs already referenced by DIDComm exchange records
+    // to avoid showing the same credential twice (once as exchange, once as W3C/OpenID record)
+    const didcommCredIds = new Set<string>()
+    for (const cred of acceptedCredentials) {
+      const bindings = (cred as any).credentials as Array<{ credentialRecordType: string; credentialRecordId: string }> | undefined
+      console.info('[ESSICredentials] DIDComm cred:', {
+        id: cred.id,
+        state: cred.state,
+        bindingCount: bindings?.length || 0,
+        bindings: bindings?.map(b => `${b.credentialRecordType}:${b.credentialRecordId}`) || [],
+      })
+      if (bindings) {
+        for (const b of bindings) {
+          if (b.credentialRecordId) didcommCredIds.add(b.credentialRecordId)
+        }
+      }
+    }
+
+    console.info('[ESSICredentials] Dedup IDs from DIDComm:', Array.from(didcommCredIds))
+    console.info('[ESSICredentials] W3C records:', w3cCredentialRecords.length, w3cCredentialRecords.map((c: any) => c.id))
+    console.info('[ESSICredentials] SdJwt records:', sdJwtVcRecords.length)
+    console.info('[ESSICredentials] Mdoc records:', mdocVcRecords.length)
+
     const openIdCredentials = [...w3cCredentialRecords, ...sdJwtVcRecords, ...mdocVcRecords]
+      .filter((c) => !didcommCredIds.has(c.id))
+
+    console.info('[ESSICredentials] After dedup - openId:', openIdCredentials.length, 'didcomm:', acceptedCredentials.length, 'total:', acceptedCredentials.length + openIdCredentials.length)
+
     return [...acceptedCredentials, ...openIdCredentials].sort(
       (a, b) => new Date(b.createdAt).valueOf() - new Date(a.createdAt).valueOf()
     )
@@ -661,36 +715,60 @@ const ESSICredentials: React.FC = () => {
 
   const renderCardContent = useCallback(
     (item: CredentialExchangeRecord | W3cCredentialRecord | SdJwtVcRecord | MdocRecord, onPress?: () => void) => {
-      if (item instanceof W3cCredentialRecord) {
+      // OID4VCI credentials (W3C, SD-JWT, mDL)
+      if (item instanceof W3cCredentialRecord || item instanceof SdJwtVcRecord || item instanceof MdocRecord) {
+        const credType = item instanceof SdJwtVcRecord ? OpenIDCredentialType.SdJwtVc
+          : item instanceof MdocRecord ? OpenIDCredentialType.Mdoc
+          : OpenIDCredentialType.W3cCredential
+        let display: any = null
+        try { display = getCredentialForDisplay(item as any) } catch { /* ignore */ }
+        let credName = display?.display?.name || ''
+        let issuer = display?.display?.issuer?.name || ''
+        let bgColor = display?.display?.backgroundColor || palette.accent
+        const attrs: Array<{name: string; value: string}> = []
+
+        // Extract from display attributes
+        if (display?.attributes) {
+          for (const [k, v] of Object.entries(display.attributes)) {
+            if (v && typeof v === 'object' && 'value' in v) attrs.push({ name: k, value: String((v as any).value) })
+            else if (typeof v === 'string') attrs.push({ name: k, value: v })
+          }
+        }
+
+        // OpenBadge fallback — extract from credential data
+        if (!credName) {
+          const credData = (item as any).credential || (item as any)
+          const types = credData?.type || []
+          const subject = credData?.credentialSubject || {}
+          const achievement = subject?.achievement || {}
+          if (Array.isArray(types) && types.includes('OpenBadgeCredential')) {
+            credName = achievement?.name || 'Badge'
+            bgColor = '#6366f1'
+            if (achievement?.description) attrs.push({ name: 'Description', value: achievement.description })
+          } else {
+            credName = credData?.name || 'Credential'
+          }
+          issuer = issuer || credData?.issuer?.name || (typeof credData?.issuer === 'string' ? '' : credData?.issuer?.id) || ''
+        }
+        const pressHandler = onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: credType }))
         return (
-          <View style={styles.openIdCardContainer}>
-            <OpenIDCredentialCard
-              credentialRecord={item}
-              onPress={onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.W3cCredential }))}
-            />
-          </View>
+          <Pressable style={[styles.credentialCard, { backgroundColor: bgColor, borderColor: 'transparent', minHeight: 180 }]} onPress={pressHandler}>
+            <View style={{ flex: 1, justifyContent: 'space-between' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Text style={{ fontSize: 11, color: '#fff', opacity: 0.8, fontWeight: '500' }}>{issuer}</Text>
+                <ESSIIcon name="chevron-right" size={16} color="rgba(255,255,255,0.6)" />
+              </View>
+              <View>
+                <Text style={{ fontSize: 18, fontWeight: '700', color: '#fff', marginBottom: 4 }}>{credName}</Text>
+                {attrs.slice(0, 2).map((a, i) => (
+                  <Text key={i} style={{ fontSize: 12, color: '#fff', opacity: 0.75 }}>{a.name}: {a.value}</Text>
+                ))}
+              </View>
+            </View>
+          </Pressable>
         )
       }
-      if (item instanceof SdJwtVcRecord) {
-        return (
-          <View style={styles.openIdCardContainer}>
-            <OpenIDCredentialCard
-              credentialRecord={item}
-              onPress={onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.SdJwtVc }))}
-            />
-          </View>
-        )
-      }
-      if (item instanceof MdocRecord) {
-        return (
-          <View style={styles.openIdCardContainer}>
-            <OpenIDCredentialCard
-              credentialRecord={item}
-              onPress={onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: OpenIDCredentialType.Mdoc }))}
-            />
-          </View>
-        )
-      }
+      // AnonCreds DIDComm credentials
       const data = credentialData[item.id] || { name: t('Credentials.UnknownCredential'), attributes: [] }
       return (
         <CredentialCard

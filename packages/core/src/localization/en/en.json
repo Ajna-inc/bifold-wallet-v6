@@ -646,7 +646,8 @@
     "RecentCredentials": "Recent credentials",
     "NewProofRequest": "New proof request",
     "NewCredentialOffer": "New credential offer",
-    "NewNotification": "New notification"
+    "NewNotification": "New notification",
+    "NewWorkflow": "Workflow needs input"
   },
   "Scan": {
     "SuccessfullyAcceptedConnection": "Successfully Accepted Connection",

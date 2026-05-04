@@ -47,6 +47,7 @@ import { SigningModule } from '@ajna-inc/signing'
 // TODO: @ajna-inc/vaults uses WASM + import.meta which Metro can't handle
 // import { VaultsModule } from '@ajna-inc/vaults'
 import { PoeModule } from '@ajna-inc/poe'
+import { OpenBadgesModule } from '@ajna-inc/openbadges'
 
 interface GetAgentModulesOptions {
   walletId: string
@@ -135,11 +136,12 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
       },
       mediationRecipient: {
         mediatorInvitationUrl: mediatorInvitationUrl,
-        // PickUpV2LiveMode: picks up any queued messages on connect, then
-        // enables live push delivery — messages arrive instantly over WS.
-        // Falls back to PickUpV2 polling if live mode isn't supported.
-        mediatorPickupStrategy: DidCommMediatorPickupStrategy.PickUpV2LiveMode,
-        mediatorPollingInterval: 5000, // fallback polling interval
+        // PickUpV2 (HTTP polling). LiveMode is skipped because WebSocket to the
+        // current mediator stack times out reliably (h2 ALPN preference + OkHttp
+        // 4.x doesn't speak RFC 8441), and each WS retry adds ~10s to message
+        // delivery latency. Fast HTTP polling gives sub-second turnaround.
+        mediatorPickupStrategy: DidCommMediatorPickupStrategy.PickUpV2,
+        mediatorPollingInterval: 1000,
       },
     }),
     kanon: new KanonModule(ethConfig),
@@ -176,6 +178,7 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
     signing: new SigningModule(),
     // vaults: excluded — WASM + import.meta incompatible with Metro
     poe: new PoeModule(),
+    openbadges: new OpenBadgesModule(),
   }
 }
 

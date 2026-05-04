@@ -10,6 +10,9 @@ import ESSIAadharImport from '../screens/essi/ESSIAadharImport'
 import ESSIAadharList from '../screens/essi/ESSIAadharList'
 import ESSIDigilockerImport from '../screens/essi/ESSIDigilockerImport'
 import ESSICalendar from '../screens/essi/ESSICalendar'
+import ESSICalendarInbox from '../screens/essi/ESSICalendarInbox'
+import ESSICalendarDetail from '../screens/essi/ESSICalendarDetail'
+import ESSICalendarCompose from '../screens/essi/ESSICalendarCompose'
 import ESSIVault from '../screens/essi/ESSIVault'
 import ESSISign from '../screens/essi/ESSISign'
 import ESSIPoeRequest from '../screens/essi/ESSIPoeRequest'
@@ -69,6 +72,21 @@ const ESSIHomeStack: React.FC = () => {
         name={Screens.ESSICalendar}
         component={ESSICalendar}
         options={{ title: 'Calendar' }}
+      />
+      <Stack.Screen
+        name={Screens.CalendarInbox as any}
+        component={ESSICalendarInbox}
+        options={{ title: 'Calendar Inbox' }}
+      />
+      <Stack.Screen
+        name={Screens.CalendarDetail as any}
+        component={ESSICalendarDetail}
+        options={{ title: 'Event Detail' }}
+      />
+      <Stack.Screen
+        name={Screens.CalendarCompose as any}
+        component={ESSICalendarCompose}
+        options={{ title: 'New Event' }}
       />
       <Stack.Screen
         name={Screens.ESSIVault}

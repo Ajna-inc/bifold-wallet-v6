@@ -27,6 +27,7 @@ import { CustomNotification } from '../types/notification'
 import { OpenId4VciPendingCredentialOffer, OpenId4VPRequestRecord } from '../modules/openid/types'
 import { useReplacementNotifications } from '../modules/openid/hooks/useReplacementNotifications'
 import { usePendingWorkflows } from './useWorkflows'
+import { useCalendarEvents, CalendarEventRecord } from './useCalendarEvents'
 
 export type NotificationsInputProps = {
   openIDUri?: string
@@ -44,6 +45,7 @@ export type NotificationItemType =
   | OpenId4VciPendingCredentialOffer
   | OpenId4VPRequestRecord
   | WorkflowInstanceRecord
+  | CalendarEventRecord
 
 export type NotificationReturnType = Array<NotificationItemType>
 
@@ -61,6 +63,8 @@ export const useNotifications = ({
   const openIDCredRecieved = useOpenID({ openIDUri: openIDUri, openIDPresentationUri: openIDPresentationUri })
   const replacementNotifs = useReplacementNotifications()
   const { pendingWorkflows } = usePendingWorkflows()
+  // Calendar invitations awaiting an RSVP from the user.
+  const { pendingInvites: pendingCalendarEvents } = useCalendarEvents()
 
   useEffect(() => {
     // get all unseen messages
@@ -119,6 +123,7 @@ export const useNotifications = ({
       ...openIDCreds,
       ...replacementNotifs,
       ...pendingWorkflows,
+      ...pendingCalendarEvents,
     ].sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
 
     setNotifications(notif)
@@ -132,6 +137,7 @@ export const useNotifications = ({
     openIDCredRecieved,
     replacementNotifs,
     pendingWorkflows,
+    pendingCalendarEvents,
   ])
 
   return notifications

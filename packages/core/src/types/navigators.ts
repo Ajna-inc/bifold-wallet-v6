@@ -74,6 +74,9 @@ export enum Screens {
   ESSICreateInvite = 'Create Invite',
   ESSICredentialDetails = 'ESSI Credential Details',
   ESSICalendar = 'Calendar',
+  CalendarInbox = 'CalendarInbox',
+  CalendarDetail = 'CalendarDetail',
+  CalendarCompose = 'CalendarCompose',
   ESSIVault = 'Vault',
   ESSIInbox = 'Inbox',
   ESSISign = 'Signing',
@@ -214,6 +217,9 @@ export type HomeStackParams = {
     viewIssued?: boolean
   }
   [Screens.ESSICalendar]: undefined
+  [Screens.CalendarInbox]: undefined
+  [Screens.CalendarDetail]: { eventId: string }
+  [Screens.CalendarCompose]: undefined
   [Screens.ESSIVault]: undefined
   [Screens.ESSISign]: { sessionId?: string }
   [Screens.ESSIPoeRequest]: { sessionId?: string; connectionId?: string }
