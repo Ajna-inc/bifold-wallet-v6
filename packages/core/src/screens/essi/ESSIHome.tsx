@@ -67,7 +67,19 @@ const ESSIHome: React.FC = () => {
   const recentCredentials = useMemo(() => {
     const didcomm = (credentials || [])
       .filter((c) => c.state === CredentialState.CredentialReceived || c.state === CredentialState.Done)
+    // Skip W3C/SD-JWT/mDL records already referenced by a DIDComm exchange — otherwise
+    // an AnonCreds-W3C credential shows up twice (once as exchange, once as raw record).
+    const didcommCredIds = new Set<string>()
+    for (const cred of didcomm) {
+      const bindings = (cred as any).credentials as Array<{ credentialRecordId?: string }> | undefined
+      if (bindings) {
+        for (const b of bindings) {
+          if (b?.credentialRecordId) didcommCredIds.add(b.credentialRecordId)
+        }
+      }
+    }
     const openId = [...w3cCredentialRecords, ...sdJwtVcRecords, ...mdocVcRecords]
+      .filter((c) => !didcommCredIds.has(c.id))
     return [...didcomm, ...openId]
       .sort((a, b) => new Date(b.createdAt).valueOf() - new Date(a.createdAt).valueOf())
       .slice(0, 5)
@@ -325,7 +337,6 @@ const ESSIHome: React.FC = () => {
               let credName = 'Credential'
               let issuer = ''
               let bgColor = palette.accent
-              let isBadge = false
 
               // Try standard OpenID display first
               try {
@@ -344,7 +355,6 @@ const ESSIHome: React.FC = () => {
                 const achievement = subject?.achievement || {}
 
                 if (Array.isArray(types) && types.includes('OpenBadgeCredential')) {
-                  isBadge = true
                   credName = achievement?.name || 'Badge'
                   bgColor = '#6366f1'
                 } else {
