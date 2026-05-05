@@ -190,6 +190,9 @@ export * from './components/essi/chat'
 export { essiTheme, palette, typography, spacing, radius, density } from './theme/essi'
 export type { AccentPalette, AccentName } from './theme/essi'
 
+// PDF signing module
+export * from './modules/signing'
+
 export {
   AbstractBifoldLogger,
   ActivityProvider,

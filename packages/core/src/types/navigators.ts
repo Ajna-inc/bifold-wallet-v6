@@ -81,6 +81,16 @@ export enum Screens {
   ESSIInbox = 'Inbox',
   ESSISign = 'Signing',
   ESSIPoeRequest = 'PoE Request',
+  // PDF Signing
+  ESSIPdfSigningHome = 'PDF Signing',
+  ESSIPdfSigningUpload = 'Upload PDF',
+  ESSIPdfFieldPlacement = 'Place Fields',
+  ESSIPdfSign = 'Sign PDF',
+  ESSIPdfVerify = 'Verify PDF',
+  ESSIKeyManager = 'Signing Keys',
+  ESSIKeyCreate = 'New Signing Key',
+  ESSIKeyImport = 'Import Signing Key',
+  ESSIKeyDetails = 'Signing Key Details',
   // Workflow Screens
   WorkflowList = 'Workflows',
   WorkflowDetails = 'Workflow Details',
@@ -223,6 +233,15 @@ export type HomeStackParams = {
   [Screens.ESSIVault]: undefined
   [Screens.ESSISign]: { sessionId?: string }
   [Screens.ESSIPoeRequest]: { sessionId?: string; connectionId?: string }
+  [Screens.ESSIPdfSigningHome]: undefined
+  [Screens.ESSIPdfSigningUpload]: undefined
+  [Screens.ESSIPdfFieldPlacement]: { uri: string; fileName: string }
+  [Screens.ESSIPdfSign]: { sessionId: string }
+  [Screens.ESSIPdfVerify]: { filePath: string }
+  [Screens.ESSIKeyManager]: undefined
+  [Screens.ESSIKeyCreate]: undefined
+  [Screens.ESSIKeyImport]: undefined
+  [Screens.ESSIKeyDetails]: { keyId: string }
 }
 
 export type ConnectStackParams = {

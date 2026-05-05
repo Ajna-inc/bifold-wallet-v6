@@ -16,6 +16,8 @@ import { useStore } from '../contexts/store'
 import { useTour } from '../contexts/tour/tour-context'
 import { useDeepLinks } from '../hooks/deep-links'
 import { useInAppNotifications } from '../hooks/useInAppNotifications'
+import { useWorkflowCredentialPopup } from '../hooks/useWorkflowCredentialPopup'
+import { CredentialOfferPopup } from '../components/essi/CredentialOfferPopup'
 import type { BifoldAgent } from '../utils/agent'
 import ESSICredentialDetails from '../screens/essi/ESSICredentialDetails'
 import ESSIWorkflowList from '../screens/essi/ESSIWorkflowList'
@@ -51,6 +53,8 @@ const MainStack: React.FC = () => {
   useDeepLinks()
   useInAppNotifications()
   useIncomingCallHandler({ enabled: true })
+  // Global credential offer/received popup — shows on any screen.
+  const { pending: pendingCredPopup, dismiss: dismissCredPopup } = useWorkflowCredentialPopup({})
 
   // remove connection on mobile verifier proofs if proof is rejected
   useEffect(() => {
@@ -174,6 +178,13 @@ const MainStack: React.FC = () => {
           }}
         />
       </Stack.Navigator>
+      {pendingCredPopup ? (
+        <CredentialOfferPopup
+          credentialRecordId={pendingCredPopup.recordId}
+          mode={pendingCredPopup.mode}
+          onClose={dismissCredPopup}
+        />
+      ) : null}
     </View>
   )
 }

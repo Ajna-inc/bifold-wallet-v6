@@ -163,10 +163,15 @@ function mapCredential(record: CredentialExchangeRecord): EventItem | ActionCard
     case CredentialState.CredentialReceived:
     case CredentialState.Done:
       return {
-        kind: 'event',
+        kind: 'actionCard',
         id: record.id,
         direction: 'system',
-        text: `Credential issued${nameSuffix(extractCredentialName(record))}`,
+        cardKind: 'credential-offer',
+        icon: 'badge',
+        title: 'Credential issued',
+        body: extractCredentialName(record),
+        ctaLabel: 'View',
+        navTarget: { type: 'credentialDetails', credentialId: record.id },
         createdAt: record.createdAt,
       }
     case CredentialState.ProposalSent:

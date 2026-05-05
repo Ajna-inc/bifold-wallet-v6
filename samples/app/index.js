@@ -3,6 +3,14 @@
 import 'reflect-metadata'
 import 'react-native-url-polyfill/auto' // polyfill URL.search/searchParams for Hermes
 import 'fast-text-encoding' // polyfill for TextEncoder and TextDecoder
+
+// WebCrypto polyfill for PDF signing (pkijs/asn1js). Provides crypto.subtle so
+// pkijs can sign/verify. quick-crypto's install() does `global.crypto = QuickCrypto`,
+// where SubtleCrypto lives at `crypto.webcrypto.subtle` — our `webcrypto.ts` resolves
+// either path. Must run before any module that imports pkijs.
+import { install as installQuickCrypto } from 'react-native-quick-crypto'
+installQuickCrypto()
+
 import 'react-native-gesture-handler'
 import '@formatjs/intl-getcanonicallocales/polyfill'
 import '@formatjs/intl-locale/polyfill'

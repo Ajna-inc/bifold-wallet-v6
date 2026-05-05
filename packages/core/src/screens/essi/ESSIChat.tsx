@@ -257,12 +257,13 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
 function navigateToTarget(nav: any, target: NavTarget) {
   switch (target.type) {
     case 'credentialOffer':
-      // OfferReceived is in the Connection screen flow on legacy; on ESSI
-      // we open the offer screen directly.
-      nav.navigate(Screens.CredentialOffer, { credentialId: target.credentialId })
+      // ContactStack doesn't register CredentialOffer; route through the global
+      // CredentialOfferPopup mounted in MainStack instead.
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require('../../hooks/useWorkflowCredentialPopup').showCredentialPopup(target.credentialId, 'offer')
       return
     case 'credentialDetails':
-      nav.navigate(Screens.CredentialDetails, { credentialId: target.credentialId })
+      nav.navigate(Screens.ESSICredentialDetails, { credentialId: target.credentialId })
       return
     case 'proofRequest':
       nav.navigate(Screens.ProofRequest, { proofId: target.proofId })

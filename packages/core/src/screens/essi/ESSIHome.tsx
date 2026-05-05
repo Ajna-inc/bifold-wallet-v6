@@ -235,6 +235,21 @@ const ESSIHome: React.FC = () => {
         <ESSIIcon name="chev" size={16} color={palette.bg} />
       </Pressable>
 
+      {/* PDF Signing tile */}
+      <Pressable
+        style={styles.pdfTile}
+        onPress={() => navigation.navigate(Screens.ESSIPdfSigningHome as any)}
+      >
+        <View style={styles.pdfTileIcon}>
+          <ESSIIcon name="doc" size={20} color={palette.text} />
+        </View>
+        <View style={styles.pdfTileText}>
+          <Text style={styles.pdfTileTitle}>Sign documents</Text>
+          <Text style={styles.pdfTileSub}>Send & sign PDFs · keys stay on device</Text>
+        </View>
+        <ESSIIcon name="chev" size={14} color={palette.textDim as string} />
+      </Pressable>
+
       {/* Pending Decisions */}
       {pendingItems.length > 0 && (
         <>
@@ -401,6 +416,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
   },
+  // ── PDF signing tile ──
+  pdfTile: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: 14,
+    backgroundColor: palette.surface,
+    borderWidth: 0.5,
+    borderColor: palette.border as string,
+    marginBottom: 18,
+  },
+  pdfTileIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: palette.surface3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pdfTileText: { flex: 1 },
+  pdfTileTitle: { fontSize: 14, fontWeight: '600', color: palette.text },
+  pdfTileSub: { fontSize: 12, color: palette.textMuted as string, marginTop: 2 },
   // ── Scan CTA ──
   scanCta: {
     flexDirection: 'row',

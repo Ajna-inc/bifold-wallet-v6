@@ -122,6 +122,7 @@ const ESSIWorkflowDetails: React.FC<Props> = ({ route, navigation }) => {
     onCompleted: useCallback(() => refresh(), [refresh]),
   })
 
+
   const templateName = useMemo(() => {
     const id = (status as any)?.template_id ?? (instance as any)?.templateId ?? 'Workflow'
     return id.replace(/[-_]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase())
@@ -347,6 +348,7 @@ const ESSIWorkflowDetails: React.FC<Props> = ({ route, navigation }) => {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
     </ESSIScreen>
   )
 }

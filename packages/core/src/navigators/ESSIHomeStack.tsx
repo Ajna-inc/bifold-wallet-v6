@@ -16,6 +16,14 @@ import ESSICalendarCompose from '../screens/essi/ESSICalendarCompose'
 import ESSIVault from '../screens/essi/ESSIVault'
 import ESSISign from '../screens/essi/ESSISign'
 import ESSIPoeRequest from '../screens/essi/ESSIPoeRequest'
+import ESSIPdfSigningHome from '../screens/essi/ESSIPdfSigningHome'
+import ESSIPdfSigningUpload from '../screens/essi/ESSIPdfSigningUpload'
+import ESSIPdfFieldPlacement from '../screens/essi/ESSIPdfFieldPlacement'
+import ESSIPdfSign from '../screens/essi/ESSIPdfSign'
+import ESSIPdfVerify from '../screens/essi/ESSIPdfVerify'
+import ESSIKeyManager from '../screens/essi/ESSIKeyManager'
+import ESSIKeyCreate from '../screens/essi/ESSIKeyCreate'
+import ESSIKeyImport from '../screens/essi/ESSIKeyImport'
 import { palette } from '../theme/essi'
 
 const CredentialOfferScreen = ({ navigation, route }: any) => (
@@ -107,6 +115,46 @@ const ESSIHomeStack: React.FC = () => {
         name={Screens.CredentialOffer as any}
         component={CredentialOfferScreen}
         options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIPdfSigningHome as any}
+        component={ESSIPdfSigningHome}
+        options={{ title: 'PDF Signing' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIPdfSigningUpload as any}
+        component={ESSIPdfSigningUpload}
+        options={{ title: 'Send for signing' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIPdfFieldPlacement as any}
+        component={ESSIPdfFieldPlacement}
+        options={{ title: 'Place fields' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIPdfSign as any}
+        component={ESSIPdfSign}
+        options={{ title: 'Sign PDF' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIPdfVerify as any}
+        component={ESSIPdfVerify}
+        options={{ title: 'Verify' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIKeyManager as any}
+        component={ESSIKeyManager}
+        options={{ title: 'Signing Keys' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIKeyCreate as any}
+        component={ESSIKeyCreate}
+        options={{ title: 'New Key' }}
+      />
+      <Stack.Screen
+        name={Screens.ESSIKeyImport as any}
+        component={ESSIKeyImport}
+        options={{ title: 'Import Key' }}
       />
     </Stack.Navigator>
   )
