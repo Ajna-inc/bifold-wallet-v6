@@ -77,6 +77,8 @@
     "@ajna-inc/workflow@npm:0.6.2": "patch:@ajna-inc/workflow@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-workflow-npm-0.6.2-rncompat.patch",
     "@ajna-inc/webrtc@npm:0.6.2": "patch:@ajna-inc/webrtc@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-webrtc-npm-0.6.2-record-fix.patch",
     "@ajna-inc/poe@npm:0.6.2": "patch:@ajna-inc/poe@npm%3A0.6.2#~/.yarn/patches/@ajna-inc-poe-npm-0.6.2-record-fix.patch",
+    "@ajna-inc/poe-proofs@npm:0.2.0": "patch:@ajna-inc/poe-proofs@npm%3A0.2.0#~/.yarn/patches/@ajna-inc-poe-proofs-npm-0.2.0-e82f99f3ec.patch",
+    "@ajna-inc/vaults@npm:0.6.3": "patch:@ajna-inc/vaults@npm%3A0.6.3#~/.yarn/patches/@ajna-inc-vaults-npm-0.6.3-af5fec1213.patch",
     "@credo-ts/didcomm@npm:0.6.1": "patch:@credo-ts/didcomm@npm%3A0.6.1#~/.yarn/patches/@credo-ts-didcomm-npm-0.6.1-rn-di-fix.patch"
   },
   "dependencies": {
