@@ -3,7 +3,6 @@ import { ParseInvitationResult } from '../../utils/parsers'
 import q from 'query-string'
 import { OpenId4VPRequestRecord } from './types'
 import { getHostNameFromUrl } from './utils/utils'
-import { OpenId4VpVerifiedAuthorizationRequest } from '@credo-ts/openid4vc'
 import { Linking } from 'react-native'
 
 function handleTextResponse(text: string): ParseInvitationResult {
@@ -210,9 +209,9 @@ export const getCredentialsForProofRequest = async ({
 
     return {
       ...resolved.presentationExchange,
-      authorizationRequest: resolved.authorizationRequest,
-      verifierHostName: resolved.authorizationRequest.responseURI
-        ? getHostNameFromUrl(resolved.authorizationRequest.responseURI)
+      authorizationRequestPayload: resolved.authorizationRequestPayload,
+      verifierHostName: resolved.authorizationRequestPayload?.response_uri
+        ? getHostNameFromUrl(resolved.authorizationRequestPayload.response_uri as string)
         : undefined,
       createdAt: new Date(),
       type: 'OpenId4VPRequestRecord',
@@ -231,7 +230,7 @@ export const shareProof = async ({
   allowUntrustedCertificate = false,
 }: {
   agent: Agent
-  authorizationRequest: OpenId4VpVerifiedAuthorizationRequest
+  authorizationRequest: OpenId4VPRequestRecord
   credentialsForRequest: DifPexCredentialsForRequest
   selectedCredentials: { [inputDescriptorId: string]: { id: string; claimFormat: string } }
   allowUntrustedCertificate?: boolean
@@ -240,9 +239,8 @@ export const shareProof = async ({
     throw new Error('Requirements from proof request are not satisfied')
   }
 
-  // Map all requirements and entries to a credential record. If a credential record for an
-  // input descriptor has been provided in `selectedCredentials` we will use that. Otherwise
-  // it will pick the first available credential.
+  // Map each input descriptor to the full DifPexVerifiableCredential entry (not just the record).
+  // credo's createPresentation expects { credentialRecord, claimFormat, ... } objects, not bare records.
   const credentials = Object.fromEntries(
     credentialsForRequest.requirements.flatMap((requirement) =>
       requirement.submissionEntry.map((entry) => {
@@ -251,7 +249,7 @@ export const shareProof = async ({
           entry.verifiableCredentials.find((vc) => vc.credentialRecord.id === credentialId) ??
           entry.verifiableCredentials[0]
 
-        return [entry.inputDescriptorId, [credential.credentialRecord]]
+        return [entry.inputDescriptorId, [credential]]
       })
     )
   )
@@ -264,7 +262,7 @@ export const shareProof = async ({
 
     const result = await withTrustedCertificate(agent, certificate, () =>
       agent.modules.openid4vc.holder.acceptOpenId4VpAuthorizationRequest({
-        authorizationRequest,
+        authorizationRequestPayload: authorizationRequest.authorizationRequestPayload,
         presentationExchange: {
           credentials,
         },

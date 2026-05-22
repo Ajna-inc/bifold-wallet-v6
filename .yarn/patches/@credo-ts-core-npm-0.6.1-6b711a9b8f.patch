@@ -1,0 +1,35 @@
+diff --git a/build/modules/vc/models/credential/W3cCredential.mjs b/build/modules/vc/models/credential/W3cCredential.mjs
+index 5538df0a663681d799ceda9b5fa4c888967d406c..522f86ed3e10ea80771475dae540f2f1e35487e3 100644
+--- a/build/modules/vc/models/credential/W3cCredential.mjs
++++ b/build/modules/vc/models/credential/W3cCredential.mjs
+@@ -66,7 +66,7 @@ __decorate([
+ 	IsW3cIssuer(),
+ 	__decorateMetadata("design:type", Object)
+ ], W3cCredential.prototype, "issuer", void 0);
+-__decorate([IsRFC3339(), __decorateMetadata("design:type", String)], W3cCredential.prototype, "issuanceDate", void 0);
++__decorate([IsRFC3339(), IsOptional(), __decorateMetadata("design:type", String)], W3cCredential.prototype, "issuanceDate", void 0);
+ __decorate([
+ 	IsRFC3339(),
+ 	IsOptional(),
+diff --git a/build/modules/vc/validators.mjs b/build/modules/vc/validators.mjs
+index 1dc281ee34c7ee80285bf99008d2fa2bd85ef0e2..a635fa5cb34511f9bc62e173abf6d2db6ea420fa 100644
+--- a/build/modules/vc/validators.mjs
++++ b/build/modules/vc/validators.mjs
+@@ -1,7 +1,7 @@
+ 
+ 
+ import { isJsonObject } from "../../types.mjs";
+-import { CREDENTIALS_CONTEXT_V1_URL, VERIFIABLE_CREDENTIAL_TYPE, VERIFIABLE_PRESENTATION_TYPE } from "./constants.mjs";
++import { CREDENTIALS_CONTEXT_V1_URL, CREDENTIALS_CONTEXT_V2_URL, VERIFIABLE_CREDENTIAL_TYPE, VERIFIABLE_PRESENTATION_TYPE } from "./constants.mjs";
+ import { ValidateBy, buildMessage, isString, isURL } from "class-validator";
+ 
+ //#region src/modules/vc/validators.ts
+@@ -13,7 +13,7 @@ function IsCredentialJsonLdContext(validationOptions) {
+ 		validator: {
+ 			validate: (value) => {
+ 				if (!Array.isArray(value)) return allowString && isString(value) && value === credentialContext;
+-				if (value[0] !== credentialContext) return false;
++				const allowedContexts = [credentialContext, CREDENTIALS_CONTEXT_V2_URL]; if (!allowedContexts.includes(value[0])) return false;
+ 				return value.every((v) => isString(v) && isURL(v) || isJsonObject(v));
+ 			},
+ 			defaultMessage: buildMessage((eachPrefix) => `${eachPrefix}$property must be an array of strings or objects, where the first item is the verifiable credential context URL.`, validationOptions)

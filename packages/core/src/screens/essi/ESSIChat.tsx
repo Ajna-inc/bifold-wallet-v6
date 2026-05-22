@@ -225,7 +225,7 @@ const ESSIChat: React.FC<ESSIChatProps> = ({ route }) => {
               style={styles.composerInput}
               multiline
               maxLength={2000}
-              editable={composerEnabled}
+              editable={composerEnabled === true}
               accessibilityLabel="Message"
             />
           </View>

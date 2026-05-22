@@ -16,6 +16,7 @@ import {
   WebDidResolver,
   JwkDidRegistrar,
   KeyDidRegistrar,
+  X509Module,
 } from '@credo-ts/core'
 import {
   DidCommAutoAcceptCredential,
@@ -149,6 +150,12 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
     // pushNotificationsFcm: new PushNotificationsFcmModule(),
     // pushNotificationsApns: new PushNotificationsApnsModule(),
     openid4vc: new OpenId4VcModule({}),
+    x509: new X509Module({
+      // Trust the issuer certificate chain embedded in the mdoc at verification time.
+      // Replace with pinned root CA PEM strings for production deployments.
+      getTrustedCertificatesForVerification: async (_agentContext: any, { certificateChain }: any) =>
+        certificateChain.map((cert: any) => cert.toString('pem')),
+    }),
     dids: new DidsModule({
       resolvers: [
         new WebVhDidResolver(),
@@ -178,7 +185,7 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
     signing: new SigningModule(),
     // vaults: excluded — WASM + import.meta incompatible with Metro
     poe: new PoeModule(),
-    openbadges: new OpenBadgesModule(),
+    openbadges: new OpenBadgesModule({}),
   }
 }
 

@@ -14,11 +14,13 @@ import {
   W3cCredentialRecord,
   W3cV2CredentialRecord,
 } from '@credo-ts/core'
+import { EddsaRdfc2022Cryptosuite } from '@ajna-inc/openbadges'
 import {
   extractOpenId4VcCredentialMetadata,
   setOpenId4VcCredentialMetadata,
   temporaryMetaVanillaObject,
 } from './metadata'
+import { installJsonLdRnLoader } from './jsonldRnPolyfill'
 import {
   receiveAnonCredsCredentialFromOffer,
   type AnonCredsOidcResult,
@@ -276,6 +278,80 @@ export const receiveCredentialFromOpenId4VciOffer = async ({
     temporaryMetaVanillaObject.notification = {
       notificationId: firstCredential.notificationId,
       metadata: resolvedCredentialOffer.metadata,
+    }
+  }
+
+  if (record instanceof W3cV2CredentialRecord) {
+    // W3cV2CredentialRecord proof integrity is verified by the Credo framework
+    // during requestCredentials. Our custom eddsa-rdfc-2022 check below applies
+    // only to the legacy W3cCredentialRecord path.
+    agent.config.logger.warn(
+      'Received W3cV2CredentialRecord — DataIntegrityProof verified by Credo only; custom eddsa-rdfc-2022 check skipped.'
+    )
+  }
+
+  if (record instanceof W3cCredentialRecord) {
+    const ldpCredential = record.firstCredential as any
+    const proof = ldpCredential?.proof
+    const rawProof = Array.isArray(proof) ? proof[0] : proof
+
+    const proofType = Array.isArray(proof) ? proof[0]?.type : proof?.type
+    if (proofType === 'DataIntegrityProof' && rawProof?.cryptosuite === 'eddsa-rdfc-2022') {
+      if (!rawProof.verificationMethod) {
+        throw new Error('DataIntegrityProof: missing verificationMethod in proof')
+      }
+
+      // Fix 1: verificationMethod DID must match the credential issuer
+      const vmDid = rawProof.verificationMethod.split('#')[0]
+      const credentialIssuer =
+        typeof ldpCredential.issuer === 'string' ? ldpCredential.issuer : ldpCredential.issuer?.id
+      if (!credentialIssuer || vmDid !== credentialIssuer) {
+        throw new Error(
+          `DataIntegrityProof: verificationMethod DID (${vmDid}) does not match credential issuer (${credentialIssuer})`
+        )
+      }
+
+      // Fix 2: proof purpose must be assertionMethod
+      if (rawProof.proofPurpose && rawProof.proofPurpose !== 'assertionMethod') {
+        throw new Error(
+          `DataIntegrityProof: invalid proofPurpose "${rawProof.proofPurpose}", expected "assertionMethod"`
+        )
+      }
+
+      const didDocument = await agent.dids.resolveDidDocument(vmDid)
+
+      // Fix 2 (cont): verificationMethod must be listed under assertionMethod in the DID document
+      const assertionMethods: string[] = (didDocument.assertionMethod ?? []).map((am: any) =>
+        typeof am === 'string' ? am : am?.id
+      )
+      if (!assertionMethods.includes(rawProof.verificationMethod)) {
+        throw new Error(
+          `DataIntegrityProof: verificationMethod "${rawProof.verificationMethod}" is not listed under assertionMethod in the issuer DID document`
+        )
+      }
+
+      const vm = didDocument.dereferenceVerificationMethod(rawProof.verificationMethod) as any
+      // Prefer publicKeyMultibase; fall back to fingerprint for did:key Ed25519 VMs
+      const publicKeyMultibase: string | undefined = vm?.publicKeyMultibase
+
+      if (!publicKeyMultibase) {
+        throw new Error(`DataIntegrityProof: cannot resolve publicKeyMultibase for ${rawProof.verificationMethod}`)
+      }
+
+      installJsonLdRnLoader()
+
+      const credentialJson = ldpCredential?.jsonCredential ?? ldpCredential
+      const suite = new EddsaRdfc2022Cryptosuite()
+      const result = await suite.verify({
+        document: credentialJson,
+        proof: rawProof,
+        publicKeyMultibase,
+        useNetworkContexts: true,
+      })
+
+      if (!result.verified) {
+        throw new Error(`DataIntegrityProof verification failed (eddsa-rdfc-2022): ${(result as any).error ?? 'invalid signature'}`)
+      }
     }
   }
 

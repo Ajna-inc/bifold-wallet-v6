@@ -24,6 +24,7 @@ import {
   ensureCredentialMetadata,
   getCredentialIdentifiers,
   toImageSource,
+  formatAttrLabel,
 } from '../../utils/credential'
 import { formatTime, useCredentialConnectionLabel } from '../../utils/helpers'
 import { testIdWithKey } from '../../utils/testable'
@@ -540,20 +541,42 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Attributes</Text>
             <View style={styles.infoCard}>
-              <Text style={styles.attributesGroupLabel}>Credential attributes</Text>
               {displayAttributes.map((attr, index) => (
                 <View
                   key={`${attr.name}-${index}`}
-                  style={[styles.attributeRow, index === displayAttributes.length - 1 && { borderBottomWidth: 0 }]}
+                  style={[styles.attributeRow, index === 0 && { borderTopWidth: 0 }]}
                   testID={testIdWithKey(`Attribute-${attr.name}`)}
                 >
-                  <Text style={styles.attributeLabel}>{attr.label}: </Text>
-                  <Text style={styles.attributeValue}>{attr.value || '-'}</Text>
+                  <Text style={styles.attributeLabel}>{formatAttrLabel(attr.label)}</Text>
+                  <Text style={styles.attributeValue} numberOfLines={3}>{attr.value || '-'}</Text>
                 </View>
               ))}
             </View>
           </View>
         )}
+
+        {/* Details Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{'Details'}</Text>
+          <View style={styles.infoCard}>
+            <View style={[styles.attributeRow, { borderTopWidth: 0 }]}>
+              <Text style={styles.attributeLabel}>Format</Text>
+              <Text style={styles.attributeValue}>AnonCreds</Text>
+            </View>
+            {credential?.createdAt && (
+              <View style={styles.attributeRow}>
+                <Text style={styles.attributeLabel}>Issued</Text>
+                <Text style={styles.attributeValue}>{formatIssuedDate(credential.createdAt)}</Text>
+              </View>
+            )}
+            <View style={styles.attributeRow}>
+              <Text style={styles.attributeLabel}>Status</Text>
+              <Text style={[styles.attributeValue, { color: isRevoked ? palette.danger : palette.success }]}>
+                {isRevoked ? `Revoked${revocationDate ? ` · ${revocationDate}` : ''}` : '✓ Active'}
+              </Text>
+            </View>
+          </View>
+        </View>
 
         {/* Issuer Section */}
         <View style={styles.section}>
@@ -739,29 +762,26 @@ const styles = StyleSheet.create({
     color: palette.muted,
     lineHeight: 20,
   },
-  attributesGroupLabel: {
-    ...typography.bodyBold,
-    color: palette.text,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.sm,
-  },
   attributeRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.outline,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: palette.outline,
+    gap: spacing.md,
   },
   attributeLabel: {
-    ...typography.bodyBold,
-    color: palette.text,
+    ...typography.caption,
+    color: palette.muted,
+    flex: 1,
   },
   attributeValue: {
     ...typography.body,
-    color: palette.muted,
-    flexShrink: 1,
+    color: palette.text,
+    flex: 2,
+    textAlign: 'right',
   },
   issuerCard: {
     flexDirection: 'row',

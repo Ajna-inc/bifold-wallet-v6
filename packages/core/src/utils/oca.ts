@@ -10,6 +10,7 @@ import {
 } from '@bifold/oca/build/legacy'
 import { W3cCredentialDisplay } from '../modules/openid/types'
 import { BrandingOverlay } from '@bifold/oca'
+import { flattenAttributes } from './credential'
 
 export type FieldExt = {
   field: Attribute
@@ -63,15 +64,16 @@ export const getAttributeField = (display: W3cCredentialDisplay, searchKey: stri
 export const buildFieldsFromW3cCredsCredential = (
   display: W3cCredentialDisplay,
   filterByAttributes?: string[]
-): Array<Field> => {
-  return (
-    Object.entries(display.attributes)
-      .filter(([key]) => key !== 'id' && key !== 'sub' && key !== 'status')
-      .map(([key]) => getAttributeField(display, key))
-      .filter((field) => field !== undefined)
-      .filter((field: FieldExt) => (filterByAttributes ? filterByAttributes.includes(field.attribute_name) : true))
-      .map((fld) => fld.field) || []
-  )
+): Array<Attribute> => {
+  const skipTopLevelKeys = new Set(['id', 'sub', 'status'])
+  const flatEntries = flattenAttributes(display.attributes as Record<string, unknown>)
+  return flatEntries
+    .filter(({ name }) => {
+      const topKey = name.split('.')[0].replace(/\[\d+\]/g, '')
+      return !skipTopLevelKeys.has(topKey)
+    })
+    .filter(({ name }) => (filterByAttributes ? filterByAttributes.includes(name) : true))
+    .map(({ name, value }) => new Attribute({ name, value: value || null }))
 }
 
 export const buildFieldsFromAnonCredsCredential = (credential: DidCommCredentialExchangeRecord): Array<Field> => {

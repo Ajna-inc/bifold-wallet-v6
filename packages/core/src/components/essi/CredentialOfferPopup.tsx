@@ -73,7 +73,7 @@ export const CredentialOfferPopup: React.FC<Props> = ({ credentialRecordId, mode
         if (connId) {
           try {
             const conn: any = await (agent as any).connections.getById(connId)
-            const name = getConnectionName(conn as any, undefined)
+            const name = getConnectionName(conn as any, {})
             setIssuerName(name && !/^[0-9a-f-]{36}$/i.test(name) ? name : (conn?.theirLabel || ''))
           } catch { /* ignore */ }
         }

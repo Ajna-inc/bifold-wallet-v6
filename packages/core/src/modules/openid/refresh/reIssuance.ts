@@ -66,7 +66,7 @@ export async function reissueCredentialWithAccessToken({
     clientId,
     credentialConfigurationIds: [credentialConfigurationId],
     verifyCredentialStatus: false, // you’ll check after storing
-    allowedProofOfPossessionSignatureAlgorithms: ['EdDSA', 'ES256'],
+    allowedProofOfPossessionSignatureAlgorithms: ['EdDSA', 'Ed25519', 'ES256'],
     credentialBindingResolver: async (opts: OpenId4VciCredentialBindingOptions) => {
       return customCredentialBindingResolver({
         agent,

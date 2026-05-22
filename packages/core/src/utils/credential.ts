@@ -262,3 +262,59 @@ export function getEffectiveCredentialName(credential: DidCommCredentialExchange
   // 4. Return default fallback
   return fallbackDefaultCredentialNameValue
 }
+
+const SKIP_ATTR_KEYS = new Set(['@context'])
+
+function isSkippableAttr(key: string, value: unknown): boolean {
+  if (SKIP_ATTR_KEYS.has(key)) return true
+  if (key === 'type' && Array.isArray(value) && value.every((v) => typeof v === 'string')) return true
+  if (key === 'id' && typeof value === 'string' && (value.startsWith('urn:') || value.startsWith('did:'))) return true
+  return false
+}
+
+export function flattenAttributes(
+  obj: Record<string, unknown>,
+  prefix = ''
+): Array<{ name: string; value: string }> {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return []
+  const result: Array<{ name: string; value: string }> = []
+
+  for (const [key, value] of Object.entries(obj)) {
+    const fullKey = prefix ? `${prefix}.${key}` : key
+    if (isSkippableAttr(key, value)) continue
+    if (value === null || value === undefined) continue
+
+    if (Array.isArray(value)) {
+      const allPrimitive = value.every((v) => typeof v !== 'object' || v === null)
+      if (allPrimitive) {
+        const str = value.filter((v) => v !== null && v !== undefined && v !== '').join(', ')
+        if (str) result.push({ name: fullKey, value: str })
+      } else if (value.length === 1 && typeof value[0] === 'object' && value[0] !== null) {
+        result.push(...flattenAttributes(value[0] as Record<string, unknown>, fullKey))
+      } else {
+        value.forEach((item, i) => {
+          if (typeof item === 'object' && item !== null) {
+            result.push(...flattenAttributes(item as Record<string, unknown>, `${fullKey}[${i}]`))
+          } else if (item !== null && item !== undefined) {
+            result.push({ name: `${fullKey}[${i}]`, value: String(item) })
+          }
+        })
+      }
+    } else if (typeof value === 'object') {
+      result.push(...flattenAttributes(value as Record<string, unknown>, fullKey))
+    } else {
+      result.push({ name: fullKey, value: String(value) })
+    }
+  }
+
+  return result
+}
+
+export function formatAttrLabel(key: string): string {
+  const lastPart = (key.split('.').pop() ?? key).replace(/\[\d+\]/g, '')
+  return lastPart
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/^./, (s) => s.toUpperCase())
+    .trim()
+}

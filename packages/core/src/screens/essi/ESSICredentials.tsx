@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Animated, Dimensions, LayoutAnimation, Platform, UIManager, View, Text, StyleSheet, Pressable, FlatList, Image, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native'
+import { Animated, Dimensions, ImageBackground, LayoutAnimation, Platform, SectionList, UIManager, View, Text, StyleSheet, Pressable, FlatList, Image, ScrollView, TouchableOpacity, useWindowDimensions } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
@@ -18,7 +18,8 @@ import { palette, radius, spacing, typography } from '../../theme/essi'
 import { useCredentialFavorites } from '../../hooks/useCredentialFavorites'
 import { Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
-import { getEffectiveCredentialName, ensureCredentialMetadata, getCredentialIdentifiers, toImageSource } from '../../utils/credential'
+import { getEffectiveCredentialName, ensureCredentialMetadata, getCredentialIdentifiers, toImageSource, formatAttrLabel } from '../../utils/credential'
+import { buildFieldsFromW3cCredsCredential } from '../../utils/oca'
 import { TOKENS, useServices } from '../../container-api'
 import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredentialRecordProvider'
 import { OpenIDCredentialType } from '../../modules/openid/types'
@@ -30,6 +31,54 @@ import { useSvgTemplate } from '../../hooks/useSvgTemplate'
 interface CredentialAttribute {
   name: string
   value: string
+}
+
+const CATEGORY_TABS = [
+  { key: 'all', label: 'All' },
+  { key: 'identity', label: 'IDs' },
+  { key: 'education', label: 'Education' },
+  { key: 'payments', label: 'Payments' },
+  { key: 'work', label: 'Work' },
+  { key: 'other', label: 'Other' },
+] as const
+
+type CredentialCategory = (typeof CATEGORY_TABS)[number]['key']
+
+const CATEGORY_SECTION_LABELS: Record<Exclude<CredentialCategory, 'all'>, string> = {
+  identity: 'IDENTITY',
+  education: 'EDUCATION',
+  payments: 'PAYMENTS',
+  work: 'WORK',
+  other: 'OTHER',
+}
+
+const IDENTITY_RE = /\b(id|identity|national|passport|driver|licen[sc]e|government|aadhaar|pan|voter|birth|residence|permit)\b/i
+const EDUCATION_RE = /\b(educat|diploma|degree|certif|course|academic|student|badge|university|college|school|training|transcript|achievement|openbadge)\b/i
+const PAYMENTS_RE = /\b(payment|financ|bank|card|insur|credit|debit|loyalty|reward)\b/i
+const WORK_RE = /\b(employ|work|job|profession|staff|employee|occupation|trade|skill|member)\b/i
+
+type AnyCredential = CredentialExchangeRecord | W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+
+function getCredentialCategory(item: AnyCredential, credData?: { name?: string }): Exclude<CredentialCategory, 'all'> {
+  const texts: string[] = []
+  if (item instanceof W3cCredentialRecord || item instanceof SdJwtVcRecord || item instanceof MdocRecord) {
+    try {
+      const display = getCredentialForDisplay(item as any)
+      if (display?.display?.name) texts.push(display.display.name)
+    } catch {}
+    const types = (item as any).credential?.type as string[] | undefined
+    if (Array.isArray(types)) texts.push(...types)
+    const vct = (item as any).vct || ''
+    if (vct) texts.push(vct)
+  } else {
+    if (credData?.name) texts.push(credData.name)
+  }
+  const combined = texts.join(' ')
+  if (IDENTITY_RE.test(combined)) return 'identity'
+  if (EDUCATION_RE.test(combined)) return 'education'
+  if (PAYMENTS_RE.test(combined)) return 'payments'
+  if (WORK_RE.test(combined)) return 'work'
+  return 'other'
 }
 
 // Issuer name mapping for demo credentials
@@ -546,6 +595,68 @@ const essiStyles = StyleSheet.create({
     shadowRadius: 16,
     elevation: 10,
   },
+  categoryTabs: {
+    flexGrow: 0,
+    marginBottom: spacing.sm,
+  },
+  categoryTabsContent: {
+    paddingHorizontal: spacing.gutter,
+    gap: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: palette.surface3,
+    borderWidth: 1,
+    borderColor: palette.outline,
+  },
+  categoryChipActive: {
+    backgroundColor: palette.primary,
+    borderColor: palette.primary,
+  },
+  categoryChipText: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: palette.textMuted as string,
+  },
+  categoryChipTextActive: {
+    color: '#fff',
+  },
+  categoryChipBadge: {
+    backgroundColor: palette.outline,
+    borderRadius: 10,
+    minWidth: 18,
+    height: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  categoryChipBadgeActive: {
+    backgroundColor: 'rgba(255,255,255,0.25)',
+  },
+  categoryChipBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: palette.textMuted as string,
+  },
+  categoryChipBadgeTextActive: {
+    color: '#fff',
+  },
+  sectionHeader: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1,
+    color: palette.textMuted as string,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.xs,
+  },
 })
 
 const ESSICredentials: React.FC = () => {
@@ -558,6 +669,7 @@ const ESSICredentials: React.FC = () => {
   const [credentialData, setCredentialData] = useState<Record<string, CredentialData>>({})
   const { toggleFavorite, isFavorite, viewType, setViewType } = useCredentialFavorites()
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null)
+  const [selectedCategory, setSelectedCategory] = useState<CredentialCategory>('all')
   const {
     openIdState: { w3cCredentialRecords, sdJwtVcRecords, mdocVcRecords },
   } = useOpenIDCredentials()
@@ -613,6 +725,31 @@ const ESSICredentials: React.FC = () => {
     () => allCredentials.filter((c) => !isFavorite(c.id)),
     [allCredentials, isFavorite]
   )
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<CredentialCategory, number> = { all: nonFavoriteCredentials.length, identity: 0, education: 0, payments: 0, work: 0, other: 0 }
+    for (const item of nonFavoriteCredentials) {
+      const cat = getCredentialCategory(item, credentialData[item.id])
+      counts[cat]++
+    }
+    return counts
+  }, [nonFavoriteCredentials, credentialData])
+
+  const filteredCredentials = useMemo(() => {
+    if (selectedCategory === 'all') return nonFavoriteCredentials
+    return nonFavoriteCredentials.filter((item) => getCredentialCategory(item, credentialData[item.id]) === selectedCategory)
+  }, [nonFavoriteCredentials, selectedCategory, credentialData])
+
+  const credentialSections = useMemo(() => {
+    if (selectedCategory !== 'all') return []
+    const groups: Record<Exclude<CredentialCategory, 'all'>, AnyCredential[]> = { identity: [], education: [], payments: [], work: [], other: [] }
+    for (const item of nonFavoriteCredentials) {
+      groups[getCredentialCategory(item, credentialData[item.id])].push(item)
+    }
+    return (['identity', 'education', 'payments', 'work', 'other'] as const)
+      .filter((key) => groups[key].length > 0)
+      .map((key) => ({ title: CATEGORY_SECTION_LABELS[key], data: groups[key] }))
+  }, [nonFavoriteCredentials, selectedCategory, credentialData])
 
   // Ensure metadata is loaded for all credentials and resolve names + attributes
   useEffect(() => {
@@ -725,15 +862,6 @@ const ESSICredentials: React.FC = () => {
         let credName = display?.display?.name || ''
         let issuer = display?.display?.issuer?.name || ''
         let bgColor = display?.display?.backgroundColor || palette.accent
-        const attrs: Array<{name: string; value: string}> = []
-
-        // Extract from display attributes
-        if (display?.attributes) {
-          for (const [k, v] of Object.entries(display.attributes)) {
-            if (v && typeof v === 'object' && 'value' in v) attrs.push({ name: k, value: String((v as any).value) })
-            else if (typeof v === 'string') attrs.push({ name: k, value: v })
-          }
-        }
 
         // OpenBadge fallback — extract from credential data
         if (!credName) {
@@ -744,26 +872,63 @@ const ESSICredentials: React.FC = () => {
           if (Array.isArray(types) && types.includes('OpenBadgeCredential')) {
             credName = achievement?.name || 'Badge'
             bgColor = '#6366f1'
-            if (achievement?.description) attrs.push({ name: 'Description', value: achievement.description })
           } else {
             credName = credData?.name || 'Credential'
           }
           issuer = issuer || credData?.issuer?.name || (typeof credData?.issuer === 'string' ? '' : credData?.issuer?.id) || ''
         }
         const pressHandler = onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: credType }))
+        const previewFields = display ? buildFieldsFromW3cCredsCredential(display).slice(0, 2) : []
+        const cardWidth = Dimensions.get('window').width - spacing.lg * 2
+        const openIdCardHeight = cardWidth * 0.55
+        const bgImageUri = display?.display?.backgroundImage?.url
+
         return (
-          <Pressable style={[styles.credentialCard, { backgroundColor: bgColor, borderColor: 'transparent', minHeight: 180 }]} onPress={pressHandler}>
-            <View style={{ flex: 1, justifyContent: 'space-between' }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <Text style={{ fontSize: 11, color: '#fff', opacity: 0.8, fontWeight: '500' }}>{issuer}</Text>
-                <ESSIIcon name="chevron-right" size={16} color="rgba(255,255,255,0.6)" />
-              </View>
-              <View>
-                <Text style={{ fontSize: 18, fontWeight: '700', color: '#fff', marginBottom: 4 }}>{credName}</Text>
-                {attrs.slice(0, 2).map((a, i) => (
-                  <Text key={i} style={{ fontSize: 12, color: '#fff', opacity: 0.75 }}>{a.name}: {a.value}</Text>
-                ))}
-              </View>
+          <Pressable
+            style={[
+              styles.credentialCard,
+              {
+                backgroundColor: bgColor,
+                borderColor: 'transparent',
+                height: openIdCardHeight,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 4 },
+                shadowOpacity: 0.3,
+                shadowRadius: 8,
+                elevation: 5,
+                overflow: 'hidden',
+              },
+            ]}
+            onPress={pressHandler}
+          >
+            {bgImageUri && (
+              <ImageBackground
+                source={{ uri: bgImageUri }}
+                style={StyleSheet.absoluteFill}
+                imageStyle={{ borderRadius: radius.lg }}
+              >
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: radius.lg }]} />
+              </ImageBackground>
+            )}
+            {/* Card Header */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+              <Text style={{ fontSize: 11, color: '#fff', opacity: 0.8, fontWeight: '600', letterSpacing: 0.5 }} numberOfLines={1}>
+                {issuer.toUpperCase()}
+              </Text>
+              <ESSIIcon name="chevron-right" size={16} color="rgba(255,255,255,0.6)" />
+            </View>
+            {/* Card Body */}
+            <View style={{ flex: 1 }} />
+            {/* Card Footer */}
+            <View>
+              <Text style={{ fontSize: 20, fontWeight: '700', color: '#fff', marginBottom: 6 }} numberOfLines={2}>
+                {credName}
+              </Text>
+              {previewFields.map((field, i) => (
+                <Text key={i} style={{ fontSize: 12, color: '#fff', opacity: 0.75 }}>
+                  {field.label ?? formatAttrLabel(String(field.name ?? ''))}: {String(field.value ?? '')}
+                </Text>
+              ))}
             </View>
           </Pressable>
         )
@@ -868,7 +1033,7 @@ const ESSICredentials: React.FC = () => {
   )
 
   const renderStackView = () => {
-    const items = nonFavoriteCredentials
+    const items = filteredCredentials
     return (
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={essiStyles.stackContent}>
         {items.map((item, index) => {
@@ -911,6 +1076,36 @@ const ESSICredentials: React.FC = () => {
     </View>
   )
 
+  const renderCategoryTabs = () => (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={essiStyles.categoryTabsContent}
+      style={essiStyles.categoryTabs}
+    >
+      {CATEGORY_TABS.filter((tab) => tab.key === 'all' || categoryCounts[tab.key] > 0).map((tab) => {
+        const isActive = selectedCategory === tab.key
+        const count = categoryCounts[tab.key]
+        return (
+          <TouchableOpacity
+            key={tab.key}
+            style={[essiStyles.categoryChip, isActive && essiStyles.categoryChipActive]}
+            onPress={() => setSelectedCategory(tab.key)}
+          >
+            <Text style={[essiStyles.categoryChipText, isActive && essiStyles.categoryChipTextActive]}>
+              {tab.label}
+            </Text>
+            <View style={[essiStyles.categoryChipBadge, isActive && essiStyles.categoryChipBadgeActive]}>
+              <Text style={[essiStyles.categoryChipBadgeText, isActive && essiStyles.categoryChipBadgeTextActive]}>
+                {count}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )
+      })}
+    </ScrollView>
+  )
+
   return (
     <ESSIScreen
       testID={testIdWithKey('Credentials')}
@@ -918,7 +1113,7 @@ const ESSICredentials: React.FC = () => {
     >
       <ESSIPageTitle
         title="Wallet"
-        subtitle={`${allCredentials.length} credentials`}
+        subtitle={`${allCredentials.length} credential${allCredentials.length !== 1 ? 's' : ''}`}
         right={
           <View style={essiStyles.headerRight}>
             <ESSITopIconButton icon="search" onPress={() => {}} />
@@ -930,12 +1125,32 @@ const ESSICredentials: React.FC = () => {
       />
       {allCredentials.length > 0 ? (
         <View style={{ flex: 1 }}>
+          {renderCategoryTabs()}
           {renderFavoritesCarousel()}
           {viewType === 'stack' ? (
             renderStackView()
+          ) : selectedCategory === 'all' ? (
+            <SectionList
+              sections={credentialSections}
+              keyExtractor={(item) => {
+                if (item instanceof W3cCredentialRecord) return `w3c-${item.id}`
+                if (item instanceof SdJwtVcRecord) return `sdjwt-${item.id}`
+                if (item instanceof MdocRecord) return `mdoc-${item.id}`
+                return `anon-${item.id}`
+              }}
+              renderItem={renderCredentialItem}
+              renderSectionHeader={({ section }) => (
+                <Text style={essiStyles.sectionHeader}>{section.title}</Text>
+              )}
+              contentContainerStyle={styles.listContainer}
+              showsVerticalScrollIndicator={false}
+              SectionSeparatorComponent={() => <View style={{ height: spacing.xs }} />}
+              ItemSeparatorComponent={() => <View style={styles.separator} />}
+              stickySectionHeadersEnabled={false}
+            />
           ) : (
             <FlatList
-              data={nonFavoriteCredentials}
+              data={filteredCredentials}
               renderItem={renderCredentialItem}
               keyExtractor={(item) => {
                 if (item instanceof W3cCredentialRecord) return `w3c-${item.id}`
@@ -946,6 +1161,11 @@ const ESSICredentials: React.FC = () => {
               contentContainerStyle={styles.listContainer}
               showsVerticalScrollIndicator={false}
               ItemSeparatorComponent={() => <View style={styles.separator} />}
+              ListEmptyComponent={
+                <View style={styles.emptyContainer}>
+                  <Text style={{ color: palette.textMuted as string, textAlign: 'center' }}>No credentials in this category</Text>
+                </View>
+              }
             />
           )}
         </View>

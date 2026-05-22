@@ -517,18 +517,25 @@ export function getCredentialForDisplay(
       holder: firstCredential.credentialSubjectIds[0],
       issuer: firstCredential.issuerId,
       type: firstCredential.type[firstCredential.type.length - 1],
-      issuedAt: formatDate(new Date(firstCredential.issuanceDate)),
-      validUntil: firstCredential.expirationDate
-        ? formatDate(new Date(firstCredential.expirationDate))
+      // VC v2 credentials use validFrom instead of issuanceDate
+      issuedAt: firstCredential.issuanceDate
+        ? formatDate(new Date(firstCredential.issuanceDate))
+        : (firstCredential as any).validFrom
+        ? formatDate(new Date((firstCredential as any).validFrom))
         : undefined,
-      validFrom: undefined,
+      validUntil: (firstCredential.expirationDate || (firstCredential as any).validUntil)
+        ? formatDate(new Date(firstCredential.expirationDate ?? (firstCredential as any).validUntil))
+        : undefined,
+      validFrom: (firstCredential as any).validFrom
+        ? formatDate(new Date((firstCredential as any).validFrom))
+        : undefined,
     } satisfies CredentialMetadata,
     claimFormat: firstCredential.claimFormat,
-    validUntil: firstCredential.expirationDate
-      ? new Date(firstCredential.expirationDate)
+    validUntil: (firstCredential.expirationDate || (firstCredential as any).validUntil)
+      ? new Date(firstCredential.expirationDate ?? (firstCredential as any).validUntil)
       : undefined,
-    validFrom: firstCredential.issuanceDate
-      ? new Date(firstCredential.issuanceDate)
+    validFrom: (firstCredential.issuanceDate || (firstCredential as any).validFrom)
+      ? new Date(firstCredential.issuanceDate ?? (firstCredential as any).validFrom)
       : undefined,
     credentialSubject: openId4VcMetadata?.credential.credential_subject,
   }

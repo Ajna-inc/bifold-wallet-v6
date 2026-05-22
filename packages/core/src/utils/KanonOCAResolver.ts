@@ -59,7 +59,6 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
         const kanonBundle = await this.fetchKanonOCA(credDefId, params.language)
         if (kanonBundle) {
           this.cachedOverlays.set(credDefId, kanonBundle)
-          this.persistCache()
           return kanonBundle
         }
       } catch (error) {
@@ -327,7 +326,6 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
         const kanonBundle = await this.fetchKanonOCA(credDefId, params.language)
         if (kanonBundle) {
           this.cachedOverlays.set(credDefId, kanonBundle)
-          this.persistCache()
           return this.processBundle(kanonBundle, params)
         }
       } catch (error) {

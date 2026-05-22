@@ -1,19 +1,15 @@
 import { useMemo } from 'react'
 import { useStore } from '../contexts/store'
 import { DispatchAction } from '../contexts/reducers/store'
-import { palette as darkPalette, lightPalette } from '../theme/essi'
-import type { ESSIPalette } from '../theme/essi'
+import { palette } from '../theme/essi'
 
-export type { ESSIPalette }
+export type ESSIPalette = typeof palette
 
 export function useTheme(): { isDark: boolean; palette: ESSIPalette; toggleTheme: () => void } {
   const [store, dispatch] = useStore()
   const isDark = store.preferences.theme !== 'light'
 
-  const p = useMemo<ESSIPalette>(
-    () => (isDark ? (darkPalette as unknown as ESSIPalette) : lightPalette),
-    [isDark]
-  )
+  const p = useMemo<ESSIPalette>(() => palette, [])
 
   const toggleTheme = useMemo(
     () => () => dispatch({ type: DispatchAction.SET_THEME, payload: [isDark ? 'light' : 'dark'] }),

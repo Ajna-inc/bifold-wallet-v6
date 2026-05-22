@@ -280,7 +280,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         // Remove the stale SQLite file and recreate the agent from scratch.
         if (errMsg.includes('already exists')) {
           logger.warn('[AgentSetup] Store already exists from previous install, removing stale DB and retrying...')
-          const walletDir = `${agentDependencies.FileSystem.dataPath}/wallet/${walletSecret.id}`
+          const walletDir = `${new agentDependencies.FileSystem().dataPath}/wallet/${walletSecret.id}`
           const dbPath = `${walletDir}/sqlite.db`
           // First try Askar's clean removal (closes any open handles + drops file)
           try {

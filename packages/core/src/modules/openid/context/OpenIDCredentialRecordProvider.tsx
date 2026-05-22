@@ -122,7 +122,7 @@ const isW3cV2CredentialRecord = (record: W3cV2CredentialRecord) => {
 }
 
 const isSdJwtCredentialRecord = (record: SdJwtVcRecord) => {
-  return 'compactSdJwtVc' in record
+  return record instanceof SdJwtVcRecord
 }
 
 const filterW3CCredentialsOnly = (credentials: W3cCredentialRecord[]) => {

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, Alert } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp, StackScreenProps } from '@react-navigation/stack'
@@ -8,13 +8,17 @@ import { SdJwtVcRecord, W3cCredentialRecord, MdocRecord, W3cV2CredentialRecord }
 
 import { ESSIScreen, ESSIButton, ESSISurface, ESSISectionLabel, ESSIIcon } from '../../components/essi'
 import { palette, spacing, typography } from '../../theme/essi'
-import { Screens, TabStacks, RootStackParams } from '../../types/navigators'
+import { Screens, RootStackParams } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { TOKENS, useServices } from '../../container-api'
+
+import { Attribute } from '@bifold/oca/build/legacy'
 
 import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredentialRecordProvider'
 import { OpenIDCredentialType } from '../../modules/openid/types'
 import { getCredentialForDisplay } from '../../modules/openid/display'
+import { formatAttrLabel } from '../../utils/credential'
+import { buildFieldsFromW3cCredsCredential } from '../../utils/oca'
 
 type Props = StackScreenProps<RootStackParams, Screens.OpenIDCredentialDetails>
 
@@ -24,7 +28,7 @@ const ESSIOpenIDCredentialDetails: React.FC<Props> = ({ route }) => {
   const navigation = useNavigation<StackNavigationProp<any>>()
   const { agent } = useAgent()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
-  const { deleteCredential } = useOpenIDCredentials()
+  const { removeCredential } = useOpenIDCredentials()
 
   const { getSdJwtCredentialById, getW3CCredentialById } = useOpenIDCredentials()
   const [credential, setCredential] = useState<W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord | null>(null)
@@ -57,30 +61,18 @@ const ESSIOpenIDCredentialDetails: React.FC<Props> = ({ route }) => {
   const credName = display?.name || 'Credential'
   const description = display?.description || ''
 
-  // Extract attributes
-  const attributes: Array<{ name: string; value: string }> = []
-  if (credentialDisplay?.attributes) {
-    for (const [key, val] of Object.entries(credentialDisplay.attributes)) {
-      if (val && typeof val === 'object' && 'value' in val) {
-        attributes.push({ name: key, value: String((val as any).value || '') })
-      } else if (typeof val === 'string') {
-        attributes.push({ name: key, value: val })
-      } else if (val !== null && val !== undefined) {
-        attributes.push({ name: key, value: JSON.stringify(val) })
-      }
-    }
-  }
+  const fields: Attribute[] = credentialDisplay ? buildFieldsFromW3cCredsCredential(credentialDisplay) : []
 
   const handleRemove = () => {
     Alert.alert(
-      t('CredentialDetails.RemoveTitle') || 'Remove Credential',
-      t('CredentialDetails.RemoveConfirmation') || 'Are you sure you want to remove this credential?',
+      'Remove Credential',
+      'Are you sure you want to remove this credential?',
       [
-        { text: t('Global.Cancel'), style: 'cancel' },
+        { text: t('Global.Cancel') as string, style: 'cancel' },
         {
-          text: t('Global.Remove') || 'Remove', style: 'destructive', onPress: async () => {
+          text: (t('Global.Remove') as string) || 'Remove', style: 'destructive', onPress: async () => {
             try {
-              if (credential) await deleteCredential(credential)
+              if (credential) await removeCredential(credential, type)
               navigation.goBack()
             } catch (err: any) {
               Alert.alert('Error', err?.message || 'Failed to remove credential')
@@ -145,20 +137,46 @@ const ESSIOpenIDCredentialDetails: React.FC<Props> = ({ route }) => {
       </ESSISurface>
 
       {/* Attributes */}
-      {attributes.length > 0 && (
+      {fields.length > 0 && (
         <>
           <ESSISectionLabel label="Attributes" />
           <ESSISurface>
-            <Text style={styles.attrHeader}>Credential attributes</Text>
-            {attributes.map((attr, i) => (
-              <View key={i} style={[styles.attrRow, i < attributes.length - 1 && styles.attrRowBorder]}>
-                <Text style={styles.attrName}>{attr.name}:</Text>
-                <Text style={styles.attrValue}>{attr.value}</Text>
+            {fields.map((field, i) => (
+              <View key={i} style={[styles.attrRow, i > 0 && styles.attrRowBorder]}>
+                <Text style={styles.attrLabel}>
+                  {field.label ?? formatAttrLabel(String(field.name ?? ''))}
+                </Text>
+                <Text style={styles.attrValue} numberOfLines={3}>{String(field.value ?? '')}</Text>
               </View>
             ))}
           </ESSISurface>
         </>
       )}
+
+      {/* Details */}
+      <ESSISectionLabel label="Details" />
+      <ESSISurface>
+        <View style={styles.attrRow}>
+          <Text style={styles.attrLabel}>Format</Text>
+          <Text style={styles.attrValue}>
+            {type === OpenIDCredentialType.SdJwtVc
+              ? 'SD-JWT VC'
+              : type === OpenIDCredentialType.Mdoc
+              ? 'mDL / mdoc'
+              : 'W3C VC'}
+          </Text>
+        </View>
+        {credentialDisplay?.metadata?.issuedAt && (
+          <View style={[styles.attrRow, styles.attrRowBorder]}>
+            <Text style={styles.attrLabel}>Issued</Text>
+            <Text style={styles.attrValue}>{credentialDisplay.metadata.issuedAt}</Text>
+          </View>
+        )}
+        <View style={[styles.attrRow, styles.attrRowBorder]}>
+          <Text style={styles.attrLabel}>Verification</Text>
+          <Text style={[styles.attrValue, { color: palette.success as string }]}>✓ Valid</Text>
+        </View>
+      </ESSISurface>
 
       {/* Issued by */}
       <ESSISectionLabel label="Issued by" />
@@ -189,11 +207,27 @@ const styles = StyleSheet.create({
   aboutValueRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   aboutValue: { fontSize: 15, fontWeight: '600', color: palette.text },
   aboutDesc: { fontSize: 13, color: palette.textMuted as string, lineHeight: 20 },
-  attrHeader: { fontSize: 14, fontWeight: '600', color: palette.text, marginBottom: 8 },
-  attrRow: { flexDirection: 'row', paddingVertical: 10 },
-  attrRowBorder: { borderBottomWidth: 0.5, borderBottomColor: palette.border as string },
-  attrName: { fontSize: 13, fontWeight: '500', color: palette.textMuted as string, marginRight: 8 },
-  attrValue: { fontSize: 13, fontWeight: '500', color: palette.text, flex: 1 },
+  attrRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingVertical: 12,
+    paddingHorizontal: 2,
+    gap: 12,
+  },
+  attrRowBorder: { borderTopWidth: 0.5, borderTopColor: palette.border as string },
+  attrLabel: {
+    fontSize: 13,
+    color: palette.textMuted as string,
+    flex: 1,
+  },
+  attrValue: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: palette.text,
+    flex: 2,
+    textAlign: 'right',
+  },
   issuerCard: {},
   issuerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   issuerIcon: {

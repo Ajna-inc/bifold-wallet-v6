@@ -2,13 +2,13 @@
 // (encryptedPrivateKey/iv/salt) so PKCS#12 import/export from web is
 // byte-identical and round-trips cleanly. Each key is wrapped with
 // PBKDF2(password, salt) → AES-GCM, exactly like the web implementation.
-import { MMKV } from 'react-native-mmkv'
+import { createMMKV, type MMKV } from 'react-native-mmkv'
 import { getSubtle, getRandomBytes } from './webcrypto'
 
 const KEYS_INDEX_NAME = 'signing.keys.index'
 const KEY_PREFIX = 'signing.keys.'
 
-const storage = new MMKV({ id: 'essi-signing-keys' })
+const storage: MMKV = createMMKV({ id: 'essi-signing-keys' })
 
 export interface StoredKeyData {
   id: string
@@ -159,8 +159,8 @@ export const KeyStore = {
     let record: StoredKeyData
     try {
       record = JSON.parse(raw)
-    } catch {
-      return null
+    } catch (e) {
+      throw new Error(`Key record for id "${id}" is corrupted and cannot be read. You may need to re-import the key.`)
     }
     let decryptedJwk: string
     try {
@@ -177,7 +177,7 @@ export const KeyStore = {
   },
 
   deleteKey(id: string): void {
-    storage.delete(KEY_PREFIX + id)
+    storage.remove(KEY_PREFIX + id)
     const ids = readIndex().filter((i) => i !== id)
     writeIndex(ids)
   },
@@ -188,7 +188,7 @@ export const KeyStore = {
 
   clearAll(): void {
     const ids = readIndex()
-    for (const id of ids) storage.delete(KEY_PREFIX + id)
-    storage.delete(KEYS_INDEX_NAME)
+    for (const id of ids) storage.remove(KEY_PREFIX + id)
+    storage.remove(KEYS_INDEX_NAME)
   },
 }

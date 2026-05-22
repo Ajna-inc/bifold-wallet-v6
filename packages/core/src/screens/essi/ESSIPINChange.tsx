@@ -31,7 +31,7 @@ const ESSIPINChange: React.FC = () => {
   const navigation = useNavigation<StackNavigationProp<any>>()
   const { agent: rawAgent } = useAgent()
   const agent = rawAgent as unknown as BifoldAgent | undefined
-  const { checkPIN, rekeyWallet } = useAuth()
+  const { checkWalletPIN, rekeyWallet } = useAuth()
 
   const [step, setStep] = useState<Step>(Step.VERIFY)
   const [oldPIN, setOldPIN] = useState('')
@@ -42,10 +42,10 @@ const ESSIPINChange: React.FC = () => {
   const handleVerifyComplete = async (pin: string) => {
     setProcessing(true)
     try {
-      const valid = await checkPIN(pin)
+      const valid = await checkWalletPIN(pin)
       if (!valid) {
         Alert.alert('Incorrect PIN', 'The PIN you entered is incorrect.', [
-          { text: 'OK', onPress: () => codeInputRef.current?.clear() },
+          { text: 'OK', onPress: () => codeInputRef.current?.reset() },
         ])
         setProcessing(false)
         return
@@ -120,16 +120,16 @@ const ESSIPINChange: React.FC = () => {
               ref={codeInputRef}
               length={6}
               onComplete={handlePINComplete}
-              secure
-              disabled={processing}
+              secureTextEntry
+              useCustomKeypad
             />
           </View>
         </View>
 
         <View style={styles.keypadContainer}>
           <ESSIKeypad
-            onPress={(digit) => codeInputRef.current?.appendDigit(digit)}
-            onDelete={() => codeInputRef.current?.deleteDigit()}
+            onDigitPress={(digit: string) => codeInputRef.current?.addDigit(digit)}
+            onDeletePress={() => codeInputRef.current?.deleteDigit()}
             disabled={processing}
           />
         </View>

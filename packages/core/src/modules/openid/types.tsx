@@ -2,7 +2,6 @@ import {
   OpenId4VciCredentialConfigurationSupportedWithFormats,
   OpenId4VciCredentialIssuerMetadataDisplay,
   OpenId4VciResolvedCredentialOffer,
-  OpenId4VpVerifiedAuthorizationRequest,
 } from '@credo-ts/openid4vc'
 import { CredentialMetadata } from './display'
 import { ClaimFormat, DifPexCredentialsForRequest, DifPresentationExchangeDefinition } from '@credo-ts/core'
@@ -91,7 +90,10 @@ export interface W3cCredentialDisplay {
   credentialSubject: CredentialSubjectRecord | undefined
 }
 
-export interface OpenId4VPRequestRecord extends OpenId4VpVerifiedAuthorizationRequest {
+export interface OpenId4VPRequestRecord {
+  // Credo v0.6: the resolved VP request now exposes authorizationRequestPayload (snake_case)
+  // instead of the old authorizationRequest object.
+  authorizationRequestPayload: Record<string, unknown>
   definition: DifPresentationExchangeDefinition
   verifierHostName: string | undefined
   createdAt: string | Date

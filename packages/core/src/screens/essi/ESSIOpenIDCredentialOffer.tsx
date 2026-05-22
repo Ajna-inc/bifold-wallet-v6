@@ -113,9 +113,8 @@ const ESSIOpenIDCredentialOffer: React.FC<Props> = ({ navigation, route }) => {
 
         // AnonCreds OID4VCI branch
         if (isAnonCredsOffer(resolvedCredentialOffer)) {
-          const tokenResponse = await acquirePreAuthorizedAccessToken({ agent, resolvedCredentialOffer, txCode: trimmedCode || undefined })
-          temporaryMetaVanillaObject.tokenResponse = tokenResponse
-          const anonCredsResult = await receiveAnonCredsOpenId4VciOffer({ agent, resolvedCredentialOffer, tokenResponse })
+          await receiveAnonCredsOpenId4VciOffer({ agent, resolvedCredentialOffer, txCode: trimmedCode || undefined })
+          setAccepting(false)
           setAcceptModalVisible(true)
           return
         }
@@ -128,15 +127,35 @@ const ESSIOpenIDCredentialOffer: React.FC<Props> = ({ navigation, route }) => {
           agent, resolvedCredentialOffer, tokenResponse, credentialConfigurationIdsToRequest: credentialConfigurationIds,
         })
 
-        // Setup refresh metadata
+        // Setup refresh metadata — only when the issuer provided a refresh token
         try {
-          setRefreshCredentialMetadata(credentialRecord, {
-            resolvedCredentialOffer,
-            tokenResponse: { ...tokenResponse, accessToken: tokenResponse.accessToken, dpop: tokenResponse.dpop },
-            refreshStatus: tokenResponse.accessTokenResponse?.refresh_token ? RefreshStatus.Active : RefreshStatus.NotAvailable,
-            credentialConfigurationIds,
-          })
-          await (agent as any).w3cCredentials?.update?.(credentialRecord) || (agent as any).sdJwtVc?.update?.(credentialRecord)
+          const refreshToken = (tokenResponse as any).refreshToken ?? (tokenResponse as any).accessTokenResponse?.refresh_token
+          const credentialIssuer = resolvedCredentialOffer.metadata.credentialIssuer.credential_issuer
+          const authServer = resolvedCredentialOffer.metadata.authorizationServers?.[0]?.issuer ?? credentialIssuer
+          const tokenEndpoint = resolvedCredentialOffer.metadata.authorizationServers?.[0]?.token_endpoint
+          if (refreshToken && authServer && tokenEndpoint) {
+            setRefreshCredentialMetadata(credentialRecord, {
+              authServer,
+              tokenEndpoint,
+              refreshToken,
+              credentialIssuer,
+              credentialConfigurationId: credentialConfigurationIds[0] ?? '',
+              issuerMetadataCache: {
+                credential_issuer: credentialIssuer,
+                credential_endpoint: resolvedCredentialOffer.metadata.credentialIssuer.credential_endpoint,
+                token_endpoint: tokenEndpoint,
+                authorization_servers: resolvedCredentialOffer.metadata.credentialIssuer.authorization_servers,
+                credential_configurations_supported: resolvedCredentialOffer.metadata.knownCredentialConfigurations,
+              },
+              resolvedCredentialOffer,
+              lastCheckedAt: Date.now(),
+              lastCheckResult: RefreshStatus.Valid,
+              attemptCount: 0,
+            })
+            await (agent as any).w3cCredentials?.update?.(credentialRecord) ||
+              await (agent as any).sdJwtVc?.update?.(credentialRecord) ||
+              await (agent as any).mdoc?.update?.(credentialRecord)
+          }
         } catch { /* ignore refresh metadata errors */ }
 
         await acceptNewCredential(credentialRecord)

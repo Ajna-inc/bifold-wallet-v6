@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { View, Text, StyleSheet, Pressable, ActivityIndicator } from 'react-native'
 import { useFocusEffect, useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
@@ -23,17 +23,26 @@ interface InboxItem {
   createdAt?: Date
 }
 
+const POLL_INTERVAL_MS = 5000
+
 const ESSIPdfSigningHome: React.FC = () => {
   const navigation = useNavigation<StackNavigationProp<any>>()
   const { agent } = useAgent()
   const [items, setItems] = useState<InboxItem[]>([])
   const [loading, setLoading] = useState(true)
+  const mountedRef = useRef(true)
 
-  const load = useCallback(async () => {
+  useEffect(() => {
+    mountedRef.current = true
+    return () => { mountedRef.current = false }
+  }, [])
+
+  const load = useCallback(async (showSpinner = true) => {
     if (!agent) return
-    setLoading(true)
+    if (showSpinner) setLoading(true)
     try {
       const sessions = await listSigningInbox(agent)
+      if (!mountedRef.current) return
       setItems(
         sessions.map((s) => ({
           sessionId: s.sessionId,
@@ -45,18 +54,36 @@ const ESSIPdfSigningHome: React.FC = () => {
       // eslint-disable-next-line no-console
       console.warn('[PdfSigningHome] load failed:', err)
     } finally {
-      setLoading(false)
+      if (mountedRef.current && showSpinner) setLoading(false)
     }
   }, [agent])
 
+  // Subscribe to signing state-change events so the list updates immediately
+  // when a new request arrives from a remote peer.
+  useEffect(() => {
+    if (!agent) return
+    const handler = () => { load(false) }
+    try {
+      (agent as any).events?.on('SigningStateChanged', handler)
+    } catch {
+      // signing events not available — polling covers this
+    }
+    return () => {
+      try {
+        (agent as any).events?.off('SigningStateChanged', handler)
+      } catch { /* ignore */ }
+    }
+  }, [agent, load])
+
+  // Poll while focused as a reliable fallback (handles messages that arrived
+  // before the event subscription was set up).
   useFocusEffect(
     useCallback(() => {
       load()
+      const interval = setInterval(() => load(false), POLL_INTERVAL_MS)
+      return () => clearInterval(interval)
     }, [load])
   )
-  useEffect(() => {
-    load()
-  }, [load])
 
   return (
     <ESSIScreen scrollable>
