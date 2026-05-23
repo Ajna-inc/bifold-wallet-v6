@@ -84,6 +84,8 @@ credo-ts/
 # dotenv environment variables file
 .env
 .env.test
+.env.apk
+.env.ipa
 
 # parcel-bundler cache (https://parceljs.org/)
 .cache

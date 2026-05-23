@@ -8,7 +8,7 @@ import {
 import {
   Agent,
   DidJwk,
-  type Kms,
+  Kms,
   MdocRecord,
   SdJwtVcRecord,
   W3cCredentialRecord,
@@ -133,8 +133,8 @@ export const customCredentialBindingResolver = async ({
   // NOTE: Credo 0.6.x moved key creation to KMS.
   // We select a signature algorithm based on what the issuer supports, then create a key for it.
   const supportedAlgorithms: Kms.KnownJwaSignatureAlgorithm[] = [
-    ...(options.proofTypes.jwt?.supportedSignatureAlgorithms ?? []),
-    ...(options.proofTypes.attestation?.supportedSignatureAlgorithms ?? []),
+    ...(options.proofTypes?.jwt?.supportedSignatureAlgorithms ?? []),
+    ...(options.proofTypes?.attestation?.supportedSignatureAlgorithms ?? []),
   ]
   const algorithm: Kms.KnownJwaSignatureAlgorithm = supportedAlgorithms[0] ?? 'EdDSA'
 
@@ -184,7 +184,7 @@ export const customCredentialBindingResolver = async ({
     const { publicJwk } = await agent.kms.createKeyForSignatureAlgorithm({ algorithm })
     return {
       method: 'jwk',
-      keys: [publicJwk as any],
+      keys: [Kms.PublicJwk.fromPublicJwk(publicJwk)],
     }
   }
 

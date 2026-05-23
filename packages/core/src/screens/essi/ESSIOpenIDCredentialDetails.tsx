@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { View, Text, StyleSheet, Alert } from 'react-native'
+import { View, Text, StyleSheet, Alert, Image } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp, StackScreenProps } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
@@ -141,14 +141,26 @@ const ESSIOpenIDCredentialDetails: React.FC<Props> = ({ route }) => {
         <>
           <ESSISectionLabel label="Attributes" />
           <ESSISurface>
-            {fields.map((field, i) => (
-              <View key={i} style={[styles.attrRow, i > 0 && styles.attrRowBorder]}>
-                <Text style={styles.attrLabel}>
-                  {field.label ?? formatAttrLabel(String(field.name ?? ''))}
-                </Text>
-                <Text style={styles.attrValue} numberOfLines={3}>{String(field.value ?? '')}</Text>
-              </View>
-            ))}
+            {fields.map((field, i) => {
+              const val = String(field.value ?? '')
+              const isImage = val.startsWith('data:image/')
+              return (
+                <View key={i} style={[isImage ? styles.attrRowImage : styles.attrRow, i > 0 && styles.attrRowBorder]}>
+                  <Text style={styles.attrLabel}>
+                    {field.label ?? formatAttrLabel(String(field.name ?? ''))}
+                  </Text>
+                  {isImage ? (
+                    <Image
+                      source={{ uri: val }}
+                      style={styles.attrImage}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <Text style={styles.attrValue} numberOfLines={3}>{val}</Text>
+                  )}
+                </View>
+              )
+            })}
           </ESSISurface>
         </>
       )}
@@ -216,6 +228,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   attrRowBorder: { borderTopWidth: 0.5, borderTopColor: palette.border as string },
+  attrRowImage: {
+    paddingVertical: 12,
+    paddingHorizontal: 2,
+    gap: 10,
+  },
   attrLabel: {
     fontSize: 13,
     color: palette.textMuted as string,
@@ -227,6 +244,13 @@ const styles = StyleSheet.create({
     color: palette.text,
     flex: 2,
     textAlign: 'right',
+  },
+  attrImage: {
+    width: 120,
+    height: 160,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+    marginTop: 8,
   },
   issuerCard: {},
   issuerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
