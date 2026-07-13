@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import { View, Text, StyleSheet, Pressable, FlatList } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
+import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
 
 import {
   ESSIScreen,
@@ -67,13 +68,21 @@ const ESSIInbox: React.FC = () => {
           iconBg = palette.danger + '20'
           iconColor = palette.danger
           title = 'Credential revoked'
-        } else {
+        } else if (item.state === CredentialState.OfferReceived) {
           category = 'Offer'
           icon = 'badge'
           iconBg = palette.warnBgLight
           iconColor = palette.warnTextLight
           title = 'Credential offered'
           screen = Screens.CredentialOffer as any
+          params = { credentialId: item.id }
+        } else {
+          category = 'Accepted'
+          icon = 'check'
+          iconBg = palette.successBgLight
+          iconColor = palette.successTextLight
+          title = 'Credential received'
+          screen = Screens.CredentialDetails as any
           params = { credentialId: item.id }
         }
       } else if (item.type === 'WorkflowInstanceRecord') {
@@ -103,7 +112,7 @@ const ESSIInbox: React.FC = () => {
     if (filter === 'all') return items
     if (filter === 'action') return items.filter((i) => i.category === 'Offer' || i.category === 'Proof' || i.category === 'Workflow')
     if (filter === 'waiting') return items.filter((i) => i.category === 'Workflow')
-    if (filter === 'done') return items.filter((i) => i.category === 'Revocation')
+    if (filter === 'done') return items.filter((i) => i.category === 'Revocation' || i.category === 'Accepted')
     return items
   }, [items, filter])
 

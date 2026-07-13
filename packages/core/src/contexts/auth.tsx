@@ -3,6 +3,7 @@ import { askar } from '@openwallet-foundation/askar-react-native'
 
 import 'reflect-metadata'
 import { DeviceEventEmitter } from 'react-native'
+import RNFS from 'react-native-fs'
 import { AskarModule } from '@credo-ts/askar'
 import { Agent, ConsoleLogger, LogLevel } from '@credo-ts/core'
 import { agentDependencies } from '@credo-ts/react-native'
@@ -95,6 +96,16 @@ export const AuthProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
         const secret = await loadWalletSalt()
 
         if (!secret?.salt) {
+          return false
+        }
+
+        // Guard: if the Askar DB does not exist yet, there is no wallet to verify.
+        // Without this check, initializing a pinCheckAgent would provision (create) the
+        // store, and the subsequent initializeAgent call would fail with
+        // "table config already exists" because both try to provision the same DB.
+        const walletDbPath = `${new agentDependencies.FileSystem().dataPath}/wallet/${secret.id}/sqlite.db`
+        const walletExists = await RNFS.exists(walletDbPath)
+        if (!walletExists) {
           return false
         }
 

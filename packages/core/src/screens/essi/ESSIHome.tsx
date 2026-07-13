@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
-import { View, Text, StyleSheet, Pressable, FlatList, ScrollView } from 'react-native'
+import React, { useCallback, useEffect, useMemo } from 'react'
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 import { useCredentials, useAgent, useConnections } from '@credo-ts/react-hooks'
-import { DidCommConnectionType as ConnectionType, DidCommDidExchangeState as DidExchangeState } from '@credo-ts/didcomm'
 import { DidCommCredentialState as CredentialState } from '@credo-ts/didcomm'
+import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
 
 import {
   ESSIScreen,
@@ -16,28 +16,83 @@ import {
   ESSITopIconButton,
   ESSIDot,
 } from '../../components/essi'
-import { CredentialCard } from './ESSICredentials'
+import { CredentialCard, REVOKED_OVERLAY_COLOR, REVOKED_THEME } from './ESSICredentials'
+import { useCredentialErrorsFromRegistry } from '../../modules/openid/hooks/useCredentialErrorsFromRegistry'
+import { CredentialErrors } from '../../types/credentials'
 import { palette, spacing, typography } from '../../theme/essi'
 import { Screens, Stacks, TabStacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { TOKENS, useServices } from '../../container-api'
 import { useStore } from '../../contexts/store'
-import { NotificationType } from '../../components/listItems/NotificationListItem'
 import { getEffectiveCredentialName, ensureCredentialMetadata } from '../../utils/credential'
 import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredentialRecordProvider'
+import { getCredentialForDisplay } from '../../modules/openid/display'
 import { getConnectionName } from '../../utils/helpers'
 import type { BifoldAgent } from '../../utils/agent'
 
+interface RecentOID4VCICardProps {
+  cred: W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+  onPress: () => void
+}
+
+// Recent-credentials row card for OID4VCI credentials (W3C/SD-JWT/mDL) — a separate
+// component so it can safely call the revocation-status hook once per credential.
+const RecentOID4VCICard: React.FC<RecentOID4VCICardProps> = ({ cred, onPress }) => {
+  const errors = useCredentialErrorsFromRegistry(cred, [])
+  const isRevoked = errors.includes(CredentialErrors.Revoked)
+
+  let credName = 'Credential'
+  let issuer = ''
+  let bgColor = palette.accent
+
+  // Try standard OpenID display first
+  try {
+    const display = getCredentialForDisplay(cred as any)
+    if (display?.display?.name) credName = display.display.name
+    if (display?.display?.issuer?.name) issuer = display.display.issuer.name
+    if (display?.display?.backgroundColor) bgColor = display.display.backgroundColor
+  } catch { /* ignore */ }
+
+  // If still generic, try OpenBadge/W3C credential data
+  if (credName === 'Credential' || !credName) {
+    const credData = (cred as any).credential || (cred as any)
+    const types = credData?.type || []
+    const subject = credData?.credentialSubject || {}
+    const achievement = subject?.achievement || {}
+
+    if (Array.isArray(types) && types.includes('OpenBadgeCredential')) {
+      credName = achievement?.name || 'Badge'
+      bgColor = '#6366f1'
+    } else {
+      credName = credData?.name || subject?.name || 'Credential'
+    }
+    issuer = credData?.issuer?.name || (typeof credData?.issuer === 'string' ? '' : credData?.issuer?.id) || issuer
+  }
+
+  return (
+    <Pressable
+      style={[
+        styles.openIdCard,
+        { backgroundColor: isRevoked ? REVOKED_THEME.gradientStart : bgColor, overflow: 'hidden' },
+      ]}
+      onPress={onPress}
+    >
+      <Text style={[styles.openIdIssuer, isRevoked && { color: '#ddd' }]} numberOfLines={1}>{issuer}</Text>
+      <Text style={[styles.openIdName, isRevoked && { color: '#ddd' }]} numberOfLines={2}>{credName}</Text>
+      {isRevoked && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 14, backgroundColor: REVOKED_OVERLAY_COLOR }]} />
+      )}
+    </Pressable>
+  )
+}
+
 const ESSIHome: React.FC = () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { t: _t, i18n } = useTranslation()
+  const { t: _t } = useTranslation()
   const t = _t as (key: string) => string
   const navigation = useNavigation<StackNavigationProp<any>>()
   const [store] = useStore()
-  const [{ useNotifications }, NotificationListItem] = useServices([
-    TOKENS.NOTIFICATIONS,
-    TOKENS.NOTIFICATIONS_LIST_ITEM,
-  ])
+  const [{ useNotifications }] = useServices([TOKENS.NOTIFICATIONS, TOKENS.NOTIFICATIONS_LIST_ITEM])
   const notifications = useNotifications({})
   const { records: credentials } = useCredentials()
   const { records: connectionRecords } = useConnections()
@@ -89,65 +144,76 @@ const ESSIHome: React.FC = () => {
   useEffect(() => {
     if (!agent || recentCredentials.length === 0) return
     recentCredentials.forEach((cred) => {
-      ensureCredentialMetadata(cred, agent as any).catch(() => {})
+      ensureCredentialMetadata(cred, agent as any).catch(() => { })
     })
   }, [agent, recentCredentials])
 
   // Pending action items from notifications
   const pendingItems = useMemo(() => {
     if (!notifications) return []
-    return notifications.slice(0, 3).map((item: any) => {
-      let kind: 'proof' | 'offer' | 'workflow' | 'message' | 'calendar' | 'other' = 'other'
-      let title = ''
-      let from = ''
-      let icon: 'shield' | 'badge' | 'doc' | 'flow' | 'inbox' | 'cal' = 'doc'
+    return notifications
+      .filter((item: any) => {
+        // Credential notifications only belong here while an actual decision is
+        // pending (accept/decline an offer). Already-accepted/done credentials
+        // are FYI-only and are surfaced through the Inbox instead.
+        if (item.type === 'CredentialRecord' && item.state !== CredentialState.OfferReceived) {
+          return false
+        }
+        return true
+      })
+      .slice(0, 3)
+      .map((item: any) => {
+        let kind: 'proof' | 'offer' | 'workflow' | 'message' | 'calendar' | 'other' = 'other'
+        let title = ''
+        let from = ''
+        let icon: 'shield' | 'badge' | 'doc' | 'flow' | 'inbox' | 'cal' = 'doc'
 
-      const senderName = getNameFor(item.connectionId)
-      if (item.type === 'ProofRecord' || item.type === 'ProofExchangeRecord') {
-        kind = 'proof'
-        title = item.proofRequestName || item.requestMessage?.comment || (t('Home.NewProofRequest') || 'New proof request')
-        from = senderName || t('Contacts.UnknownContact') || 'Unknown'
-        icon = 'shield'
-      } else if (item.type === 'CredentialRecord') {
-        kind = 'offer'
-        const credName = item.credentialAttributes?.find?.((a: any) => a.name === 'name')?.value
-          || item.metadata?.get?.('_anoncreds/credential')?.credentialDefinitionId
-          || item.offerMessage?.comment
-        title = credName ? `Credential: ${credName}` : (t('Home.NewCredentialOffer') || 'New credential offer')
-        from = senderName || t('Contacts.UnknownContact') || 'Unknown'
-        icon = 'badge'
-      } else if (item.type === 'WorkflowInstanceRecord') {
-        kind = 'workflow'
-        const wfTitle = item.template?.name || item.templateName || item.name || item.workflowName
-        title = wfTitle ? `Workflow: ${wfTitle}` : (t('Home.NewWorkflow') || 'Workflow needs input')
-        from = senderName || ''
-        icon = 'flow'
-      } else if (item.type === 'BasicMessageRecord') {
-        kind = 'message'
-        // Show the actual message body (truncated by numberOfLines={1} in the UI).
-        title = item.content || (t('Home.NewMessage') || 'New message')
-        from = senderName || t('Contacts.UnknownContact') || 'Unknown'
-        icon = 'inbox'
-      } else if (item.event && (item.eventId || item.event.event_id)) {
-        // CalendarEventRecord (no `type` field — disambiguated by the `event`
-        // sub-object). Pending invitation awaiting RSVP.
-        kind = 'calendar'
-        const ev = item.event
-        const evTitle = ev.title || 'Calendar event'
-        const start = ev.start ? new Date(ev.start) : null
-        const when = start
-          ? `${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
-          : ''
-        title = ev.type === 'call' ? `${evTitle} · video call` : evTitle
-        from = when || senderName || ''
-        icon = 'cal'
-      } else {
-        title = t('Home.NewNotification') || 'Notification'
-        from = senderName
-      }
+        const senderName = getNameFor(item.connectionId)
+        if (item.type === 'ProofRecord' || item.type === 'ProofExchangeRecord') {
+          kind = 'proof'
+          title = item.proofRequestName || item.requestMessage?.comment || (t('Home.NewProofRequest') || 'New proof request')
+          from = senderName || t('Contacts.UnknownContact') || 'Unknown'
+          icon = 'shield'
+        } else if (item.type === 'CredentialRecord') {
+          kind = 'offer'
+          const credName = item.credentialAttributes?.find?.((a: any) => a.name === 'name')?.value
+            || item.metadata?.get?.('_anoncreds/credential')?.credentialDefinitionId
+            || item.offerMessage?.comment
+          title = credName ? `Credential: ${credName}` : (t('Home.NewCredentialOffer') || 'New credential offer')
+          from = senderName || t('Contacts.UnknownContact') || 'Unknown'
+          icon = 'badge'
+        } else if (item.type === 'WorkflowInstanceRecord') {
+          kind = 'workflow'
+          const wfTitle = item.template?.name || item.templateName || item.name || item.workflowName
+          title = wfTitle ? `Workflow: ${wfTitle}` : (t('Home.NewWorkflow') || 'Workflow needs input')
+          from = senderName || ''
+          icon = 'flow'
+        } else if (item.type === 'BasicMessageRecord') {
+          kind = 'message'
+          // Show the actual message body (truncated by numberOfLines={1} in the UI).
+          title = item.content || (t('Home.NewMessage') || 'New message')
+          from = senderName || t('Contacts.UnknownContact') || 'Unknown'
+          icon = 'inbox'
+        } else if (item.event && (item.eventId || item.event.event_id)) {
+          // CalendarEventRecord (no `type` field — disambiguated by the `event`
+          // sub-object). Pending invitation awaiting RSVP.
+          kind = 'calendar'
+          const ev = item.event
+          const evTitle = ev.title || 'Calendar event'
+          const start = ev.start ? new Date(ev.start) : null
+          const when = start
+            ? `${start.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} · ${start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
+            : ''
+          title = ev.type === 'call' ? `${evTitle} · video call` : evTitle
+          from = when || senderName || ''
+          icon = 'cal'
+        } else {
+          title = t('Home.NewNotification') || 'Notification'
+          from = senderName
+        }
 
-      return { id: item.id, kind, title, from, icon, item }
-    })
+        return { id: item.id, kind, title, from, icon, item }
+      })
   }, [notifications, t, getNameFor])
 
   const handleScanPress = () => {
@@ -256,9 +322,11 @@ const ESSIHome: React.FC = () => {
           <ESSISectionLabel
             label={t('Home.NeedsYourDecision') || 'Needs your decision'}
             right={
-              <Text style={styles.seeAll}>
-                {t('Home.SeeAll') || 'See all'}
-              </Text>
+              <Pressable onPress={() => navigation.navigate(TabStacks.ConnectStack as any)}>
+                <Text style={styles.seeAll}>
+                  {t('Home.SeeAll') || 'See all'}
+                </Text>
+              </Pressable>
             }
           />
           <View style={styles.pendingList}>
@@ -320,7 +388,7 @@ const ESSIHome: React.FC = () => {
           <ESSISectionLabel
             label={t('Home.RecentCredentials') || 'Recent credentials'}
             right={
-              <Pressable onPress={() => navigation.navigate(Stacks.CredentialStack as any)}>
+              <Pressable onPress={() => navigation.navigate(TabStacks.CredentialStack as any)}>
                 <Text style={styles.seeAll}>All</Text>
               </Pressable>
             }
@@ -349,43 +417,9 @@ const ESSIHome: React.FC = () => {
                 )
               }
               // OpenID / OpenBadge credential (W3C/SD-JWT/mDL)
-              let credName = 'Credential'
-              let issuer = ''
-              let bgColor = palette.accent
-
-              // Try standard OpenID display first
-              try {
-                const { getCredentialForDisplay } = require('../../modules/openid/display')
-                const display = getCredentialForDisplay(cred)
-                if (display?.display?.name) credName = display.display.name
-                if (display?.display?.issuer?.name) issuer = display.display.issuer.name
-                if (display?.display?.backgroundColor) bgColor = display.display.backgroundColor
-              } catch { /* ignore */ }
-
-              // If still generic, try OpenBadge/W3C credential data
-              if (credName === 'Credential' || !credName) {
-                const credData = (cred as any).credential || (cred as any)
-                const types = credData?.type || []
-                const subject = credData?.credentialSubject || {}
-                const achievement = subject?.achievement || {}
-
-                if (Array.isArray(types) && types.includes('OpenBadgeCredential')) {
-                  credName = achievement?.name || 'Badge'
-                  bgColor = '#6366f1'
-                } else {
-                  credName = credData?.name || subject?.name || 'Credential'
-                }
-                issuer = credData?.issuer?.name || (typeof credData?.issuer === 'string' ? '' : credData?.issuer?.id) || issuer
-              }
               return (
                 <View key={cred.id} style={styles.recentCard}>
-                  <Pressable
-                    style={[styles.openIdCard, { backgroundColor: bgColor }]}
-                    onPress={() => handleCredentialPress(cred.id)}
-                  >
-                    <Text style={styles.openIdIssuer} numberOfLines={1}>{issuer}</Text>
-                    <Text style={styles.openIdName} numberOfLines={2}>{credName}</Text>
-                  </Pressable>
+                  <RecentOID4VCICard cred={cred as any} onPress={() => handleCredentialPress(cred.id)} />
                 </View>
               )
             })}

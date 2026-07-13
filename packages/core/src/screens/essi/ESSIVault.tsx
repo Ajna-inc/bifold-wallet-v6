@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator, Alert
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useAgent } from '@credo-ts/react-hooks'
+import { kemGenerateKeypair, kemEncapsulate, kemDecapsulate, encryptWithPassphraseRn, decryptWithPassphraseRn } from '@ajna-inc/vaults'
 
 import {
   ESSIScreen,
@@ -33,12 +34,67 @@ const formatFileSize = (bytes: number): string => {
   return `${(bytes / 1048576).toFixed(1)} MB`
 }
 
+const bytesEqual = (a: Uint8Array, b: Uint8Array): boolean =>
+  a.length === b.length && a.every((byte, i) => byte === b[i])
+
+interface DiagnosticResult {
+  label: string
+  status: 'pending' | 'pass' | 'fail'
+  detail?: string
+}
+
+const initialDiagnostics: DiagnosticResult[] = [
+  { label: 'VaultsModule registered on agent', status: 'pending' },
+  { label: 'ML-KEM-768 encapsulate/decapsulate round trip', status: 'pending' },
+  { label: 'Passphrase encrypt/decrypt (react-native-argon2)', status: 'pending' },
+]
+
 const ESSIVault: React.FC = () => {
   const navigation = useNavigation<StackNavigationProp<any>>()
   const { agent: rawAgent } = useAgent()
   const agent = rawAgent as unknown as BifoldAgent | undefined
   const [vaults, setVaults] = useState<VaultItem[]>([])
   const [loading, setLoading] = useState(true)
+  const [diagnostics, setDiagnostics] = useState<DiagnosticResult[]>(initialDiagnostics)
+
+  useEffect(() => {
+    const runDiagnostics = async () => {
+      const vaultsApi = (agent as any)?.modules?.vaults
+      const results: DiagnosticResult[] = [...initialDiagnostics]
+
+      results[0] = vaultsApi
+        ? { ...results[0], status: 'pass' }
+        : { ...results[0], status: 'fail', detail: 'agent.modules.vaults is undefined' }
+      setDiagnostics([...results])
+      if (!vaultsApi) return
+
+      try {
+        const kp = kemGenerateKeypair()
+        const { ciphertext, sharedSecret } = kemEncapsulate(kp.publicKey)
+        const decapsulated = kemDecapsulate(ciphertext, kp.secretKey)
+        results[1] = bytesEqual(sharedSecret, decapsulated)
+          ? { ...results[1], status: 'pass' }
+          : { ...results[1], status: 'fail', detail: 'shared secrets did not match' }
+      } catch (err: any) {
+        results[1] = { ...results[1], status: 'fail', detail: err?.message ?? String(err) }
+      }
+      setDiagnostics([...results])
+
+      try {
+        const plaintext = new TextEncoder().encode(`vaults-diagnostic-${Date.now()}`)
+        const doc = await encryptWithPassphraseRn(plaintext, 'diagnostic-passphrase')
+        const decrypted = await decryptWithPassphraseRn(doc, 'diagnostic-passphrase')
+        results[2] = bytesEqual(plaintext, decrypted)
+          ? { ...results[2], status: 'pass' }
+          : { ...results[2], status: 'fail', detail: 'decrypted bytes did not match' }
+      } catch (err: any) {
+        results[2] = { ...results[2], status: 'fail', detail: err?.message ?? String(err) }
+      }
+      setDiagnostics([...results])
+    }
+
+    runDiagnostics()
+  }, [agent])
 
   useEffect(() => {
     const loadVaults = async () => {
@@ -147,18 +203,26 @@ const ESSIVault: React.FC = () => {
         right={<ESSITopIconButton icon="plus" onPress={() => {}} />}
       />
 
-      {/* Key status */}
+      {/* Vaults module diagnostics (temporary — Phase 1 feasibility spike) */}
       <ESSISurface style={styles.keyCard}>
-        <View style={styles.keyRow}>
-          <View style={styles.keyIcon}>
-            <ESSIIcon name="key" size={16} color="#fff" />
+        {diagnostics.map((d, i) => (
+          <View key={d.label} style={[styles.diagRow, i > 0 && styles.diagBorder]}>
+            <View
+              style={[
+                styles.diagDot,
+                d.status === 'pass' && styles.diagDotPass,
+                d.status === 'fail' && styles.diagDotFail,
+              ]}
+            />
+            <View style={styles.keyInfo}>
+              <Text style={styles.keyTitle}>{d.label}</Text>
+              {d.detail ? <Text style={styles.keySub}>{d.detail}</Text> : null}
+            </View>
+            <Text style={styles.diagStatus}>
+              {d.status === 'pending' ? '…' : d.status === 'pass' ? 'PASS' : 'FAIL'}
+            </Text>
           </View>
-          <View style={styles.keyInfo}>
-            <Text style={styles.keyTitle}>Keys ready</Text>
-            <Text style={styles.keySub}>Encrypted sharing available</Text>
-          </View>
-          <ESSIIcon name="chev" size={14} color={palette.textDim as string} />
-        </View>
+        ))}
       </ESSISurface>
 
       {loading ? (
@@ -221,6 +285,15 @@ const styles = StyleSheet.create({
   keyInfo: { flex: 1 },
   keyTitle: { fontSize: 14, fontWeight: '600', color: palette.text },
   keySub: { fontSize: 12, color: palette.textMuted as string },
+  diagRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  diagBorder: { borderTopWidth: 0.5, borderTopColor: palette.border as string },
+  diagDot: {
+    width: 10, height: 10, borderRadius: 999,
+    backgroundColor: palette.textDim as string,
+  },
+  diagDotPass: { backgroundColor: palette.success },
+  diagDotFail: { backgroundColor: palette.danger as string },
+  diagStatus: { fontSize: 11, fontWeight: '700', color: palette.textDim as string },
   loadingContainer: { paddingVertical: 40, alignItems: 'center' },
   emptyContainer: { alignItems: 'center', paddingVertical: 40, gap: 8 },
   emptyText: { ...typography.bodyBold, color: palette.text },

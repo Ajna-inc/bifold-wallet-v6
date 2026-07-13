@@ -13,7 +13,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 import { SvgUri } from 'react-native-svg'
 import { WebView } from 'react-native-webview'
 
-import { ESSIScreen, ESSIInfoCard, ESSIPageTitle, ESSISectionLabel, ESSITopIconButton, ESSICredentialCardFactory } from '../../components/essi'
+import { ESSIScreen, ESSIInfoCard, ESSIPageTitle, ESSITopIconButton } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
 import { useCredentialFavorites } from '../../hooks/useCredentialFavorites'
 import { Screens, Stacks } from '../../types/navigators'
@@ -22,11 +22,14 @@ import { getEffectiveCredentialName, ensureCredentialMetadata, getCredentialIden
 import { buildFieldsFromW3cCredsCredential } from '../../utils/oca'
 import { TOKENS, useServices } from '../../container-api'
 import { useOpenIDCredentials } from '../../modules/openid/context/OpenIDCredentialRecordProvider'
+import { useCredentialErrorsFromRegistry } from '../../modules/openid/hooks/useCredentialErrorsFromRegistry'
 import { OpenIDCredentialType } from '../../modules/openid/types'
 import { getCredentialForDisplay } from '../../modules/openid/display'
+import { CredentialErrors } from '../../types/credentials'
 import { BrandingOverlay } from '@bifold/oca'
 import { Attribute, CredentialOverlay } from '@bifold/oca/build/legacy'
 import { useSvgTemplate } from '../../hooks/useSvgTemplate'
+import { useCredentialRevocationStatus } from '../../hooks/useCredentialRevocationStatus'
 
 interface CredentialAttribute {
   name: string
@@ -123,6 +126,16 @@ const getCredentialTypeLabel = (credentialType: 'law' | 'education' | 'default')
       return 'Digital Credential'
   }
 }
+
+// Theme applied to revoked credentials to render them in greyscale
+export const REVOKED_THEME = {
+  accent: '#8A8A8A',
+  iconBg: '#5A5A5A',
+  gradientStart: '#5C5C5C',
+  gradientEnd: '#3D3D3D',
+}
+export const REVOKED_TEXT_COLOR = '#B0B0B0'
+export const REVOKED_OVERLAY_COLOR = 'rgba(90,90,90,0.55)'
 
 // Theme colors for different credential types
 const CREDENTIAL_THEMES = {
@@ -231,34 +244,15 @@ export const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPr
   // Get raw issuer from connection
   const rawIssuer = connection?.theirLabel || connection?.alias || t('Credentials.UnknownIssuer')
 
+  const isRevoked = useCredentialRevocationStatus(credential, agent)
+
   // Get credential type first (needed for display name)
   const credentialType = getCredentialType(rawIssuer, credentialName)
-  const theme = CREDENTIAL_THEMES[credentialType]
+  const theme = isRevoked ? REVOKED_THEME : CREDENTIAL_THEMES[credentialType]
 
   // Get display names
   const displayIssuer = getDisplayIssuerName(rawIssuer)
   const displayName = getDisplayCredentialName(credentialName, credentialType)
-
-  // Get first 3 attributes to display (masked)
-  // const displayAttributes = attributes.slice(0, 3)
-
-  // Mask attribute value - show first 2 chars and mask the rest
-  // const maskValue = (value: string): string => {
-  //   if (!value || value.length <= 2) return '•••'
-  //   return value.substring(0, 2) + '•••'
-  // }
-
-  // Get icon name based on credential type (using Feather icons)
-  const getIconName = (): string => {
-    switch (credentialType) {
-      case 'law':
-        return 'briefcase'
-      case 'education':
-        return 'book-open'
-      default:
-        return 'credit-card'
-    }
-  }
 
   // Get badge info based on credential type
   const getBadgeInfo = (): { text: string; icon: string } | null => {
@@ -322,8 +316,6 @@ export const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPr
     if (!overlayLoadedRef.current) resolveOverlay()
   }, [agent, attributes, bundleResolver, credential, credentialName, i18n.language, rawIssuer, t])
 
-  const hideCardText = false
-  const useSvgTemplateOverride = false
   const svgAttributes = useMemo(() => {
     if (!overlay.presentationFields || overlay.presentationFields.length === 0) return attributes
     const labelAliases = overlay.presentationFields
@@ -337,8 +329,8 @@ export const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPr
     name: overlay.metaOverlay?.name ?? displayName,
     description: overlay.metaOverlay?.description,
   }
-  const { svgXml: rawSvgXml } = useSvgTemplate(overlay.brandingOverlay as BrandingOverlay, svgAttributes, svgMeta)
-  const svgXml = useSvgTemplateOverride ? rawSvgXml : null
+  const { svgXml } = useSvgTemplate(overlay.brandingOverlay as BrandingOverlay, svgAttributes, svgMeta)
+  const hideCardText = !!svgXml
 
   const overlayIssuer = overlay.metaOverlay?.issuer ?? displayIssuer
   const overlayTitle = overlay.metaOverlay?.name ?? displayName
@@ -359,10 +351,10 @@ export const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPr
       style={[
         styles.credentialCard,
         {
-          backgroundColor: overlay.brandingOverlay?.backgroundImage
+          backgroundColor: (svgXml || overlay.brandingOverlay?.backgroundImage)
             ? 'transparent'
             : (overlay.brandingOverlay?.primaryBackgroundColor || theme.gradientStart),
-          borderColor: hasOCABackground ? 'transparent' : theme.accent + '40',
+          borderColor: (svgXml || hasOCABackground) ? 'transparent' : theme.accent + '40',
           minHeight: cardHeight,
           width: '100%',
           maxWidth: maxCardWidth,
@@ -431,8 +423,8 @@ export const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPr
           </>
         )}
       </View>
-      {/* Top Section - Icon and Badge */}
-      <View style={styles.cardTopSection}>
+      {/* Top Section - Icon and Badge — hidden when SVG template renders (SVG includes logo/layout) */}
+      {!svgXml && <View style={styles.cardTopSection}>
         <View style={[styles.credentialIcon, { backgroundColor: 'transparent' }]}>
           {overlay.brandingOverlay?.logo ? (
             typeof overlay.brandingOverlay.logo === 'string' && (overlay.brandingOverlay.logo.endsWith('.svg') || overlay.brandingOverlay.logo.includes('/image')) ? (
@@ -457,24 +449,136 @@ export const CredentialCard: React.FC<CredentialCardProps> = ({ credential, onPr
           )}
           <ESSIIcon name="chev" size={18} color={palette.textMuted as string} />
         </View>
-      </View>
+      </View>}
 
       {!hideCardText && (
         <>
-          <Text style={styles.issuerTitle} numberOfLines={1}>{overlayIssuer}</Text>
-          <Text style={styles.credentialTitle} numberOfLines={2}>{overlayTitle}</Text>
+          <Text style={[styles.issuerTitle, isRevoked && { color: REVOKED_TEXT_COLOR }]} numberOfLines={1}>{overlayIssuer}</Text>
+          <Text style={[styles.credentialTitle, isRevoked && { color: REVOKED_TEXT_COLOR }]} numberOfLines={2}>{overlayTitle}</Text>
           {primaryValue && (
-            <Text style={styles.primaryValue} numberOfLines={1}>{primaryValue}</Text>
+            <Text style={[styles.primaryValue, isRevoked && { color: REVOKED_TEXT_COLOR }]} numberOfLines={1}>{primaryValue}</Text>
           )}
           {secondaryValue && (
-            <Text style={styles.secondaryValue} numberOfLines={1}>{secondaryValue}</Text>
+            <Text style={[styles.secondaryValue, isRevoked && { color: REVOKED_TEXT_COLOR }]} numberOfLines={1}>{secondaryValue}</Text>
           )}
         </>
+      )}
+
+      {isRevoked && (
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { borderRadius: radius.lg, backgroundColor: REVOKED_OVERLAY_COLOR, alignItems: 'center', justifyContent: 'center' },
+          ]}
+        >
+          <Text style={styles.revokedLabel}>{t('CredentialDetails.Revoked')}</Text>
+        </View>
       )}
 
       {/* Bottom accent line — hidden when OCA background covers the card */}
       {!hasOCABackground && (
         <View style={[styles.accentLine, { backgroundColor: theme.accent }]} />
+      )}
+    </Pressable>
+  )
+}
+
+interface OID4VCICredentialListCardProps {
+  item: W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+  onPress: () => void
+}
+
+// Card for OID4VCI credentials (W3C, SD-JWT, mDL) — a separate component so it can
+// safely call the revocation-status hook once per credential instance.
+const OID4VCICredentialListCard: React.FC<OID4VCICredentialListCardProps> = ({ item, onPress }) => {
+  const { t } = useTranslation()
+  const errors = useCredentialErrorsFromRegistry(item, [])
+  const isRevoked = errors.includes(CredentialErrors.Revoked)
+
+  let display: any = null
+  try { display = getCredentialForDisplay(item as any) } catch { /* ignore */ }
+  let credName = display?.display?.name || ''
+  let issuer = display?.display?.issuer?.name || ''
+  let bgColor = display?.display?.backgroundColor || palette.accent
+
+  // OpenBadge fallback — extract from credential data
+  if (!credName) {
+    const credData = (item as any).credential || (item as any)
+    const types = credData?.type || []
+    const subject = credData?.credentialSubject || {}
+    const achievement = subject?.achievement || {}
+    if (Array.isArray(types) && types.includes('OpenBadgeCredential')) {
+      credName = achievement?.name || 'Badge'
+      bgColor = '#6366f1'
+    } else {
+      credName = credData?.name || 'Credential'
+    }
+    issuer = issuer || credData?.issuer?.name || (typeof credData?.issuer === 'string' ? '' : credData?.issuer?.id) || ''
+  }
+  const previewFields = display ? buildFieldsFromW3cCredsCredential(display).slice(0, 2) : []
+  const cardWidth = Dimensions.get('window').width - spacing.lg * 2
+  const openIdCardHeight = cardWidth * 0.55
+  const bgImageUri = display?.display?.backgroundImage?.url
+
+  return (
+    <Pressable
+      style={[
+        styles.credentialCard,
+        {
+          backgroundColor: isRevoked ? REVOKED_THEME.gradientStart : bgColor,
+          borderColor: 'transparent',
+          height: openIdCardHeight,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.3,
+          shadowRadius: 8,
+          elevation: 5,
+          overflow: 'hidden',
+        },
+      ]}
+      onPress={onPress}
+    >
+      {bgImageUri && (
+        <ImageBackground
+          source={{ uri: bgImageUri }}
+          style={StyleSheet.absoluteFill}
+          imageStyle={{ borderRadius: radius.lg }}
+        >
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: radius.lg }]} />
+        </ImageBackground>
+      )}
+      {/* Card Header */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+        <Text style={{ fontSize: 11, color: '#fff', opacity: 0.8, fontWeight: '600', letterSpacing: 0.5 }} numberOfLines={1}>
+          {issuer.toUpperCase()}
+        </Text>
+        <ESSIIcon name="chevron-right" size={16} color="rgba(255,255,255,0.6)" />
+      </View>
+      {/* Card Body */}
+      <View style={{ flex: 1 }} />
+      {/* Card Footer */}
+      <View>
+        <Text style={{ fontSize: 20, fontWeight: '700', color: '#fff', marginBottom: 6 }} numberOfLines={2}>
+          {credName}
+        </Text>
+        {previewFields.map((field, i) => (
+          <Text key={i} style={{ fontSize: 12, color: '#fff', opacity: 0.75 }}>
+            {field.label ?? formatAttrLabel(String(field.name ?? ''))}: {String(field.value ?? '')}
+          </Text>
+        ))}
+      </View>
+
+      {isRevoked && (
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            { borderRadius: radius.lg, backgroundColor: REVOKED_OVERLAY_COLOR, alignItems: 'center', justifyContent: 'center' },
+          ]}
+        >
+          <Text style={styles.revokedLabel}>{t('CredentialDetails.Revoked')}</Text>
+        </View>
       )}
     </Pressable>
   )
@@ -544,19 +648,6 @@ const essiStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  toggleBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
   },
   starButton: {
     position: 'absolute',
@@ -667,7 +758,7 @@ const ESSICredentials: React.FC = () => {
   const agent = rawAgent as unknown as BifoldAgent | undefined
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [credentialData, setCredentialData] = useState<Record<string, CredentialData>>({})
-  const { toggleFavorite, isFavorite, viewType, setViewType } = useCredentialFavorites()
+  const { toggleFavorite, isFavorite, viewType } = useCredentialFavorites()
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null)
   const [selectedCategory, setSelectedCategory] = useState<CredentialCategory>('all')
   const {
@@ -857,81 +948,8 @@ const ESSICredentials: React.FC = () => {
         const credType = item instanceof SdJwtVcRecord ? OpenIDCredentialType.SdJwtVc
           : item instanceof MdocRecord ? OpenIDCredentialType.Mdoc
           : OpenIDCredentialType.W3cCredential
-        let display: any = null
-        try { display = getCredentialForDisplay(item as any) } catch { /* ignore */ }
-        let credName = display?.display?.name || ''
-        let issuer = display?.display?.issuer?.name || ''
-        let bgColor = display?.display?.backgroundColor || palette.accent
-
-        // OpenBadge fallback — extract from credential data
-        if (!credName) {
-          const credData = (item as any).credential || (item as any)
-          const types = credData?.type || []
-          const subject = credData?.credentialSubject || {}
-          const achievement = subject?.achievement || {}
-          if (Array.isArray(types) && types.includes('OpenBadgeCredential')) {
-            credName = achievement?.name || 'Badge'
-            bgColor = '#6366f1'
-          } else {
-            credName = credData?.name || 'Credential'
-          }
-          issuer = issuer || credData?.issuer?.name || (typeof credData?.issuer === 'string' ? '' : credData?.issuer?.id) || ''
-        }
         const pressHandler = onPress ?? (() => navigation.navigate(Screens.OpenIDCredentialDetails as any, { credentialId: item.id, type: credType }))
-        const previewFields = display ? buildFieldsFromW3cCredsCredential(display).slice(0, 2) : []
-        const cardWidth = Dimensions.get('window').width - spacing.lg * 2
-        const openIdCardHeight = cardWidth * 0.55
-        const bgImageUri = display?.display?.backgroundImage?.url
-
-        return (
-          <Pressable
-            style={[
-              styles.credentialCard,
-              {
-                backgroundColor: bgColor,
-                borderColor: 'transparent',
-                height: openIdCardHeight,
-                shadowColor: '#000',
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.3,
-                shadowRadius: 8,
-                elevation: 5,
-                overflow: 'hidden',
-              },
-            ]}
-            onPress={pressHandler}
-          >
-            {bgImageUri && (
-              <ImageBackground
-                source={{ uri: bgImageUri }}
-                style={StyleSheet.absoluteFill}
-                imageStyle={{ borderRadius: radius.lg }}
-              >
-                <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.25)', borderRadius: radius.lg }]} />
-              </ImageBackground>
-            )}
-            {/* Card Header */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <Text style={{ fontSize: 11, color: '#fff', opacity: 0.8, fontWeight: '600', letterSpacing: 0.5 }} numberOfLines={1}>
-                {issuer.toUpperCase()}
-              </Text>
-              <ESSIIcon name="chevron-right" size={16} color="rgba(255,255,255,0.6)" />
-            </View>
-            {/* Card Body */}
-            <View style={{ flex: 1 }} />
-            {/* Card Footer */}
-            <View>
-              <Text style={{ fontSize: 20, fontWeight: '700', color: '#fff', marginBottom: 6 }} numberOfLines={2}>
-                {credName}
-              </Text>
-              {previewFields.map((field, i) => (
-                <Text key={i} style={{ fontSize: 12, color: '#fff', opacity: 0.75 }}>
-                  {field.label ?? formatAttrLabel(String(field.name ?? ''))}: {String(field.value ?? '')}
-                </Text>
-              ))}
-            </View>
-          </Pressable>
-        )
+        return <OID4VCICredentialListCard item={item} onPress={pressHandler} />
       }
       // AnonCreds DIDComm credentials
       const data = credentialData[item.id] || { name: t('Credentials.UnknownCredential'), attributes: [] }
@@ -1059,23 +1077,6 @@ const ESSICredentials: React.FC = () => {
     )
   }
 
-  const renderViewToggle = () => (
-    <View style={essiStyles.toggleRow}>
-      <TouchableOpacity
-        style={[essiStyles.toggleBtn, viewType === 'list' && { backgroundColor: palette.primary }]}
-        onPress={() => { setViewType('list'); setExpandedCardId(null) }}
-      >
-        <MCIcon name="format-list-bulleted" size={18} color={viewType === 'list' ? '#fff' : 'rgba(255,255,255,0.6)'} />
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={[essiStyles.toggleBtn, viewType === 'stack' && { backgroundColor: palette.primary }]}
-        onPress={() => setViewType('stack')}
-      >
-        <MCIcon name="layers" size={18} color={viewType === 'stack' ? '#fff' : 'rgba(255,255,255,0.6)'} />
-      </TouchableOpacity>
-    </View>
-  )
-
   const renderCategoryTabs = () => (
     <ScrollView
       horizontal
@@ -1177,6 +1178,12 @@ const ESSICredentials: React.FC = () => {
 }
 
 const styles = StyleSheet.create({
+  revokedLabel: {
+    ...typography.headline,
+    color: '#FFFFFF',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
   emptyContainer: {
     flex: 1,
     justifyContent: 'center',

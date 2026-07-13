@@ -218,6 +218,15 @@ const CredentialDetails: React.FC<CredentialDetailsProps> = ({ navigation, route
     }
   }, [credential, agent])
 
+  useEffect(() => {
+    if (!credential || credential.revocationNotification) return
+    const meta = credential.metadata.get(CredentialMetadata.customMetadata) as credentialCustomMetadata
+    if (meta?.accepted_seen) return
+    credential.metadata.set(CredentialMetadata.customMetadata, { ...meta, accepted_seen: true })
+    const bifoldAgent = agent as unknown as BifoldAgent
+    bifoldAgent?.credentials?.update(credential)
+  }, [credential, agent])
+
   const callOnRemove = useCallback(() => {
     setIsRemoveModalDisplayed(true)
   }, [])

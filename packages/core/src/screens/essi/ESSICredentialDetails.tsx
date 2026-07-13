@@ -11,12 +11,13 @@ import Toast from 'react-native-toast-message'
 import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 import { SvgUri } from 'react-native-svg'
 import { WebView } from 'react-native-webview'
+import Config from 'react-native-config'
 
-import { ESSIScreen, ESSIButton, ESSIGradientCard, ESSISurface, ESSISectionLabel, ESSITopIconButton, ESSIIcon } from '../../components/essi'
+import { ESSIScreen, ESSIButton, ESSIIcon } from '../../components/essi'
 import { EventTypes } from '../../constants'
 import { TOKENS, useServices } from '../../container-api'
 import { BifoldError } from '../../types/error'
-import { CredentialMetadata } from '../../types/metadata'
+import { CredentialMetadata, credentialCustomMetadata } from '../../types/metadata'
 import { RootStackParams, Screens, Stacks } from '../../types/navigators'
 import {
   isValidAnonCredsCredential,
@@ -255,12 +256,53 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
     }
   }, [credential])
 
+  // Kanon credentials use a custom on-chain status registry instead of Credo's
+  // standard revocation-registry/notification protocol, so `revocationNotification`
+  // above is never set for them. Check the chain directly via the ESSI backend's
+  // public status endpoint (no tenant auth required — this is public ledger data).
+  useEffect(() => {
+    const checkKanonRevocation = async () => {
+      const credDefId = identifiers?.credentialDefinitionId
+      if (!credDefId || !credDefId.includes('did:kanon')) return
+
+      const kanonCredIdAttr = attributes.find((a) => a.name === 'kanonCredId')
+      if (!kanonCredIdAttr?.value) return
+
+      const backendUrl = Config.ESSI_BACKEND_URL
+      if (!backendUrl) return
+
+      try {
+        const url = `${backendUrl}/api/kanon/credentials/${encodeURIComponent(credDefId)}/${encodeURIComponent(
+          kanonCredIdAttr.value
+        )}/revoked`
+        const response = await fetch(url)
+        if (!response.ok) return
+        const json = await response.json()
+        if (json?.revoked) {
+          setIsRevoked(true)
+        }
+      } catch (error) {
+        logger?.warn('Failed to check on-chain Kanon revocation status', { error: error as Error })
+      }
+    }
+
+    checkKanonRevocation()
+  }, [identifiers, attributes, logger])
+
   useEffect(() => {
     if (credential?.revocationNotification) {
       const meta = credential.metadata.get(CredentialMetadata.customMetadata)
       credential.metadata.set(CredentialMetadata.customMetadata, { ...meta, revoked_seen: true })
       agent?.credentials.update(credential)
     }
+  }, [credential, agent])
+
+  useEffect(() => {
+    if (!credential || credential.revocationNotification) return
+    const meta = credential.metadata.get(CredentialMetadata.customMetadata) as credentialCustomMetadata
+    if (meta?.accepted_seen) return
+    credential.metadata.set(CredentialMetadata.customMetadata, { ...meta, accepted_seen: true })
+    agent?.credentials.update(credential)
   }, [credential, agent])
 
   const handleRemoveCredential = useCallback(async () => {
@@ -344,9 +386,7 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
     description: overlay.metaOverlay?.description,
   }
 
-  const useSvgTemplateOverride = false
-  const { svgXml: rawSvgXml } = useSvgTemplate(overlay.brandingOverlay as BrandingOverlay, svgAttributes, svgMeta)
-  const svgXml = useSvgTemplateOverride ? rawSvgXml : null
+  const { svgXml } = useSvgTemplate(overlay.brandingOverlay as BrandingOverlay, svgAttributes, svgMeta)
 
   const overlayIssuer = overlay.metaOverlay?.issuer ?? issuerName
   const overlayTitle = overlay.metaOverlay?.name ?? credentialName
@@ -436,7 +476,7 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
               </>
             )}
           </View>
-          <View style={styles.overlayContent}>
+          {!svgXml && <View style={styles.overlayContent}>
             <View style={styles.overlayHeader}>
               <Text style={styles.overlayIssuer} numberOfLines={1}>
                 {overlayIssuer}
@@ -470,7 +510,7 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
                 </Text>
               )}
             </View>
-          </View>
+          </View>}
 
           {/* Status Badge */}
           {/* <View style={[styles.statusBadge, isRevoked ? styles.statusRevoked : styles.statusActive]}>
@@ -488,6 +528,14 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
             <Text style={styles.revocationDate}>
               {t('CredentialDetails.Revoked')}: {revocationDate}
             </Text>
+          )}
+
+          {/* Greyscale scrim — sits on top of art/SVG/gradient so the whole
+              card reads as disabled regardless of what's rendering beneath it. */}
+          {isRevoked && (
+            <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, styles.revokedScrim, { borderRadius: radius.lg }]}>
+              <Text style={styles.revokedScrimLabel}>{t('CredentialDetails.Revoked')}</Text>
+            </View>
           )}
         </View>
 
@@ -710,6 +758,17 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: palette.danger,
     marginTop: spacing.sm,
+  },
+  revokedScrim: {
+    backgroundColor: 'rgba(110,110,110,0.62)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  revokedScrimLabel: {
+    ...typography.headline,
+    color: '#FFFFFF',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
   },
   metaRow: {
     flexDirection: 'row',

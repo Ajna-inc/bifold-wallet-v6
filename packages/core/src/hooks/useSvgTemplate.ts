@@ -61,6 +61,33 @@ const applySvgBindings = (
   })
 }
 
+// react-native-svg ignores dominant-baseline="text-before-edge".
+// The designer sets y as the TOP of the text box (text-before-edge convention).
+// Without this attribute, SVG places the alphabetic baseline at y — text appears ~0.8em too high.
+// Fix: remove the attribute and shift y down by fontSize * 0.8 so text lands at the same spot.
+const ASCENDER_RATIO = 0.8
+
+const adjustDominantBaseline = (svg: string): string => {
+  return svg.replace(/<text ([^>]+)>/g, (match, attrs: string) => {
+    if (!attrs.includes('dominant-baseline="text-before-edge"')) return match
+    const fontSizeMatch = attrs.match(/font-size="([^"]+)"/)
+    const fontSize = fontSizeMatch ? parseFloat(fontSizeMatch[1]) : 14
+    const yMatch = attrs.match(/\by="([^"]+)"/)
+    if (!yMatch) return match.replace(' dominant-baseline="text-before-edge"', '')
+    const newY = (parseFloat(yMatch[1]) + fontSize * ASCENDER_RATIO).toFixed(2)
+    const newAttrs = attrs
+      .replace(/ dominant-baseline="text-before-edge"/, '')
+      .replace(/\by="[^"]*"/, `y="${newY}"`)
+    return `<text ${newAttrs}>`
+  })
+}
+
+// Make the SVG fill its container the same way background-size:cover does.
+const injectPreserveAspectRatio = (svg: string): string => {
+  if (svg.includes('preserveAspectRatio')) return svg
+  return svg.replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ')
+}
+
 export const useSvgTemplate = (
   brandingOverlay?: BrandingOverlay,
   attributes?: AttributeLike[],
@@ -101,8 +128,10 @@ export const useSvgTemplate = (
       .then((svg) => {
         if (cancelled) return
         const attrMap = buildAttributeMap(attributes)
-        const rendered = applySvgBindings(svg, svgBindings, attrMap, meta)
-        setSvgXml(rendered)
+        const bound = applySvgBindings(svg, svgBindings, attrMap, meta)
+        const adjusted = adjustDominantBaseline(bound)
+        const final = injectPreserveAspectRatio(adjusted)
+        setSvgXml(final)
       })
       .catch(() => {
         if (!cancelled) setSvgXml(null)

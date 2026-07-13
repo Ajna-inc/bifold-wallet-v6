@@ -102,6 +102,11 @@ export const useNotifications = ({
       }
     })
 
+    const accepted = credsDone.filter((cred: CredentialRecord) => {
+      const metadata = cred.metadata.get(CredentialMetadata.customMetadata) as credentialCustomMetadata
+      return !cred.revocationNotification && metadata?.accepted_seen == undefined
+    })
+
     const openIDCreds: Array<
       | SdJwtVcRecord
       | W3cCredentialRecord
@@ -120,6 +125,7 @@ export const useNotifications = ({
       ...proofsRequested,
       ...validProofsDone,
       ...revoked,
+      ...accepted,
       ...openIDCreds,
       ...replacementNotifs,
       ...pendingWorkflows,

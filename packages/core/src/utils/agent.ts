@@ -16,6 +16,7 @@ import {
   WebDidResolver,
   JwkDidRegistrar,
   KeyDidRegistrar,
+  Logger,
   X509Module,
 } from '@credo-ts/core'
 import {
@@ -40,12 +41,18 @@ import { useAgent } from '@credo-ts/react-hooks'
 import { anoncreds } from '@hyperledger/anoncreds-react-native' 
 import { registerAnoncreds } from '@hyperledger/anoncreds-shared'
 import { askar } from '@openwallet-foundation/askar-react-native'
-import { EthereumLedgerService, KanonAnonCredsRegistry, KanonDIDRegistrar, KanonDIDResolver, KanonModule, KanonModuleConfig } from 'kanon-react-native'
+import {
+  KanonAnonCredsRegistry,
+  KanonClientService,
+  KanonDidRegistrar,
+  KanonDidResolver,
+  KanonModule,
+  KanonModuleConfig,
+} from 'kanon-react-native'
 import { WorkflowModule } from '@ajna-inc/workflow'
 import { WebRTCModule } from '@ajna-inc/webrtc'
 import { CalendarModule } from '@ajna-inc/calendar'
 import { SigningModule } from '@ajna-inc/signing'
-// TODO: @ajna-inc/vaults uses WASM + import.meta which Metro can't handle
 // import { VaultsModule } from '@ajna-inc/vaults'
 import { PoeModule } from '@ajna-inc/poe'
 import { OpenBadgesModule } from '@ajna-inc/openbadges'
@@ -53,6 +60,7 @@ import { OpenBadgesModule } from '@ajna-inc/openbadges'
 interface GetAgentModulesOptions {
   walletId: string
   walletKey: string
+  logger: Logger
   indyNetworks?: IndyVdrPoolConfig[]
   mediatorInvitationUrl?: string
   txnCache?: { capacity: number; expiryOffsetMs: number; path?: string }
@@ -68,24 +76,31 @@ registerAnoncreds({ lib: anoncreds as any })
  * @param txnCache optional local cache config for indyvdr
  * @returns modules to be used in agent setup
  */
-export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInvitationUrl, txnCache: _txnCache }: GetAgentModulesOptions) {
+export function getAgentModules({
+  walletId,
+  walletKey,
+  logger,
+  indyNetworks,
+  mediatorInvitationUrl,
+  txnCache: _txnCache,
+}: GetAgentModulesOptions) {
   const indyCredentialFormat = new LegacyIndyDidCommCredentialFormatService()
   const indyProofFormat = new LegacyIndyDidCommProofFormatService()
   const kanonRpcUrl = Config.KANON_RPC_URL
-  const kanonContractAddress = Config.KANON_CONTRACT_ADDRESS
+  const kanonAddressBook = Config.KANON_ADDRESS_BOOK
 
   const ethConfig = new KanonModuleConfig({
-    contractAddress: kanonContractAddress || '0x42699A7612A82f1d9C36148af9C77354759b210b',
-    networks: [
-      {
-        network: 'besu',
-        rpcUrl: kanonRpcUrl || 'https://besu.essi.studio',
-        // dummy private key since not a registrar
-        privateKey: '0x00000000002a655b0cca24b8029acb27738fe32d131ceaa9a43fd9929c4e6116',
-      },
-    ],
+    addressBook: kanonAddressBook || '0x325c9cC81A75ab45775D7BAf007cE3612d473A9f',
+    rpcUrl: kanonRpcUrl || 'https://besu.essi.studio',
+    // dummy private key — wallet is holder only, not a registrar
+    privateKey: '0x00000000002a655b0cca24b8029acb27738fe32d131ceaa9a43fd9929c4e6116',
   })
-  const ledgerService = new EthereumLedgerService(ethConfig);
+  // Separate instance from the one KanonModule builds internally via DI — the
+  // resolver/registrar need a ready instance at agent-construction time, before
+  // the module's own dependency container exists. init() resolves the address
+  // book on-chain, so kick it off now rather than lazily on first DID lookup.
+  const kanonClientService = new KanonClientService(ethConfig, logger)
+  void kanonClientService.init()
   return {
     askar: new AskarModule({
       askar,
@@ -163,9 +178,9 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
         new JwkDidResolver(),
         new KeyDidResolver(),
         new PeerDidResolver(),
-        new KanonDIDResolver(ledgerService)
+        new KanonDidResolver(kanonClientService),
       ],
-      registrars: [new JwkDidRegistrar(), new KeyDidRegistrar(), new KanonDIDRegistrar(ledgerService)],
+      registrars: [new JwkDidRegistrar(), new KeyDidRegistrar(), new KanonDidRegistrar(kanonClientService, ethConfig)],
     }),
     workflow: new WorkflowModule({
       enableProblemReport: true,
@@ -183,7 +198,7 @@ export function getAgentModules({ walletId, walletKey, indyNetworks, mediatorInv
     }),
     calendar: new CalendarModule(),
     signing: new SigningModule(),
-    // vaults: excluded — WASM + import.meta incompatible with Metro
+    // vaults: new VaultsModule(),
     poe: new PoeModule(),
     openbadges: new OpenBadgesModule({}),
   }

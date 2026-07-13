@@ -140,6 +140,7 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
         modules: getAgentModules({
           walletId: walletSecret.id,
           walletKey: walletSecret.key,
+          logger,
           indyNetworks: indyLedgers,
           mediatorInvitationUrl: mediatorUrl,
           txnCache: {
@@ -264,76 +265,62 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       await migrateIfRequired(newAgent, walletSecret)
 
       logger.info('Initializing agent...')
+      // Walk the full cause chain — Credo wraps errors 3-4 levels deep.
+      const collectErrMsg = (err: any, depth = 0): string => {
+        if (!err || depth > 10) return ''
+        const m = String(err?.message || '') + ' ' + String(err?.errorMessage || '')
+        return m + ' ' + collectErrMsg(err?.cause, depth + 1)
+      }
+
+      let agentToUse = newAgent
       try {
         await newAgent.initialize()
       } catch (initError: any) {
-        // Walk the full cause chain — Credo wraps errors 3-4 levels deep, so the
-        // actual "table config already exists" lives in cause.cause.cause.message.
-        const collectErrMsg = (err: any, depth = 0): string => {
-          if (!err || depth > 10) return ''
-          const m = String(err?.message || '') + ' ' + String(err?.errorMessage || '')
-          return m + ' ' + collectErrMsg(err?.cause, depth + 1)
-        }
         const errMsg = collectErrMsg(initError)
         logger.warn(`[AgentSetup] init error (chain): ${errMsg}`)
-        // Handle "table config already exists" — Askar DB persists after uninstall on some devices.
-        // Remove the stale SQLite file and recreate the agent from scratch.
-        if (errMsg.includes('already exists')) {
-          logger.warn('[AgentSetup] Store already exists from previous install, removing stale DB and retrying...')
-          const walletDir = `${new agentDependencies.FileSystem().dataPath}/wallet/${walletSecret.id}`
-          const dbPath = `${walletDir}/sqlite.db`
-          // First try Askar's clean removal (closes any open handles + drops file)
-          try {
-            const { Store } = require('@openwallet-foundation/askar-react-native')
-            const uri = `sqlite://${dbPath}`
-            logger.info(`[AgentSetup] Store.remove at: ${uri}`)
-            await Store.remove(uri)
-          } catch (removeErr: any) {
-            logger.warn(`[AgentSetup] Store.remove failed (will fall back to file delete): ${removeErr?.message}`)
-          }
-          // Belt-and-suspenders: delete the SQLite file + journal + WAL + SHM siblings,
-          // then nuke the wallet directory entirely. Some Android paths don't get fully
-          // cleaned by Store.remove (or pm clear) and leave the journal behind, which
-          // causes the "table config already exists" error to recur.
-          try {
-            const RNFS = require('react-native-fs')
-            for (const f of [dbPath, `${dbPath}-journal`, `${dbPath}-wal`, `${dbPath}-shm`]) {
-              try {
-                if (await RNFS.exists(f)) {
-                  await RNFS.unlink(f)
-                  logger.info(`[AgentSetup] Deleted stale file: ${f}`)
-                }
-              } catch (e: any) {
-                logger.warn(`[AgentSetup] Failed to delete ${f}: ${e?.message}`)
-              }
-            }
-            try {
-              if (await RNFS.exists(walletDir)) {
-                await RNFS.unlink(walletDir)
-                logger.info(`[AgentSetup] Deleted wallet dir: ${walletDir}`)
-              }
-            } catch (e: any) {
-              logger.warn(`[AgentSetup] Failed to delete wallet dir: ${e?.message}`)
-            }
-          } catch (e: any) {
-            logger.warn(`[AgentSetup] RNFS cleanup failed: ${e?.message}`)
-          }
-          // Recreate agent and initialize fresh
-          const freshAgent = await createNewAgent(walletSecret, mediatorUrl)
-          await freshAgent.initialize()
-          // Copy properties from fresh agent to newAgent so callers use the right instance
-          const skipKeys2 = new Set(['config', 'context', 'isInitialized', 'constructor'])
-          for (const key of Object.keys(freshAgent)) {
-            if (!skipKeys2.has(key)) {
-              try { (newAgent as any)[key] = (freshAgent as any)[key] } catch {}
-            }
-          }
-        } else {
+
+        // "table config already exists" means the Askar SQLite DB was already provisioned
+        // (by checkWalletPIN or a previous install). Delete the stale store and retry.
+        if (!errMsg.includes('already exists')) {
           throw initError
         }
+
+        logger.warn('[AgentSetup] Stale wallet DB detected — cleaning up and retrying...')
+        const walletDir = `${new agentDependencies.FileSystem().dataPath}/wallet/${walletSecret.id}`
+        const dbPath = `${walletDir}/sqlite.db`
+
+        // Try Askar's clean removal first (closes open handles before deleting)
+        try {
+          const { Store } = require('@openwallet-foundation/askar-react-native')
+          await Store.remove(`sqlite://${dbPath}`)
+          logger.info(`[AgentSetup] Store.remove succeeded`)
+        } catch (removeErr: any) {
+          logger.warn(`[AgentSetup] Store.remove failed: ${removeErr?.message}`)
+        }
+
+        // Belt-and-suspenders: delete the entire wallet directory via RNFS
+        try {
+          const RNFS = require('react-native-fs')
+          if (await RNFS.exists(walletDir)) {
+            await RNFS.unlink(walletDir)
+            logger.info(`[AgentSetup] Deleted stale wallet dir: ${walletDir}`)
+          }
+        } catch (e: any) {
+          logger.warn(`[AgentSetup] RNFS wallet dir cleanup failed: ${e?.message}`)
+        }
+
+        const freshAgent = await createNewAgent(walletSecret, mediatorUrl)
+        try {
+          await freshAgent.initialize()
+        } catch (retryError: any) {
+          logger.error(`[AgentSetup] Retry after cleanup also failed: ${collectErrMsg(retryError)}`)
+          throw retryError
+        }
+        agentToUse = freshAgent
       }
+
       try {
-        newAgent.didcomm?.features.register(
+        agentToUse.didcomm?.features.register(
           new DidCommProtocol({
             id: KEM_PROTOCOL_URI,
           })
@@ -341,23 +328,23 @@ const useBifoldAgentSetup = (): AgentSetupReturnType => {
       } catch (error) {
         logger.warn(`Failed to register KEM protocol feature: ${error}`)
       }
-      registerKemAutoExchange(newAgent)
-      registerCalendarNotifications(newAgent)
-      await autoKemExchangeForExistingConnections(newAgent)
+      registerKemAutoExchange(agentToUse)
+      registerCalendarNotifications(agentToUse)
+      await autoKemExchangeForExistingConnections(agentToUse)
 
       logger.info('Creating link secret if required...')
-      logger.info(`[LINK-DEBUG] agent.modules keys: ${Object.keys((newAgent as any).modules || {})}`)
-      logger.info(`[LINK-DEBUG] anoncreds type: ${typeof (newAgent as any).modules?.anoncreds}`)
-      logger.info(`[LINK-DEBUG] anoncreds.createLinkSecret type: ${typeof (newAgent as any).modules?.anoncreds?.createLinkSecret}`)
-      await createLinkSecretIfRequired(newAgent)
+      logger.info(`[LINK-DEBUG] agent.modules keys: ${Object.keys((agentToUse as any).modules || {})}`)
+      logger.info(`[LINK-DEBUG] anoncreds type: ${typeof (agentToUse as any).modules?.anoncreds}`)
+      logger.info(`[LINK-DEBUG] anoncreds.createLinkSecret type: ${typeof (agentToUse as any).modules?.anoncreds?.createLinkSecret}`)
+      await createLinkSecretIfRequired(agentToUse)
 
       logger.info('Warming up cache...')
-      await warmUpCache(newAgent)
+      await warmUpCache(agentToUse)
 
       logger.info('Agent initialized successfully')
-      agentInstanceRef.current = newAgent
-      setAgent(newAgent)
-      bridge.setAgent(newAgent)
+      agentInstanceRef.current = agentToUse
+      setAgent(agentToUse)
+      bridge.setAgent(agentToUse)
     },
     [
       logger,

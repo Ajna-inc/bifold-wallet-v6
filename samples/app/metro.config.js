@@ -19,7 +19,7 @@ const rootModules = path.resolve(__dirname, '../../node_modules')
 
 const extraExclusionlist = [
   path.join(appModules, '@ajna-inc/payments'),
-  path.join(appModules, '@ajna-inc/vaults'),
+  // path.join(appModules, '@ajna-inc/vaults'),
   // Block root node_modules copies of DI-critical packages to prevent duplicate class identity
   path.join(rootModules, '@credo-ts'),
   path.join(rootModules, '@ajna-inc'),

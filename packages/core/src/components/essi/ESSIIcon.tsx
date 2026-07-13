@@ -38,6 +38,7 @@ const ICON_ALIAS: Record<string, string> = {
   'file-text': 'doc',
   'phone': 'call',
   'phone-call': 'call',
+  'phone-off': 'call',
   'camera': 'photo',
   'image': 'photo',
   'settings': 'gear',

@@ -8,8 +8,11 @@ import {
   CredentialOverlay,
 } from '@bifold/oca/build/legacy'
 import { BrandingOverlay } from '@bifold/oca'
-import { EthereumLedgerService } from 'kanon-react-native'
-export interface KanonOCABundleResolverOptions extends OCABundleResolverOptions {}
+
+export interface KanonOCABundleResolverOptions extends OCABundleResolverOptions {
+  /** ESSI backend base URL for HTTP overlay fallback (e.g. "https://api.essi.studio") */
+  essiBackendUrl?: string
+}
 
 /**
  * Custom OCA Bundle Resolver that extends DefaultOCABundleResolver
@@ -23,9 +26,11 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
   private cachedOverlays: Map<string, OCABundle> = new Map()
   // Cache failed lookups to avoid infinite retry loops for old/orphaned cred defs
   private failedLookups: Set<string> = new Set()
+  private essiBackendUrl: string | undefined
 
   constructor(bundle?: Record<string, unknown>, options?: KanonOCABundleResolverOptions) {
     super(bundle as any, options)
+    this.essiBackendUrl = options?.essiBackendUrl
   }
 
   /**
@@ -78,9 +83,10 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
       return undefined
     }
 
+    // Step 1: try old chain via agent.modules.anoncreds (works for pre-migration creds)
+    let chainOverlay: any = undefined
     try {
       console.info('[KanonOCAResolver] getCredentialDefinition start', { credDefId })
-      const start = Date.now()
       const timeoutMs = 8000
       const result = await Promise.race([
         this.agent.modules.anoncreds.getCredentialDefinition(credDefId),
@@ -88,130 +94,90 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
           setTimeout(() => reject(new Error(`getCredentialDefinition timeout after ${timeoutMs}ms`)), timeoutMs)
         ),
       ])
-      console.info('[KanonOCAResolver] getCredentialDefinition done', {
-        credDefId,
-        ms: Date.now() - start,
-        hasResult: !!result,
-      })
 
       const raw = result as any
-
       const normalizeRaw = (input: any): any => {
         if (!Array.isArray(input)) return input
         for (const item of input) {
           if (typeof item === 'string' && item.includes('"overlay"')) {
-            try {
-              return JSON.parse(item)
-            } catch {
-              // ignore parse errors
-            }
+            try { return JSON.parse(item) } catch { /* ignore */ }
           }
         }
         return input
       }
-
       const normalizedRaw = normalizeRaw(raw)
       const credDef = normalizedRaw?.credentialDefinition ?? normalizedRaw?.data ?? normalizedRaw
-      const meta = normalizedRaw?.credentialDefinitionMetadata ?? normalizedRaw?.metadata
 
-      const issuerId = credDef?.issuerId || credDef?.issuer || normalizedRaw?.issuerId
-      const schemaId = credDef?.schemaId || credDef?.data?.schemaId
-      const tag = credDef?.tag || credDef?.data?.tag
-      const internalId = credDef?.id || credDef?.data?.id || normalizedRaw?.id
-      const createdAt = credDef?.createdAt || meta?.createdAt || meta?.created_at
-      const updatedAt = credDef?.updatedAt || meta?.updatedAt || meta?.updated_at
-
-      console.info('[KanonOCAResolver] Credential Definition Details', {
-        credentialDefinitionId: credDefId,
-        internalId,
-        issuerId,
-        schemaId,
-        tag,
-        method: 'kanon',
-        createdAt,
-        updatedAt,
-      })
-
-      if (schemaId) {
-        try {
-          const schemaResult = await this.agent.modules.anoncreds.getSchema(schemaId)
-          const schema = (schemaResult as any)?.schema
-          console.info('[KanonOCAResolver] Schema Details', {
-            schemaId,
-            internalId: schema?.id,
-            name: schema?.name,
-            version: schema?.version,
-            issuerId: schema?.issuerId || schema?.issuer,
-            method: 'kanon',
-            createdAt: schema?.createdAt,
-            updatedAt: schema?.updatedAt,
-            attributes: schema?.attrNames || schema?.attributes,
-          })
-        } catch (schemaError) {
-          console.info('[KanonOCAResolver] Failed to fetch schema details', { schemaId, schemaError })
-        }
-      }
-
-      // Check for overlay in metadata or credential definition value
-      const overlay =
+      chainOverlay =
         normalizedRaw?.credentialDefinitionMetadata?.overlay ||
         normalizedRaw?.credentialDefinition?.overlay ||
         normalizedRaw?.credentialDefinition?.data?.overlay ||
         normalizedRaw?.credentialDefinition?.value?.overlay ||
-        normalizedRaw?.credentialDefinition?.data?.value?.overlay ||
         normalizedRaw?.overlay ||
         normalizedRaw?.data?.overlay ||
-        normalizedRaw?.data?.value?.overlay ||
         credDef?.overlay ||
         (credDef as any)?.data?.overlay ||
         credDef?.value?.overlay ||
         (credDef as any)?.data?.value?.overlay
+    } catch {
+      console.info('[KanonOCAResolver] Old-chain getCredentialDefinition failed (expected for new creds)', { credDefId })
+    }
 
-      if (!overlay) {
-        console.info('[KanonOCAResolver] No overlay found in credDef', { credDefId })
+    if (chainOverlay) {
+      console.info('[KanonOCAResolver] Overlay found via old chain', { credDefId })
+      return this.convertKanonOverlayToOCABundle(chainOverlay, credDefId, language)
+    }
 
-        // Fallback: fetch raw credential definition from ledger to extract overlay
-        try {
-          const ledgerService = this.agent?.dependencyManager.resolve(EthereumLedgerService)
-          if (ledgerService) {
-            const ledgerResponse: any = await ledgerService.getCredentialDefinition(credDefId)
-            const rawJson = Array.isArray(ledgerResponse) ? ledgerResponse[2] : undefined
-            const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : undefined
-            const ledgerOverlay =
-              parsed?.data?.overlay ||
-              parsed?.data?.value?.overlay ||
-              parsed?.overlay ||
-              parsed?.data?.value?.primary?.overlay
-            if (ledgerOverlay) {
-              console.info('[KanonOCAResolver] Overlay found via ledger fallback', { credDefId })
-              return this.convertKanonOverlayToOCABundle(ledgerOverlay, credDefId, language)
+    try {
+      // Step 2: ESSI backend HTTP API (for creds issued by @ajna-inc/kanon backend)
+      if (this.essiBackendUrl) {
+        const url = `${this.essiBackendUrl}/api/credential-definitions/overlay?id=${encodeURIComponent(credDefId)}`
+        console.info('[KanonOCAResolver] Trying ESSI backend overlay fetch', { url })
+        const response = await fetch(url)
+        if (response.ok) {
+          const json = await response.json()
+          if (json?.overlay) {
+            let overlay = json.overlay
+
+            // If overlay is a URL string or has a url property, fetch the actual OCA bundle
+            const overlayUrl = typeof overlay === 'string' && overlay.startsWith('http')
+              ? overlay
+              : typeof overlay?.url === 'string' && overlay.url.startsWith('http')
+                ? overlay.url
+                : null
+
+            if (overlayUrl) {
+              console.info('[KanonOCAResolver] Overlay is a URL, fetching OCA bundle', { overlayUrl })
+              try {
+                const bundleResponse = await fetch(overlayUrl)
+                if (bundleResponse.ok) {
+                  overlay = await bundleResponse.json()
+                  console.info('[KanonOCAResolver] OCA bundle fetched from URL', { overlayUrl })
+                }
+              } catch (urlError) {
+                console.info('[KanonOCAResolver] Failed to fetch OCA bundle from URL', { overlayUrl, urlError })
+              }
             }
-          }
-        } catch (ledgerError) {
-          console.info('[KanonOCAResolver] Ledger overlay fallback failed', { credDefId, ledgerError })
-        }
 
-        return undefined
+            console.info('[KanonOCAResolver] Overlay found via ESSI backend', { credDefId })
+
+            // If it's already a full OCA bundle (has capture_base + overlays array), use it directly
+            if (overlay?.capture_base && Array.isArray(overlay?.overlays)) {
+              return overlay as OCABundle
+            }
+
+            return this.convertKanonOverlayToOCABundle(overlay, credDefId, language)
+          }
+        }
       }
 
-      console.info('[KanonOCAResolver] Overlay Metadata', {
-        displayName: overlay?.meta?.name,
-        issuer: overlay?.meta?.issuer,
-        primaryColor: overlay?.branding?.primary_background_color,
-        secondaryColor: overlay?.branding?.secondary_background_color,
-        primaryAttribute: overlay?.branding?.primary_attribute,
-        secondaryAttribute: overlay?.branding?.secondary_attribute,
-        logoUrl: overlay?.branding?.logo,
-        backgroundImageUrl: overlay?.branding?.background_image,
-      })
-
-      // Convert Kanon overlay format to OCA bundle format
-      return this.convertKanonOverlayToOCABundle(overlay, credDefId, language)
+      console.info('[KanonOCAResolver] No overlay found via any source', { credDefId })
+      return undefined
     } catch (error) {
-      console.info('[KanonOCAResolver] getCredentialDefinition failed', { credDefId, error })
-      // Silently fail - credential will use default overlay
+      console.info('[KanonOCAResolver] Unexpected error in overlay fallback chain', { credDefId, error })
       return undefined
     }
+
   }
 
 
@@ -280,6 +246,9 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
         secondary_background_color: branding.secondary_background_color || branding.secondaryBackgroundColor || '',
         primary_attribute: branding.primary_attribute || branding.primaryAttribute || '',
         secondary_attribute: branding.secondary_attribute || branding.secondaryAttribute || '',
+        tertiary_attribute: branding.tertiary_attribute || branding.tertiaryAttribute || '',
+        quaternary_attribute: branding.quaternary_attribute || branding.quaternaryAttribute || '',
+        quinary_attribute: branding.quinary_attribute || branding.quinaryAttribute || '',
         svg_template_url: branding.svg_template_url || branding.svgTemplateUrl || '',
         svg_bindings: branding.svg_bindings || branding.svgBindings || {},
         header: branding.header || { color: '#000000' },
@@ -341,42 +310,62 @@ export class KanonOCABundleResolver extends DefaultOCABundleResolver {
    * Process a bundle into CredentialOverlay format
    */
   public processBundle(bundle: OCABundle, params: OCABundleResolveAllParams): CredentialOverlay<BrandingOverlay> {
+    const credDefId = params.identifiers.credentialDefinitionId || ''
     const lang = params.language || 'en'
 
-    // Extract meta overlay
     const bundleAny = bundle as any
     const metaOverlay = bundleAny.overlays?.find(
       (o: any) => o.type === 'spec/overlays/meta/1.0' && o.language === lang
     ) as any
 
-    // Extract label overlay
     const labelOverlay = bundleAny.overlays?.find(
       (o: any) => o.type === 'spec/overlays/label/1.0' && o.language === lang
     ) as any
 
-    // Extract branding overlay and convert to camelCase for UI components
     const rawBrandingOverlay = bundleAny.overlays?.find(
       (o: any) => o.type === 'aries/overlays/branding/0.1'
     ) as any
 
-    // Convert snake_case to camelCase for branding overlay
-    // UI components expect camelCase (e.g., primaryBackgroundColor, not primary_background_color)
-    const brandingOverlay = rawBrandingOverlay ? {
+    // BrandingOverlay is a class with private WeakMap fields — a plain object cast
+    // doesn't work because the getters read from those private fields, not own properties.
+    // Normalize camelCase → snake_case (what the constructor reads), then instantiate properly.
+    const normalizedBranding = rawBrandingOverlay ? {
+      type: rawBrandingOverlay.type,
+      capture_base: rawBrandingOverlay.capture_base || credDefId,
+      digest: rawBrandingOverlay.digest || '',
       logo: rawBrandingOverlay.logo,
-      backgroundColor: rawBrandingOverlay.background_color || rawBrandingOverlay.backgroundColor,
-      backgroundImage: rawBrandingOverlay.background_image || rawBrandingOverlay.backgroundImage,
-      backgroundImageSlice: rawBrandingOverlay.background_image_slice || rawBrandingOverlay.backgroundImageSlice,
-      primaryBackgroundColor: rawBrandingOverlay.primary_background_color || rawBrandingOverlay.primaryBackgroundColor,
-      secondaryBackgroundColor: rawBrandingOverlay.secondary_background_color || rawBrandingOverlay.secondaryBackgroundColor,
-      primaryAttribute: rawBrandingOverlay.primary_attribute || rawBrandingOverlay.primaryAttribute,
-      secondaryAttribute: rawBrandingOverlay.secondary_attribute || rawBrandingOverlay.secondaryAttribute,
-      issuedDateAttribute: rawBrandingOverlay.issued_date_attribute || rawBrandingOverlay.issuedDateAttribute,
-      expiryDateAttribute: rawBrandingOverlay.expiry_date_attribute || rawBrandingOverlay.expiryDateAttribute,
-      svgTemplateUrl: rawBrandingOverlay.svg_template_url || rawBrandingOverlay.svgTemplateUrl,
-      svgBindings: rawBrandingOverlay.svg_bindings || rawBrandingOverlay.svgBindings,
-      header: rawBrandingOverlay.header,
-      footer: rawBrandingOverlay.footer,
-    } as unknown as BrandingOverlay : undefined
+      background_image: rawBrandingOverlay.background_image || rawBrandingOverlay.backgroundImage,
+      background_image_slice: rawBrandingOverlay.background_image_slice || rawBrandingOverlay.backgroundImageSlice,
+      primary_background_color: rawBrandingOverlay.primary_background_color || rawBrandingOverlay.primaryBackgroundColor,
+      secondary_background_color: rawBrandingOverlay.secondary_background_color || rawBrandingOverlay.secondaryBackgroundColor,
+      primary_attribute: rawBrandingOverlay.primary_attribute || rawBrandingOverlay.primaryAttribute,
+      secondary_attribute: rawBrandingOverlay.secondary_attribute || rawBrandingOverlay.secondaryAttribute,
+      tertiary_attribute: rawBrandingOverlay.tertiary_attribute || rawBrandingOverlay.tertiaryAttribute,
+      quaternary_attribute: rawBrandingOverlay.quaternary_attribute || rawBrandingOverlay.quaternaryAttribute,
+      quinary_attribute: rawBrandingOverlay.quinary_attribute || rawBrandingOverlay.quinaryAttribute,
+      issued_date_attribute: rawBrandingOverlay.issued_date_attribute || rawBrandingOverlay.issuedDateAttribute,
+      expiry_date_attribute: rawBrandingOverlay.expiry_date_attribute || rawBrandingOverlay.expiryDateAttribute,
+    } : null
+
+    const brandingOverlay = normalizedBranding ? new BrandingOverlay(credDefId, normalizedBranding) : undefined
+
+    // Attach SVG template fields as extra properties — useSvgTemplate reads them via `as any`
+    // BrandingOverlay constructor doesn't know about these fields, so we bolt them on after.
+    if (brandingOverlay && rawBrandingOverlay) {
+      const svgUrl = rawBrandingOverlay.svg_template_url || rawBrandingOverlay.svgTemplateUrl
+      const svgBindings = rawBrandingOverlay.svg_bindings || rawBrandingOverlay.svgBindings
+      if (svgUrl) (brandingOverlay as any).svg_template_url = svgUrl
+      if (svgBindings) (brandingOverlay as any).svg_bindings = svgBindings
+    }
+
+    console.info('[KanonOCAResolver] processBundle branding', {
+      raw: rawBrandingOverlay,
+      normalized: normalizedBranding,
+      primary: brandingOverlay?.primaryBackgroundColor,
+      secondary: brandingOverlay?.secondaryBackgroundColor,
+      logo: brandingOverlay?.logo,
+      svgTemplateUrl: (brandingOverlay as any)?.svg_template_url,
+    })
 
     // Build presentation fields with labels
     const presentationFields = params.attributes?.map((attr) => {
