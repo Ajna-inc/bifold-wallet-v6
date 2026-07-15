@@ -135,7 +135,7 @@ export const REVOKED_THEME = {
   gradientEnd: '#3D3D3D',
 }
 export const REVOKED_TEXT_COLOR = '#B0B0B0'
-export const REVOKED_OVERLAY_COLOR = 'rgba(90,90,90,0.55)'
+export const REVOKED_OVERLAY_COLOR = 'rgba(90,90,90,0.68)'
 
 // Theme colors for different credential types
 const CREDENTIAL_THEMES = {

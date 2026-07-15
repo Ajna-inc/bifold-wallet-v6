@@ -88,6 +88,7 @@ const ICON_ALIAS: Record<string, string> = {
   'home': 'home',
   'globe': 'globe',
   'info': 'info',
+  'smartphone': 'screen',
 }
 
 export const ESSIIcon: React.FC<ESSIIconProps> = ({

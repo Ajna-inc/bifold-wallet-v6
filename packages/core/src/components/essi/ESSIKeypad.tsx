@@ -57,7 +57,7 @@ const ESSIKeypad: React.FC<ESSIKeypadProps> = ({
         {isDelete ? (
           <ESSIIcon name="delete" size={24} color={disabled ? palette.muted : palette.text} />
         ) : isBiometric && showBiometric ? (
-          <ESSIIcon name="smartphone" size={24} color={disabled ? palette.muted : palette.primary} />
+          <ESSIIcon name="fingerprint" size={24} color={disabled ? palette.muted : palette.primary} />
         ) : isBiometric && !showBiometric ? null : (
           <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>{value}</Text>
         )}

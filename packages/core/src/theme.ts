@@ -945,6 +945,7 @@ export function createChatTheme(theme: { ColorPalette: IColorPalette; TextTheme:
       lineHeight: undefined,
       fontWeight: '500',
       fontSize: theme.TextTheme.normal.fontSize,
+      color: theme.ColorPalette.brand.text,
     },
     openButtonTextStyle: {
       fontSize: theme.TextTheme.normal.fontSize,
@@ -1062,7 +1063,7 @@ export function createOnboardingTheme(theme: { ColorPalette: IColorPalette; Text
   return {
     ...textStyles,
     ...viewStyles,
-    headerTintColor: ColorPalette.grayscale.white,
+    headerTintColor: theme.ColorPalette.brand.headerIcon,
     imageDisplayOptions: {
       fill: ColorPalette.notification.infoText,
     },

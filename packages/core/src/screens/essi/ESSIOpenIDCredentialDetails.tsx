@@ -19,6 +19,7 @@ import { OpenIDCredentialType } from '../../modules/openid/types'
 import { getCredentialForDisplay } from '../../modules/openid/display'
 import { formatAttrLabel } from '../../utils/credential'
 import { buildFieldsFromW3cCredsCredential } from '../../utils/oca'
+import { verifyCredentialStatus } from '../../modules/openid/refresh/verifyCredentialStatus'
 
 type Props = StackScreenProps<RootStackParams, Screens.OpenIDCredentialDetails>
 
@@ -33,6 +34,8 @@ const ESSIOpenIDCredentialDetails: React.FC<Props> = ({ route }) => {
   const { getSdJwtCredentialById, getW3CCredentialById } = useOpenIDCredentials()
   const [credential, setCredential] = useState<W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord | null>(null)
   const [loading, setLoading] = useState(true)
+  const [verifying, setVerifying] = useState(true)
+  const [isValid, setIsValid] = useState<boolean | null>(null)
 
   useEffect(() => {
     const load = async () => {
@@ -47,6 +50,11 @@ const ESSIOpenIDCredentialDetails: React.FC<Props> = ({ route }) => {
           try { record = await (agent as any).mdoc?.getById(credentialId) } catch {}
         }
         setCredential(record)
+        if (record) {
+          const valid = await verifyCredentialStatus(record, logger)
+          setIsValid(valid)
+        }
+        setVerifying(false)
       } catch (err) {
         logger.error(`Failed to load OpenID credential: ${err}`)
       }
@@ -186,7 +194,13 @@ const ESSIOpenIDCredentialDetails: React.FC<Props> = ({ route }) => {
         )}
         <View style={[styles.attrRow, styles.attrRowBorder]}>
           <Text style={styles.attrLabel}>Verification</Text>
-          <Text style={[styles.attrValue, { color: palette.success as string }]}>✓ Valid</Text>
+          {verifying ? (
+            <Text style={[styles.attrValue, { color: palette.textMuted as string }]}>Checking…</Text>
+          ) : (
+            <Text style={[styles.attrValue, { color: (isValid ? palette.success : palette.danger) as string }]}>
+              {isValid ? '✓ Valid' : '✗ Revoked'}
+            </Text>
+          )}
         </View>
       </ESSISurface>
 
