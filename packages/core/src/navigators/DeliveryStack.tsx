@@ -13,6 +13,7 @@ import { useDefaultStackOptions } from './defaultStackOptions'
 import OpenIDProofPresentation from '../modules/openid/screens/OpenIDProofPresentation'
 import { TOKENS, useServices } from '../container-api'
 import OpenIDCredentialOffer from '../modules/openid/screens/OpenIDCredentialOffer'
+import ESSIOpenIDCredentialOffer from '../screens/essi/ESSIOpenIDCredentialOffer'
 import OpenIDProofCredentialSelect from '../modules/openid/screens/OpenIDProofChangeCredential'
 
 const DeliveryStack: React.FC = () => {
@@ -38,10 +39,10 @@ const DeliveryStack: React.FC = () => {
       <Stack.Screen name={Screens.Connection} component={Connection} options={{ ...defaultStackOptions }} />
       <Stack.Screen
         name={Screens.OpenIDCredentialOffer}
-        component={OpenIDCredentialOffer}
+        component={ESSIOpenIDCredentialOffer}
         options={{
-          title: t('Screens.CredentialOffer'),
           ...ScreenOptionsDictionary[Screens.OpenIDCredentialOffer],
+          headerShown: false,
         }}
       />
       <Stack.Screen

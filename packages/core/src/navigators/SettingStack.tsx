@@ -21,6 +21,7 @@ import POETimeProof from '../screens/POETimeProof'
 import POELocationProof from '../screens/POELocationProof'
 import { Screens, SettingStackParams } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
+import { POE_ENABLED } from '../utils/featureFlags'
 
 import { useDefaultStackOptions } from './defaultStackOptions'
 import { TOKENS, useServices } from '../container-api'
@@ -181,33 +182,37 @@ const SettingStack: React.FC = () => {
           ...ScreenOptionsDictionary[Screens.HistorySettings],
         }}
       />
-      <Stack.Screen
-        name={Screens.BetaFeatures}
-        component={BetaFeatures}
-        options={{
-          title: t('Screens.BetaFeatures'),
-          headerBackTestID: testIdWithKey('Back'),
-          ...ScreenOptionsDictionary[Screens.BetaFeatures],
-        }}
-      />
-      <Stack.Screen
-        name={Screens.POETimeProof}
-        component={POETimeProof}
-        options={{
-          title: t('Screens.POETimeProof'),
-          headerBackTestID: testIdWithKey('Back'),
-          ...ScreenOptionsDictionary[Screens.POETimeProof],
-        }}
-      />
-      <Stack.Screen
-        name={Screens.POELocationProof}
-        component={POELocationProof}
-        options={{
-          title: t('Screens.POELocationProof'),
-          headerBackTestID: testIdWithKey('Back'),
-          ...ScreenOptionsDictionary[Screens.POELocationProof],
-        }}
-      />
+      {POE_ENABLED && (
+        <>
+          <Stack.Screen
+            name={Screens.BetaFeatures}
+            component={BetaFeatures}
+            options={{
+              title: t('Screens.BetaFeatures'),
+              headerBackTestID: testIdWithKey('Back'),
+              ...ScreenOptionsDictionary[Screens.BetaFeatures],
+            }}
+          />
+          <Stack.Screen
+            name={Screens.POETimeProof}
+            component={POETimeProof}
+            options={{
+              title: t('Screens.POETimeProof'),
+              headerBackTestID: testIdWithKey('Back'),
+              ...ScreenOptionsDictionary[Screens.POETimeProof],
+            }}
+          />
+          <Stack.Screen
+            name={Screens.POELocationProof}
+            component={POELocationProof}
+            options={{
+              title: t('Screens.POELocationProof'),
+              headerBackTestID: testIdWithKey('Back'),
+              ...ScreenOptionsDictionary[Screens.POELocationProof],
+            }}
+          />
+        </>
+      )}
     </Stack.Navigator>
   )
 }

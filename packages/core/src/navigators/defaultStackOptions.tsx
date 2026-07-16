@@ -1,6 +1,7 @@
 import { StackNavigationOptions } from '@react-navigation/stack'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import HeaderTitle from '../components/texts/HeaderTitle'
 import { ITheme, OnboardingTheme } from '../theme'
@@ -80,11 +81,16 @@ export const DefaultScreenOptionsDictionary: ScreenOptionsType = {
 export function useDefaultStackOptions({ ColorPalette }: ITheme): StackNavigationOptions {
   const { t } = useTranslation()
   const [{ globalScreenOptions }] = useServices([TOKENS.CONFIG])
+  // Force the Stack header to inset for the system status bar. On Android 15+
+  // edge-to-edge, the OS draws the status bar translucent regardless of the
+  // RN StatusBar API, so React Navigation needs to be told the inset height.
+  const insets = useSafeAreaInsets()
 
   return (
     globalScreenOptions ?? {
       headerTintColor: ColorPalette.brand.headerIcon,
       headerShown: true,
+      headerStatusBarHeight: insets.top,
       headerBackTitleVisible: false,
       headerTitleContainerStyle: {
         flexShrink: 1,

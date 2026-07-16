@@ -1,6 +1,6 @@
 import { ProofCustomMetadata, ProofMetadata } from '@bifold/verifier'
 import { useAgent, useProofByState } from '@credo-ts/react-hooks'
-import { ProofState } from '@credo-ts/core'
+import { DidCommProofState as ProofState } from '@credo-ts/didcomm'
 import { CardStyleInterpolators, StackCardStyleInterpolator, createStackNavigator } from '@react-navigation/stack'
 import React, { useEffect, useMemo } from 'react'
 import { View } from 'react-native'
@@ -16,13 +16,15 @@ import { useStore } from '../contexts/store'
 import { useTour } from '../contexts/tour/tour-context'
 import { useDeepLinks } from '../hooks/deep-links'
 import { useInAppNotifications } from '../hooks/useInAppNotifications'
+import { useWorkflowCredentialPopup } from '../hooks/useWorkflowCredentialPopup'
+import { CredentialOfferPopup } from '../components/essi/CredentialOfferPopup'
+import type { BifoldAgent } from '../utils/agent'
 import ESSICredentialDetails from '../screens/essi/ESSICredentialDetails'
 import ESSIWorkflowList from '../screens/essi/ESSIWorkflowList'
 import ESSIWorkflowDetails from '../screens/essi/ESSIWorkflowDetails'
 import ESSIVideoCall from '../screens/essi/ESSIVideoCall'
 import ESSIIncomingCall from '../screens/essi/ESSIIncomingCall'
-import OpenIDCredentialDetails from '../modules/openid/screens/OpenIDCredentialDetails'
-import OpenBadgeDetails from '../modules/openid/screens/OpenBadgeDetails'
+import OpenIDCredentialDetails from '../screens/essi/ESSIOpenIDCredentialDetails'
 import { palette } from '../theme/essi'
 import { useIncomingCallHandler } from '../hooks/useIncomingCallHandler'
 
@@ -51,13 +53,16 @@ const MainStack: React.FC = () => {
   useDeepLinks()
   useInAppNotifications()
   useIncomingCallHandler({ enabled: true })
+  // Global credential offer/received popup — shows on any screen.
+  const { pending: pendingCredPopup, dismiss: dismissCredPopup } = useWorkflowCredentialPopup({})
 
   // remove connection on mobile verifier proofs if proof is rejected
   useEffect(() => {
     declinedProofs.forEach((proof) => {
       const meta = proof?.metadata?.get(ProofMetadata.customMetadata) as ProofCustomMetadata
       if (meta?.delete_conn_after_seen) {
-        agent?.connections.deleteById(proof?.connectionId ?? '').catch(() => null)
+        const bifoldAgent = agent as unknown as BifoldAgent
+        bifoldAgent?.connections?.deleteById(proof?.connectionId ?? '').catch(() => null)
         proof?.metadata.set(ProofMetadata.customMetadata, { ...meta, delete_conn_after_seen: false })
       }
     })
@@ -96,16 +101,8 @@ const MainStack: React.FC = () => {
           name={Screens.OpenIDCredentialDetails}
           component={OpenIDCredentialDetails}
           options={{
-            title: t('Screens.CredentialDetails'),
             ...ScreenOptionsDictionary[Screens.OpenIDCredentialDetails],
-          }}
-        />
-        <Stack.Screen
-          name={Screens.OpenBadgeDetails}
-          component={OpenBadgeDetails}
-          options={{
-            title: t('Screens.OpenBadgeDetails'),
-            ...ScreenOptionsDictionary[Screens.OpenBadgeDetails],
+            headerShown: false,
           }}
         />
         <Stack.Screen
@@ -181,6 +178,13 @@ const MainStack: React.FC = () => {
           }}
         />
       </Stack.Navigator>
+      {pendingCredPopup ? (
+        <CredentialOfferPopup
+          credentialRecordId={pendingCredPopup.recordId}
+          mode={pendingCredPopup.mode}
+          onClose={dismissCredPopup}
+        />
+      ) : null}
     </View>
   )
 }

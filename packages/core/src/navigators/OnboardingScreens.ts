@@ -85,6 +85,8 @@ export const getOnboardingScreens = (
     options: () => ({
       ...TransitionPresets.SlideFromRightIOS,
       title: t('Screens.CreatePIN'),
+      // ESSIPINCreate renders its own header via ESSIScreen.
+      headerShown: false,
       headerLeft: () => false,
       ...ScreenOptionsDictionary[Screens.CreatePIN],
     }),
@@ -104,6 +106,8 @@ export const getOnboardingScreens = (
     options: () => ({
       ...TransitionPresets.SlideFromRightIOS,
       title: t('Screens.Biometry'),
+      // ESSIBiometry renders its own header.
+      headerShown: false,
       headerLeft: () => false,
       ...ScreenOptionsDictionary[Screens.Biometry],
     }),
@@ -124,7 +128,9 @@ export const getOnboardingScreens = (
     children: components.EnterPINScreen,
     options: () => ({
       title: t('Screens.EnterPIN'),
-      headerShown: true,
+      // ESSIPINEnter renders its own header via ESSIScreen — hide the
+      // React Navigation header to avoid a duplicate "Enter PIN" bar.
+      headerShown: false,
       headerLeft: () => false,
       rightLeft: () => false,
       ...ScreenOptionsDictionary[Screens.EnterPIN],

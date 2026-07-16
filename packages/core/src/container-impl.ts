@@ -3,6 +3,7 @@ import { Agent } from '@credo-ts/core'
 import { createContext, useContext } from 'react'
 import { DependencyContainer } from 'tsyringe'
 
+import RNConfig from 'react-native-config'
 import * as bundle from './assets/oca-bundles.json'
 import Button from './components/buttons/Button'
 import ContactCredentialListItem from './components/listItems/ContactCredentialListItem'
@@ -157,7 +158,9 @@ export class MainContainer implements Container {
     this._container.registerInstance(TOKENS.OBJECT_SCREEN_CONFIG, DefaultScreenOptionsDictionary)
     this._container.registerInstance(TOKENS.OBJECT_LAYOUT_CONFIG, DefaultScreenLayoutOptions)
     this._container.registerInstance(TOKENS.UTIL_LOGGER, bifoldLoggerInstance)
-    const ocaResolver = new KanonOCABundleResolver(bundle)
+    const ocaResolver = new KanonOCABundleResolver(bundle, {
+      essiBackendUrl: RNConfig.ESSI_BACKEND_URL,
+    })
     this._container.registerInstance(TOKENS.UTIL_OCA_RESOLVER, ocaResolver)
     this._container.registerInstance(TOKENS.UTIL_LEDGERS, defaultIndyLedgers)
     this._container.registerInstance(TOKENS.UTIL_PROOF_TEMPLATE, getProofRequestTemplates)
@@ -254,7 +257,7 @@ export class MainContainer implements Container {
           const agent = (this._container.resolve(TOKENS.UTIL_AGENT_BRIDGE) as AgentBridge).current
           if (!agent) return []
           const [w3c, sdjwt] = await Promise.all([
-            agent.w3cCredentials.getAllCredentialRecords(),
+            agent.w3cCredentials.getAll(),
             agent.sdJwtVc.getAll(),
           ])
           return [...w3c, ...sdjwt]

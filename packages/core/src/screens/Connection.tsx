@@ -1,11 +1,9 @@
-import {
-  BasicMessageRecord,
-  CredentialExchangeRecord,
-  MdocRecord,
-  ProofExchangeRecord,
-  SdJwtVcRecord,
-  W3cCredentialRecord,
-} from '@credo-ts/core'
+import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import type {
+  DidCommBasicMessageRecord as BasicMessageRecord,
+  DidCommCredentialExchangeRecord as CredentialExchangeRecord,
+  DidCommProofExchangeRecord as ProofExchangeRecord,
+} from '@credo-ts/didcomm'
 import { CommonActions } from '@react-navigation/native'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useCallback, useEffect, useReducer } from 'react'
