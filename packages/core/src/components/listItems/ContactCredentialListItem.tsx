@@ -1,6 +1,6 @@
 import { BaseOverlay, BrandingOverlay, LegacyBrandingOverlay } from '@bifold/oca'
 import { CredentialOverlay } from '@bifold/oca/build/legacy'
-import { CredentialExchangeRecord } from '@credo-ts/core'
+import { DidCommCredentialExchangeRecord } from '@credo-ts/didcomm'
 import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, TouchableOpacity, View } from 'react-native'
@@ -11,7 +11,7 @@ import { useCredentialConnectionLabel } from '../../utils/helpers'
 import { ThemedText } from '../texts/ThemedText'
 
 export type ContactCredentialListItemProps = {
-  credential: CredentialExchangeRecord
+  credential: DidCommCredentialExchangeRecord
   onPress: () => void
 }
 

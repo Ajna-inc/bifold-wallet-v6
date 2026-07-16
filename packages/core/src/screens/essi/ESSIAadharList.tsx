@@ -1,11 +1,12 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useEffect, useState } from 'react'
 import { View, Text, StyleSheet, FlatList, Pressable, Alert } from 'react-native'
 import { useAgent } from '@credo-ts/react-hooks'
 import { useTranslation } from 'react-i18next'
 import { useNavigation } from '@react-navigation/native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIScreen } from '../../components/essi'
+
+import { ESSIScreen ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography } from '../../theme/essi'
 import { AadharKYCStorageService, AadharKYCContent, AadharKYCTags } from '../../services/aadharKYC'
 import { Screens } from '../../types/navigators'
@@ -62,7 +63,7 @@ const ESSIAadharList: React.FC = () => {
   const renderDocument = ({ item }: { item: { id: string; content: AadharKYCContent; tags: AadharKYCTags } }) => (
     <View style={styles.documentItem}>
       <View style={styles.documentIcon}>
-        <FeatherIcon name="file-text" size={24} color={palette.primary} />
+        <ESSIIcon name="file-text" size={24} color={palette.primary} />
       </View>
 
       <View style={styles.documentInfo}>
@@ -81,7 +82,7 @@ const ESSIAadharList: React.FC = () => {
         testID={testIdWithKey(`DeleteDocument-${item.id}`)}
         style={styles.deleteButton}
       >
-        <FeatherIcon name="trash-2" size={20} color={palette.danger} />
+        <ESSIIcon name="trash-2" size={20} color={palette.danger} />
       </Pressable>
     </View>
   )
@@ -89,7 +90,7 @@ const ESSIAadharList: React.FC = () => {
   const renderEmpty = () => (
     <View style={styles.emptyContainer}>
       <View style={styles.emptyIcon}>
-        <FeatherIcon name="file-text" size={64} color={palette.muted} />
+        <ESSIIcon name="file-text" size={64} color={palette.muted} />
       </View>
       <Text style={styles.emptyTitle}>{t('AadharKYC.NoKYCDocuments')}</Text>
       <Text style={styles.emptySubtitle}>{t('AadharKYC.NoKYCDocumentsDescription')}</Text>
@@ -107,7 +108,7 @@ const ESSIAadharList: React.FC = () => {
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           testID={testIdWithKey('ImportKYC')}
         >
-          <FeatherIcon name="plus" size={22} color={palette.text} />
+          <ESSIIcon name="plus" size={22} color={palette.text} />
         </Pressable>
       }
       scrollable={false}

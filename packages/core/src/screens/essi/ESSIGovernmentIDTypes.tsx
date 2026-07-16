@@ -1,10 +1,11 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React from 'react'
 import { View, Text, StyleSheet, Pressable, FlatList } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIScreen } from '../../components/essi'
+
+import { ESSIScreen ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, radius, spacing, typography } from '../../theme/essi'
 import { Screens } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
@@ -155,7 +156,7 @@ const ESSIGovernmentIDTypes: React.FC = () => {
       testID={testIdWithKey(`IDType-${item.id}`)}
     >
       <View style={[styles.idTypeIcon, !item.enabled && styles.idTypeIconDisabled]}>
-        <FeatherIcon name={item.icon as any} size={24} color={item.enabled ? palette.primary : palette.muted} />
+        <ESSIIcon name={item.icon as any} size={24} color={item.enabled ? palette.primary : palette.muted} />
       </View>
 
       <View style={styles.idTypeContent}>
@@ -172,7 +173,7 @@ const ESSIGovernmentIDTypes: React.FC = () => {
         </Text>
       </View>
 
-      <FeatherIcon name="chevron-right" size={20} color={item.enabled ? palette.muted : palette.outline} />
+      <ESSIIcon name="chevron-right" size={20} color={item.enabled ? palette.muted : palette.outline} />
     </Pressable>
   )
 
@@ -181,7 +182,7 @@ const ESSIGovernmentIDTypes: React.FC = () => {
       <View style={styles.container}>
         {/* Compact Info Banner */}
         <View style={styles.infoBanner}>
-          <FeatherIcon name="shield" size={16} color={palette.primary} />
+          <ESSIIcon name="shield" size={16} color={palette.primary} />
           <Text style={styles.infoBannerText}>Your IDs are encrypted and stored securely</Text>
         </View>
 

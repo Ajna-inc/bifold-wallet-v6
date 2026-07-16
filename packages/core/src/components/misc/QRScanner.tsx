@@ -1,4 +1,4 @@
-import { DidExchangeState } from '@credo-ts/core'
+import { DidCommDidExchangeState as DidExchangeState } from '@credo-ts/didcomm'
 import { useAgent } from '@credo-ts/react-hooks'
 import { StackScreenProps } from '@react-navigation/stack'
 import React, { useCallback, useEffect, useState } from 'react'
@@ -13,6 +13,7 @@ import { useTheme } from '../../contexts/theme'
 import { useConnectionByOutOfBandId } from '../../hooks/connections'
 import { QrCodeScanError } from '../../types/error'
 import { ConnectStackParams, Screens, Stacks } from '../../types/navigators'
+import type { BifoldAgent } from '../../utils/agent'
 import { createConnectionInvitation } from '../../utils/helpers'
 import { testIdWithKey } from '../../utils/testable'
 import LoadingIndicator from '../animated/LoadingIndicator'
@@ -116,7 +117,7 @@ const QRScanner: React.FC<Props> = ({
 
   const createInvitation = useCallback(async () => {
     setInvitation(undefined)
-    const result = await createConnectionInvitation(agent)
+    const result = await createConnectionInvitation(agent as unknown as BifoldAgent)
     if (result) {
       setRecordId(result.record.id)
       setInvitation(result.invitationUrl)
