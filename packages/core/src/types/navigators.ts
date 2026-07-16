@@ -1,4 +1,4 @@
-import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { MdocRecord, SdJwtVcRecord, W3cCredentialRecord, W3cV2CredentialRecord } from '@credo-ts/core'
 import { NavigatorScreenParams } from '@react-navigation/native'
 import { StackNavigationOptions } from '@react-navigation/stack'
 import { OpenId4VciPendingCredentialOffer, OpenId4VPRequestRecord, OpenIDCredentialType } from '../modules/openid/types'
@@ -73,6 +73,24 @@ export enum Screens {
   // ESSI Screens
   ESSICreateInvite = 'Create Invite',
   ESSICredentialDetails = 'ESSI Credential Details',
+  ESSICalendar = 'Calendar',
+  CalendarInbox = 'CalendarInbox',
+  CalendarDetail = 'CalendarDetail',
+  CalendarCompose = 'CalendarCompose',
+  ESSIVault = 'Vault',
+  ESSIInbox = 'Inbox',
+  ESSISign = 'Signing',
+  ESSIPoeRequest = 'PoE Request',
+  // PDF Signing
+  ESSIPdfSigningHome = 'PDF Signing',
+  ESSIPdfSigningUpload = 'Upload PDF',
+  ESSIPdfFieldPlacement = 'Place Fields',
+  ESSIPdfSign = 'Sign PDF',
+  ESSIPdfVerify = 'Verify PDF',
+  ESSIKeyManager = 'Signing Keys',
+  ESSIKeyCreate = 'New Signing Key',
+  ESSIKeyImport = 'Import Signing Key',
+  ESSIKeyDetails = 'Signing Key Details',
   // Workflow Screens
   WorkflowList = 'Workflows',
   WorkflowDetails = 'Workflow Details',
@@ -83,8 +101,6 @@ export enum Screens {
   // Video Call Screens
   VideoCall = 'Video Call',
   IncomingCall = 'Incoming Call',
-  // OpenBadge Screens
-  OpenBadgeDetails = 'OpenBadge Details',
 }
 
 export enum Stacks {
@@ -127,10 +143,8 @@ export type RootStackParams = {
   [Screens.WorkflowList]: undefined
   [Screens.WorkflowDetails]: { instanceId: string }
   // Video Call Screens
-  [Screens.VideoCall]: { connectionId: string; threadId?: string; video?: boolean; isIncoming?: boolean; remoteSdp?: string; iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }> }
+  [Screens.VideoCall]: { connectionId: string; threadId?: string; isIncoming?: boolean; remoteSdp?: string; iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }> }
   [Screens.IncomingCall]: { connectionId: string; threadId: string; sdp: string; callerLabel?: string; iceServers?: Array<{ urls: string | string[]; username?: string; credential?: string }> }
-  // OpenBadge Screens
-  [Screens.OpenBadgeDetails]: { credentialId: string }
 }
 
 export type TabStackParams = {
@@ -212,6 +226,22 @@ export type HomeStackParams = {
     acr?: string
     viewIssued?: boolean
   }
+  [Screens.ESSICalendar]: undefined
+  [Screens.CalendarInbox]: undefined
+  [Screens.CalendarDetail]: { eventId: string }
+  [Screens.CalendarCompose]: undefined
+  [Screens.ESSIVault]: undefined
+  [Screens.ESSISign]: { sessionId?: string }
+  [Screens.ESSIPoeRequest]: { sessionId?: string; connectionId?: string }
+  [Screens.ESSIPdfSigningHome]: undefined
+  [Screens.ESSIPdfSigningUpload]: undefined
+  [Screens.ESSIPdfFieldPlacement]: { uri: string; fileName: string }
+  [Screens.ESSIPdfSign]: { sessionId: string }
+  [Screens.ESSIPdfVerify]: { filePath: string }
+  [Screens.ESSIKeyManager]: undefined
+  [Screens.ESSIKeyCreate]: undefined
+  [Screens.ESSIKeyImport]: undefined
+  [Screens.ESSIKeyDetails]: { keyId: string }
 }
 
 export type ConnectStackParams = {
@@ -274,7 +304,7 @@ export type DeliveryStackParams = {
   [Screens.Declined]: { credentialId: string }
   [Screens.Chat]: { connectionId: string }
   [Screens.OpenIDCredentialOffer]: {
-    credential: SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VciPendingCredentialOffer
+    credential: SdJwtVcRecord | W3cCredentialRecord | W3cV2CredentialRecord | MdocRecord | OpenId4VciPendingCredentialOffer
   }
   [Screens.OpenIDProofPresentation]: { credential: OpenId4VPRequestRecord }
   [Screens.OpenIDProofCredentialSelect]: {

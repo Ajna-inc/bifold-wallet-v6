@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useAgent } from '@credo-ts/react-hooks'
+import type { BifoldAgent } from '../utils/agent'
 
 /**
  * Known protocol URIs for capability checking
@@ -80,7 +81,8 @@ export function useConnectionCapabilities(
   checkProtocol: (protocolUri: string) => boolean
 } {
   const { autoFetch = true, timeoutMs = 5000, useCache = true } = options
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent | undefined
   const fetchedRef = useRef(false)
 
   const [capabilities, setCapabilities] = useState<ConnectionCapabilities>({

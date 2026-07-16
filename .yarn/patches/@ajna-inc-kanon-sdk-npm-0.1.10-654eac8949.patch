@@ -1,0 +1,59 @@
+diff --git a/dist/index.js b/dist/index.js
+index 2ea03621046575b8292ada60ed2fd6120fa64bd8..15296799b69c8138b685d08cc454f749fb5b4d93 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1,21 +1,19 @@
+-import * as path3 from 'path';
+-import path3__default from 'path';
+-import { fileURLToPath } from 'url';
+-import * as fs from 'fs';
++// [RN-patch] path/fs/url removed
+ import { JsonRpcProvider, keccak256, concat, getBytes, hexlify, randomBytes, solidityPacked, AbiCoder, toUtf8Bytes, ContractFactory, Interface, Contract } from 'ethers';
+ import { bls12_381 } from '@noble/curves/bls12-381.js';
+ import { ed25519 } from '@noble/curves/ed25519.js';
+ import { sha256 } from '@noble/hashes/sha2.js';
+-import { buildPoseidon, buildEddsa } from 'circomlibjs';
+-import { groth16 } from 'snarkjs';
++var buildPoseidon = async () => { throw new Error('[kanon-sdk RN-patch] ZK proofs not supported on React Native'); };
++var buildEddsa = async () => { throw new Error('[kanon-sdk RN-patch] ZK proofs not supported on React Native'); };
++var groth16 = { fullProve: async () => { throw new Error('[kanon-sdk RN-patch] ZK proofs not supported on React Native'); }, exportSolidityCallData: async () => { throw new Error('[kanon-sdk RN-patch] ZK proofs not supported on React Native'); } };
+ 
+ var __defProp = Object.defineProperty;
+ var __export = (target, all) => {
+   for (var name in all)
+     __defProp(target, name, { get: all[name], enumerable: true });
+ };
+-var getFilename = () => fileURLToPath(import.meta.url);
+-var getDirname = () => path3__default.dirname(getFilename());
++var getFilename = () => '';
++var getDirname = () => '';
+ var __dirname$1 = /* @__PURE__ */ getDirname();
+ 
+ // src/core/index.ts
+@@ -58,12 +56,7 @@ var TIER_ONE_TIME = 1;
+ var TIER_ZK_SNARK = 2;
+ var TIER_ALL = TIER_ONE_TIME | TIER_ZK_SNARK;
+ function loadDeployment(chainId, deploymentsDir) {
+-  const dir = deploymentsDir ?? path3.resolve(__dirname$1, "..", "..", "..", "deployments");
+-  const file = path3.join(dir, `${chainId}.json`);
+-  if (!fs.existsSync(file)) {
+-    throw new Error(`No deployment for chainId=${chainId} at ${file}. Run scripts/deploy.ts first.`);
+-  }
+-  return JSON.parse(fs.readFileSync(file, "utf8"));
++  throw new Error('[kanon-sdk RN-patch] loadDeployment not supported on React Native. Use addressBook in KanonModuleConfig instead.');
+ }
+ var _abi = [
+   {
+@@ -7526,9 +7519,9 @@ function issueCredential(issuer, credDefId, credId, attributes) {
+     sigS: BigInt(sig.S)
+   };
+ }
+-var DEFAULT_BUILD = path3.resolve(__dirname$1, "..", "..", "..", "circom", "build");
+-var DEFAULT_WASM = path3.join(DEFAULT_BUILD, "non_revocation_js", "non_revocation.wasm");
+-var DEFAULT_ZKEY = path3.join(DEFAULT_BUILD, "nr_final.zkey");
++var DEFAULT_BUILD = null; // [RN-patch]
++var DEFAULT_WASM = null; // [RN-patch]
++var DEFAULT_ZKEY = null; // [RN-patch]
+ async function proveNonRevocation(params) {
+   const { issuer, cred, tree, leafIndex, credDefId, challenge, disclosedIndex } = params;
+   const { pathElements, pathIndices } = tree.proof(leafIndex);

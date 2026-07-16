@@ -21,3 +21,32 @@ index 5cc55c5ee3d05cbe9a7b92b0d1b031e0166c7456..9170746204ade57f64a3585b70e5bb88
      fbjni::fbjni
    )
  elseif(${REACT_NATIVE_VERSION} LESS 66)
+diff --git a/build/serialize.js b/build/serialize.js
+--- a/build/serialize.js
++++ b/build/serialize.js
+@@ -1,7 +1,10 @@
+ "use strict";
+ Object.defineProperty(exports, "__esModule", { value: true });
+ exports.serializeArguments = void 0;
+-const anoncreds_shared_1 = require("@hyperledger/anoncreds-shared");
++// Duck-type ObjectHandle checks instead of instanceof so that ObjectHandle instances
++// from @hyperledger/anoncreds-shared@0.3.x (top-level) work correctly when serialized
++// by anoncreds-react-native which bundles its own @hyperledger/anoncreds-shared@0.2.x.
++// The two module instances produce different classes, so instanceof would always fail.
+ const serialize = (arg) => {
+     switch (typeof arg) {
+         case 'undefined':
+@@ -16,11 +19,11 @@
+         case 'object':
+             if (arg instanceof Date) {
+                 return arg.valueOf();
+             }
+-            else if (arg instanceof anoncreds_shared_1.ObjectHandle) {
++            else if (arg !== null && typeof arg.handle === 'number') {
+                 return arg.handle;
+             }
+-            else if (Array.isArray(arg) && arg[0] instanceof anoncreds_shared_1.ObjectHandle) {
++            else if (Array.isArray(arg) && arg.length > 0 && arg[0] !== null && typeof arg[0].handle === 'number') {
+                 return arg.map((a) => a.handle);
+             }
+             else {

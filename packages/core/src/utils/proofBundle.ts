@@ -1,4 +1,5 @@
-import { AnonCredsProofRequestTemplatePayload, ProofRequestTemplate, getProofRequestTemplates } from '@bifold/verifier'
+import type { AnonCredsProofRequestTemplatePayload, ProofRequestTemplate } from '@bifold/verifier'
+import { getProofRequestTemplates } from '@bifold/verifier'
 import { useState, useEffect } from 'react'
 
 import { TOKENS, useServices } from '../container-api'
@@ -43,17 +44,17 @@ export const applyDevRestrictions = (templates: ProofRequestTemplate[]): ProofRe
       ...temp,
       payload: {
         ...temp.payload,
-        data: (temp.payload as AnonCredsProofRequestTemplatePayload).data.map((data) => {
+        data: (temp.payload as AnonCredsProofRequestTemplatePayload).data.map((data: any) => {
           return {
             ...data,
-            requestedAttributes: data.requestedAttributes?.map((attr) => {
+            requestedAttributes: data.requestedAttributes?.map((attr: any) => {
               return {
                 ...attr,
                 restrictions: [...(attr.restrictions ?? []), ...(attr.devRestrictions ?? [])],
                 devRestrictions: [],
               }
             }),
-            requestedPredicates: data.requestedPredicates?.map((pred) => {
+            requestedPredicates: data.requestedPredicates?.map((pred: any) => {
               return {
                 ...pred,
                 restrictions: [...(pred.restrictions ?? []), ...(pred.devRestrictions ?? [])],

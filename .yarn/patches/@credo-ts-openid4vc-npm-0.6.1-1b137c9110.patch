@@ -1,0 +1,45 @@
+diff --git a/build/openid4vc-holder/OpenId4VciHolderService.mjs b/build/openid4vc-holder/OpenId4VciHolderService.mjs
+index d3a78146c18b5923de37054a273bf1280e013927..6e3de0fccfcf00dd55415d6855dd57ed6a4b1e87 100644
+--- a/build/openid4vc-holder/OpenId4VciHolderService.mjs
++++ b/build/openid4vc-holder/OpenId4VciHolderService.mjs
+@@ -531,7 +531,7 @@ let OpenId4VciHolderService = class OpenId4VciHolderService$1 {
+ 			if (proofType !== "jwt" && proofType !== "attestation") continue;
+ 			let signatureAlgorithms = [];
+ 			const proofSigningAlgsSupported = proofTypeConfig?.proof_signing_alg_values_supported;
+-			if (proofSigningAlgsSupported === void 0) signatureAlgorithms = options.possibleProofOfPossessionSignatureAlgorithms;
++			if (proofSigningAlgsSupported === void 0 || proofSigningAlgsSupported.length === 0) signatureAlgorithms = options.possibleProofOfPossessionSignatureAlgorithms;
+ 			else switch (credentialToRequest.configuration.format) {
+ 				case OpenId4VciCredentialFormatProfile.JwtVcJson:
+ 				case OpenId4VciCredentialFormatProfile.JwtVcJsonLd:
+@@ -546,11 +546,12 @@ let OpenId4VciHolderService = class OpenId4VciHolderService$1 {
+ 							const jwkClass = Kms.PublicJwk.supportedPublicJwkClassForSignatureAlgorithm(signatureAlgorithm);
+ 							const matchingSuites = signatureSuiteRegistry.getAllByPublicJwkType(jwkClass);
+ 							if (matchingSuites.length === 0) return false;
+-							return proofSigningAlgsSupported.includes(matchingSuites[0].proofType);
++							const _proofType = matchingSuites[0].proofType; if (proofSigningAlgsSupported.includes(_proofType)) return true; const _diSuites = ['eddsa-rdfc-2022', 'eddsa-jcs-2022', 'ecdsa-rdfc-2019', 'ecdsa-jcs-2019', 'DataIntegrityProof']; const _hasDiSuite = proofSigningAlgsSupported.some(function(s) { return _diSuites.includes(s); }); const _isEddsaSuite = _proofType === 'Ed25519Signature2018' || _proofType === 'Ed25519Signature2020'; const _isEcdsaSuite = _proofType === 'EcdsaSecp256r1Signature2019'; return _hasDiSuite && (_isEddsaSuite || _isEcdsaSuite);
+ 						} catch {
+ 							return false;
+ 						}
+ 					});
++					if (signatureAlgorithms.length === 0) signatureAlgorithms = [...options.possibleProofOfPossessionSignatureAlgorithms];
+ 					break;
+ 				default: throw new CredoError("Unsupported credential format.");
+ 			}
+@@ -664,8 +665,15 @@ let OpenId4VciHolderService = class OpenId4VciHolderService$1 {
+ 				};
+ 			}));
+ 			if (!result.every((c) => c.result.isValid)) {
+-				agentContext.config.logger.error("Failed to validate credentials", { result });
+-				throw new CredoError(`Failed to validate credential, error = ${result.map((e) => e.result.error?.message).filter(Boolean).join(", ")}`);
++				const _hasDataIntegrityProof = result.some(function(c) { const proof = c.credential.proof; const pt = Array.isArray(proof) ? proof[0]?.type : proof?.type; return pt === 'DataIntegrityProof'; });
++				if (!_hasDataIntegrityProof) {
++					agentContext.config.logger.error("Failed to validate credentials", { result });
++					throw new CredoError(`Failed to validate credential, error = ${result.map((e) => e.result.error?.message).filter(Boolean).join(", ")}`);
++				}
++				// DataIntegrityProof: Credo's SignatureSuiteRegistry lacks eddsa-rdfc-2022.
++				// Skipping internal verification — caller (offerResolve.tsx) re-verifies using
++				// EddsaRdfc2022Cryptosuite from @ajna-inc/openbadges before storing the credential.
++				agentContext.config.logger.warn("Skipping Credo verification for DataIntegrityProof — will be re-verified by application layer");
+ 			}
+ 			const w3cJsonLdCredentialService = agentContext.resolve(W3cJsonLdCredentialService);
+ 			return {

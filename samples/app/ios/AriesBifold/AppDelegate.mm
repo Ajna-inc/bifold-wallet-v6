@@ -15,6 +15,11 @@
   return [super application:application didFinishLaunchingWithOptions:launchOptions];
 }
 
+- (NSURL *)bundleURL
+{
+  return [self getBundleURL];
+}
+
 - (NSURL *)sourceURLForBridge:(RCTBridge *)bridge
 {
   return [self getBundleURL];
