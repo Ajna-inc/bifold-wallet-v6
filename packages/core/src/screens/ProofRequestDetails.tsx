@@ -1,4 +1,5 @@
 import { useAgent } from '@credo-ts/react-hooks'
+import type { BifoldAgent } from '../utils/agent'
 import {
   AnonCredsProofRequestTemplatePayloadData,
   ProofRequestType,
@@ -99,10 +100,11 @@ const ProofRequestDetails: React.FC<ProofRequestDetailsProps> = ({ route, naviga
   const { i18n } = useTranslation()
   const [bundleResolver] = useServices([TOKENS.UTIL_OCA_RESOLVER])
 
-  const { agent } = useAgent()
-  if (!agent) {
+  const { agent: rawAgent } = useAgent()
+  if (!rawAgent) {
     throw new Error('Unable to fetch agent from Credo')
   }
+  const agent = rawAgent as unknown as BifoldAgent
 
   if (!route?.params) {
     throw new Error('ProofRequestDetails route params were not set properly')

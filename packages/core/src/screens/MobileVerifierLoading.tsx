@@ -11,6 +11,7 @@ import Button, { ButtonType } from '../components/buttons/Button'
 import SafeAreaModal from '../components/modals/SafeAreaModal'
 import { ThemedText } from '../components/texts/ThemedText'
 import { useTheme } from '../contexts/theme'
+import type { BifoldAgent } from '../utils/agent'
 import { useOutOfBandByConnectionId } from '../hooks/connections'
 import { DeliveryStackParams, Screens } from '../types/navigators'
 import { testIdWithKey } from '../utils/testable'
@@ -23,7 +24,8 @@ const MobileVerifierLoading: React.FC<MobileVerifierLoadingProps> = ({ navigatio
   const proofRecord = useProofById(proofId)
   const { t } = useTranslation()
   const { ColorPalette, TextTheme } = useTheme()
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent
 
   if (!agent) {
     throw new Error('Unable to fetch agent from Credo')

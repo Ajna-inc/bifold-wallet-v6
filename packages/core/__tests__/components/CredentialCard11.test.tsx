@@ -113,8 +113,8 @@ describe('CredentialCard11 component', () => {
         </BasicAppContext>
       )
 
-      const errorText = await findByTestId(testIdWithKey('RevokedOrNotAvailable'))
-      expect(errorText).not.toBeUndefined()
+      const revokedScrim = await findByTestId(testIdWithKey('CredentialRevokedScrim'))
+      expect(revokedScrim).not.toBeUndefined()
     })
 
     test('Credential in proof is valid', async () => {

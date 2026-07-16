@@ -1,5 +1,5 @@
 // modules/openid/refresh/RefreshOrchestrator.ts
-import { Agent, ClaimFormat, MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { Agent, ClaimFormat, MdocRecord, SdJwtVcRecord, W3cCredentialRecord, W3cV2CredentialRecord } from '@credo-ts/core'
 import { BifoldLogger } from '../../../services/logger'
 import { refreshAccessToken } from './refreshToken'
 import { reissueCredentialWithAccessToken } from './reIssuance'
@@ -9,16 +9,17 @@ import { credentialRegistry } from './registery'
 import { verifyCredentialStatus } from './verifyCredentialStatus'
 import { markOpenIDCredentialStatus } from '../metadata'
 
-type AnyCred = W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+type AnyCred = W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
 
 const defaultToLite = (rec: AnyCred) => ({
   id: rec.id,
   // best-effort: SdJwt/W3C both expose claimFormat via tags in many setups.
   // Fallback to JwtVc if unknown so UI has *some* value.
   format:
-    (rec instanceof W3cCredentialRecord && ClaimFormat.JwtVc) ||
-    (rec instanceof SdJwtVcRecord && ClaimFormat.SdJwtVc) ||
-    ClaimFormat.JwtVc,
+    (rec instanceof W3cCredentialRecord && (rec.getTags()?.claimFormat ?? ClaimFormat.JwtVc)) ||
+    (rec instanceof W3cV2CredentialRecord && (rec.getTags()?.claimFormat ?? ClaimFormat.JwtW3cVc)) ||
+    (rec instanceof SdJwtVcRecord && ClaimFormat.SdJwtW3cVc) ||
+    ClaimFormat.MsoMdoc,
   createdAt: rec.createdAt?.toISOString(),
   issuer: undefined,
 })
@@ -229,7 +230,7 @@ export class RefreshOrchestrator implements IRefreshOrchestrator {
 
       // 4) needs refresh → get access token
       this.logger.info(`♻️ [Refresh] invalid, attempting re-issue → ${id}`)
-      const token = await refreshAccessToken({ logger: this.logger, cred: rec, agentContext: this.agent.context })
+      const token = await refreshAccessToken({ logger: this.logger, cred: rec as any, agentContext: this.agent.context })
       if (!token) {
         const msg = `no refresh token available`
         this.logger.warn(`⚠️ [Refresh] ${msg} for ${id}`)

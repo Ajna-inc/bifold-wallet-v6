@@ -1,8 +1,9 @@
 import type { StackScreenProps } from '@react-navigation/stack'
 
 import { ProofCustomMetadata, ProofMetadata, linkProofWithTemplate, sendProofRequest } from '@bifold/verifier'
-import { DidExchangeState, ProofState } from '@credo-ts/core'
+import { DidCommDidExchangeState as DidExchangeState, DidCommProofState as ProofState } from '@credo-ts/didcomm'
 import { useAgent, useProofById } from '@credo-ts/react-hooks'
+import type { BifoldAgent } from '../utils/agent'
 import { useFocusEffect, useIsFocused } from '@react-navigation/native'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -51,10 +52,11 @@ const ProofRequesting: React.FC<ProofRequestingProps> = ({ route, navigation }) 
   }
 
   const { templateId, predicateValues } = route.params
-  const { agent } = useAgent()
-  if (!agent) {
+  const { agent: rawAgent } = useAgent()
+  if (!rawAgent) {
     throw new Error('Unable to fetch agent from Credo')
   }
+  const agent = rawAgent as unknown as BifoldAgent
 
   const { t } = useTranslation()
   const { ColorPalette, TextTheme } = useTheme()

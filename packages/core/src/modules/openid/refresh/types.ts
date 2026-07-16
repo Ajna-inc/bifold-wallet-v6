@@ -1,12 +1,14 @@
 import {
   ClaimFormat,
-  JwaSignatureAlgorithm,
-  JwkJson,
+  type Kms,
   MdocRecord,
   SdJwtVcRecord,
   W3cCredentialRecord,
+  W3cV2CredentialRecord,
 } from '@credo-ts/core'
 import { OpenId4VciResolvedCredentialOffer } from '@credo-ts/openid4vc'
+
+type JwkJson = Record<string, unknown>
 
 export type IssuerMetadataCache = {
   credential_issuer: string
@@ -33,7 +35,7 @@ export interface RefreshCredentialMetadata {
   issuerMetadataCache: IssuerMetadataCache
   clientId?: string
   tokenBinding?: 'DPoP' | 'Bearer'
-  dpop?: { alg: JwaSignatureAlgorithm; jwk: JwkJson }
+  dpop?: { alg: Kms.KnownJwaSignatureAlgorithm; jwk: JwkJson }
 
   // refresh lifecycle
   lastCheckedAt?: number
@@ -52,7 +54,7 @@ export type RefreshOrchestratorOpts = {
   autoStart?: boolean
   onError?: (e: unknown) => void
   listRecords?: () => Promise<any[]>
-  toLite?: (rec: W3cCredentialRecord | SdJwtVcRecord | MdocRecord) => {
+  toLite?: (rec: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord) => {
     id: string
     format: ClaimFormat
     createdAt?: string
@@ -66,7 +68,7 @@ export interface IRefreshOrchestrator {
   stop(): void
   runOnce(reason?: string): Promise<void>
   isRunning(): boolean
-  resolveFull(id: string): W3cCredentialRecord | SdJwtVcRecord | MdocRecord | undefined
+  resolveFull(id: string): W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord | undefined
 }
 
 export enum OpenIDCustomNotificationType {

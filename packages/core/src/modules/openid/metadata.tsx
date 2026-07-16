@@ -2,18 +2,19 @@ import {
   W3cCredentialRecord,
   SdJwtVcRecord,
   MdocRecord,
+  W3cV2CredentialRecord,
   AgentContext,
   W3cCredentialRepository,
+  W3cV2CredentialRepository,
   SdJwtVcRepository,
   MdocRepository,
 } from '@credo-ts/core'
 import type {
-  OpenId4VciCredentialSupported,
-  OpenId4VciIssuerMetadataDisplay,
+  OpenId4VciCredentialConfigurationSupportedWithFormats,
+  OpenId4VciCredentialIssuerMetadataDisplay,
+  OpenId4VciMetadata,
   OpenId4VciRequestTokenResponse,
-  OpenId4VciNotificationMetadata,
 } from '@credo-ts/openid4vc'
-import type { MetadataDisplay } from '@sphereon/oid4vci-common'
 import { CredentialSubjectRecord } from './types'
 import { RefreshCredentialMetadata, RefreshStatus } from './refresh/types'
 
@@ -21,41 +22,42 @@ export const openId4VcCredentialMetadataKey = '_bifold/openId4VcCredentialMetada
 export const refreshCredentialMetadataKey = '_bifold/refreshCredentialMetadata'
 export interface OpenId4VcCredentialMetadata {
   credential: {
-    display?: OpenId4VciCredentialSupported['display']
-    order?: OpenId4VciCredentialSupported['order']
+    display?: OpenId4VciCredentialConfigurationSupportedWithFormats['display']
+    order?: OpenId4VciCredentialConfigurationSupportedWithFormats['order']
     credential_subject?: CredentialSubjectRecord
   }
   issuer: {
-    display?: OpenId4VciIssuerMetadataDisplay[]
+    display?: OpenId4VciCredentialIssuerMetadataDisplay[]
     id: string
   }
   credentialConfigurationId?: string
 }
 
 export type OpenId4VcCredentialMetadataExtended = Partial<
-  OpenId4VciCredentialSupported & { credential_subject: CredentialSubjectRecord }
+  OpenId4VciCredentialConfigurationSupportedWithFormats & { credential_subject: CredentialSubjectRecord }
 >
 
 export type OpenIDCredentialNotificationMetadata = {
-  notificationMetadata?: OpenId4VciNotificationMetadata
+  notification?: { notificationId: string; metadata: OpenId4VciMetadata }
   tokenResponse?: OpenId4VciRequestTokenResponse
 }
 
 export function extractOpenId4VcCredentialMetadata(
-  credentialMetadata: Partial<OpenId4VciCredentialSupported & { credential_subject: CredentialSubjectRecord }>,
-  serverMetadata: { display?: MetadataDisplay[]; id: string }
+  credentialMetadata: OpenId4VciCredentialConfigurationSupportedWithFormats,
+  serverMetadata: { display?: OpenId4VciCredentialIssuerMetadataDisplay[]; id: string },
+  credentialConfigurationId?: string
 ): OpenId4VcCredentialMetadata {
   return {
     credential: {
       display: credentialMetadata.display,
       order: credentialMetadata.order,
-      credential_subject: credentialMetadata.credential_subject,
+      credential_subject: (credentialMetadata as { credential_subject?: CredentialSubjectRecord }).credential_subject,
     },
     issuer: {
       display: serverMetadata.display,
       id: serverMetadata.id,
     },
-    credentialConfigurationId: (credentialMetadata as { id?: string }).id,
+    credentialConfigurationId,
   }
 }
 
@@ -63,7 +65,7 @@ export function extractOpenId4VcCredentialMetadata(
  * Gets the OpenId4Vc credential metadata from the given W3C credential record.
  */
 export function getOpenId4VcCredentialMetadata(
-  credentialRecord: W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+  credentialRecord: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
 ): OpenId4VcCredentialMetadata | null {
   return credentialRecord.metadata.get(openId4VcCredentialMetadataKey)
 }
@@ -74,7 +76,7 @@ export function getOpenId4VcCredentialMetadata(
  * NOTE: this does not save the record.
  */
 export function setOpenId4VcCredentialMetadata(
-  credentialRecord: W3cCredentialRecord | SdJwtVcRecord | MdocRecord,
+  credentialRecord: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord,
   metadata: OpenId4VcCredentialMetadata
 ) {
   credentialRecord.metadata.set(openId4VcCredentialMetadataKey, metadata)
@@ -84,7 +86,7 @@ export function setOpenId4VcCredentialMetadata(
  * Gets the refresh credential metadata from the given credential record.
  */
 export function getRefreshCredentialMetadata(
-  credentialRecord: W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+  credentialRecord: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
 ): RefreshCredentialMetadata | null {
   return credentialRecord.metadata.get(refreshCredentialMetadataKey)
 }
@@ -95,22 +97,26 @@ export function getRefreshCredentialMetadata(
  * NOTE: this does not save the record.
  */
 export function setRefreshCredentialMetadata(
-  credentialRecord: W3cCredentialRecord | SdJwtVcRecord | MdocRecord,
+  credentialRecord: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord,
   metadata: RefreshCredentialMetadata
 ) {
   credentialRecord.metadata.set(refreshCredentialMetadataKey, metadata)
 }
 
-export function deleteRefreshCredentialMetadata(credentialRecord: W3cCredentialRecord | SdJwtVcRecord | MdocRecord) {
+export function deleteRefreshCredentialMetadata(
+  credentialRecord: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
+) {
   credentialRecord.metadata.delete(refreshCredentialMetadataKey)
 }
 
 export async function persistCredentialRecord(
   agentContext: AgentContext,
-  record: W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+  record: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
 ) {
   if (record instanceof W3cCredentialRecord) {
     await agentContext.dependencyManager.resolve(W3cCredentialRepository).update(agentContext, record)
+  } else if (record instanceof W3cV2CredentialRecord) {
+    await agentContext.dependencyManager.resolve(W3cV2CredentialRepository).update(agentContext, record)
   } else if (record instanceof SdJwtVcRecord) {
     await agentContext.dependencyManager.resolve(SdJwtVcRepository).update(agentContext, record)
   } else if (record instanceof MdocRecord) {
@@ -125,7 +131,7 @@ export async function markOpenIDCredentialStatus({
   status,
   agentContext,
 }: {
-  credential: W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+  credential: W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
   status: RefreshStatus
   agentContext: AgentContext
 }) {
@@ -143,6 +149,6 @@ export async function markOpenIDCredentialStatus({
 }
 
 export const temporaryMetaVanillaObject: OpenIDCredentialNotificationMetadata = {
-  notificationMetadata: undefined,
+  notification: undefined,
   tokenResponse: undefined,
 }

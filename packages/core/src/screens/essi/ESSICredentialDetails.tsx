@@ -1,19 +1,23 @@
 import type { StackScreenProps } from '@react-navigation/stack'
 
-import { CredentialExchangeRecord } from '@credo-ts/core'
+import { DidCommCredentialExchangeRecord as CredentialExchangeRecord } from '@credo-ts/didcomm'
 import { useAgent } from '@credo-ts/react-hooks'
-import React, { useCallback, useEffect, useState } from 'react'
+import type { BifoldAgent } from '../../utils/agent'
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Alert, Image } from 'react-native'
+import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Pressable, Alert, Image, useWindowDimensions, TouchableOpacity } from 'react-native'
 import Toast from 'react-native-toast-message'
-import FeatherIcon from 'react-native-vector-icons/Feather'
-import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
 
-import { ESSIScreen, ESSIButton } from '../../components/essi'
+import Svg, { Defs, LinearGradient, Rect, Stop, SvgXml } from 'react-native-svg'
+import { SvgUri } from 'react-native-svg'
+import { WebView } from 'react-native-webview'
+import Config from 'react-native-config'
+
+import { ESSIScreen, ESSIButton, ESSIIcon } from '../../components/essi'
 import { EventTypes } from '../../constants'
 import { TOKENS, useServices } from '../../container-api'
 import { BifoldError } from '../../types/error'
-import { CredentialMetadata } from '../../types/metadata'
+import { CredentialMetadata, credentialCustomMetadata } from '../../types/metadata'
 import { RootStackParams, Screens, Stacks } from '../../types/navigators'
 import {
   isValidAnonCredsCredential,
@@ -21,6 +25,7 @@ import {
   ensureCredentialMetadata,
   getCredentialIdentifiers,
   toImageSource,
+  formatAttrLabel,
 } from '../../utils/credential'
 import { formatTime, useCredentialConnectionLabel } from '../../utils/helpers'
 import { testIdWithKey } from '../../utils/testable'
@@ -28,7 +33,7 @@ import { ToastType } from '../../components/toast/BaseToast'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { useConnectionById } from '@credo-ts/react-hooks'
 import { BrandingOverlay } from '@bifold/oca'
-import { CredentialOverlay } from '@bifold/oca/build/legacy'
+import { Attribute, CredentialOverlay } from '@bifold/oca/build/legacy'
 import { useSvgTemplate } from '../../hooks/useSvgTemplate'
 
 interface CredentialAttribute {
@@ -36,22 +41,25 @@ interface CredentialAttribute {
   value: string
 }
 
+const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max)
+const maxCardWidth = 640
+
 type ESSICredentialDetailsProps = StackScreenProps<RootStackParams, Screens.CredentialDetails>
 
-interface AttributeRowProps {
-  label: string
-  value: string
-  testID?: string
-}
+// interface AttributeRowProps {
+//   label: string
+//   value: string
+//   testID?: string
+// }
 
-const AttributeRow: React.FC<AttributeRowProps> = ({ label, value, testID }) => {
-  return (
-    <View style={styles.attributeRow} testID={testID}>
-      <Text style={styles.attributeLabel}>{label}</Text>
-      <Text style={styles.attributeValue}>{value || '-'}</Text>
-    </View>
-  )
-}
+// const AttributeRow: React.FC<AttributeRowProps> = ({ label, value, testID }) => {
+//   return (
+//     <View style={styles.attributeRow} testID={testID}>
+//       <Text style={styles.attributeLabel}>{label}</Text>
+//       <Text style={styles.attributeValue}>{value || '-'}</Text>
+//     </View>
+//   )
+// }
 
 const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigation, route }) => {
   if (!route?.params) {
@@ -60,7 +68,8 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
 
   const { credentialId } = route.params
   const [credential, setCredential] = useState<CredentialExchangeRecord | undefined>(undefined)
-  const { agent } = useAgent()
+  const { agent: rawAgent } = useAgent()
+  const agent = rawAgent as unknown as BifoldAgent | undefined
   const { t, i18n } = useTranslation()
   const [logger] = useServices([TOKENS.UTIL_LOGGER])
   const [bundleResolver] = useServices([TOKENS.UTIL_OCA_RESOLVER])
@@ -74,6 +83,9 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
   const [overlay, setOverlay] = useState<CredentialOverlay<BrandingOverlay>>({})
   const [identifiers, setIdentifiers] = useState<{ credentialDefinitionId?: string; schemaId?: string }>({})
   const gradientId = `essi-detail-gradient-${credentialId}`
+  const { width, height } = useWindowDimensions()
+  const shortSide = Math.min(width, height)
+  const cardHeight = clamp(shortSide * 0.5, 170, 280)
 
   useEffect(() => {
     // fetch credential for ID
@@ -244,12 +256,53 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
     }
   }, [credential])
 
+  // Kanon credentials use a custom on-chain status registry instead of Credo's
+  // standard revocation-registry/notification protocol, so `revocationNotification`
+  // above is never set for them. Check the chain directly via the ESSI backend's
+  // public status endpoint (no tenant auth required — this is public ledger data).
+  useEffect(() => {
+    const checkKanonRevocation = async () => {
+      const credDefId = identifiers?.credentialDefinitionId
+      if (!credDefId || !credDefId.includes('did:kanon')) return
+
+      const kanonCredIdAttr = attributes.find((a) => a.name === 'kanonCredId')
+      if (!kanonCredIdAttr?.value) return
+
+      const backendUrl = Config.ESSI_BACKEND_URL
+      if (!backendUrl) return
+
+      try {
+        const url = `${backendUrl}/api/kanon/credentials/${encodeURIComponent(credDefId)}/${encodeURIComponent(
+          kanonCredIdAttr.value
+        )}/revoked`
+        const response = await fetch(url)
+        if (!response.ok) return
+        const json = await response.json()
+        if (json?.revoked) {
+          setIsRevoked(true)
+        }
+      } catch (error) {
+        logger?.warn('Failed to check on-chain Kanon revocation status', { error: error as Error })
+      }
+    }
+
+    checkKanonRevocation()
+  }, [identifiers, attributes, logger])
+
   useEffect(() => {
     if (credential?.revocationNotification) {
       const meta = credential.metadata.get(CredentialMetadata.customMetadata)
       credential.metadata.set(CredentialMetadata.customMetadata, { ...meta, revoked_seen: true })
       agent?.credentials.update(credential)
     }
+  }, [credential, agent])
+
+  useEffect(() => {
+    if (!credential || credential.revocationNotification) return
+    const meta = credential.metadata.get(CredentialMetadata.customMetadata) as credentialCustomMetadata
+    if (meta?.accepted_seen) return
+    credential.metadata.set(CredentialMetadata.customMetadata, { ...meta, accepted_seen: true })
+    agent?.credentials.update(credential)
   }, [credential, agent])
 
   const handleRemoveCredential = useCallback(async () => {
@@ -300,24 +353,74 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
     }
   }
 
-  const { svgXml } = useSvgTemplate(
-    overlay.brandingOverlay as BrandingOverlay,
-    attributes,
-    { issuer: issuerName, name: credentialName }
-  )
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false)
+
+  const svgAttributes = useMemo(() => {
+    if (!overlay.presentationFields || overlay.presentationFields.length === 0) return attributes
+    const labelAliases = overlay.presentationFields
+      .filter((field): field is Attribute => 'value' in field)
+      .filter((field) => field.label && field.label !== field.name)
+      .map((field) => ({ name: field.label as string, value: String(field.value ?? '') }))
+    return [...attributes, ...labelAliases]
+  }, [attributes, overlay.presentationFields])
+
+  // Build display attributes: prefer OCA presentation field labels over raw names
+  const displayAttributes = useMemo(() => {
+    if (!attributes.length) return []
+    const presentationMap = new Map<string, string>()
+    if (overlay.presentationFields) {
+      overlay.presentationFields
+        .filter((f): f is Attribute => 'value' in f && !!f.label)
+        .forEach((f) => presentationMap.set(f.name as string, f.label as string))
+    }
+    return attributes.map((attr) => ({
+      name: attr.name,
+      label: presentationMap.get(attr.name) ?? attr.name,
+      value: attr.value,
+    }))
+  }, [attributes, overlay.presentationFields])
+
+  const svgMeta = {
+    issuer: overlay.metaOverlay?.issuer ?? issuerName,
+    name: overlay.metaOverlay?.name ?? credentialName,
+    description: overlay.metaOverlay?.description,
+  }
+
+  const { svgXml } = useSvgTemplate(overlay.brandingOverlay as BrandingOverlay, svgAttributes, svgMeta)
+
+  const overlayIssuer = overlay.metaOverlay?.issuer ?? issuerName
+  const overlayTitle = overlay.metaOverlay?.name ?? credentialName
+  const getAttributeValue = (attrName?: string): string | undefined => {
+    if (!attrName) return
+    const exact = attributes.find((attr) => attr.name === attrName)?.value
+    if (exact) return exact
+    const lower = attrName.toLowerCase()
+    return attributes.find((attr) => attr.name.toLowerCase() === lower)?.value
+  }
+  const primaryValue = getAttributeValue(overlay.brandingOverlay?.primaryAttribute)
+  const secondaryValue = getAttributeValue(overlay.brandingOverlay?.secondaryAttribute)
 
   return (
     <ESSIScreen
       headerTitle={t('Screens.CredentialDetails')}
       headerLeft="back"
       onHeaderLeftPress={() => navigation.goBack()}
-      safeAreaEdges={['top', 'left', 'right', 'bottom']}
       testID={testIdWithKey('CredentialDetails')}
       scrollable={false}
     >
       <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {/* Credential Card Header */}
-        <View style={styles.credentialCard}>
+        <View
+          style={[
+            styles.credentialCard,
+            {
+              minHeight: cardHeight,
+              width: '100%',
+              maxWidth: maxCardWidth,
+              alignSelf: 'center',
+            },
+          ]}
+        >
           <View style={StyleSheet.absoluteFill}>
             {svgXml ? (
               <View style={[StyleSheet.absoluteFill, { borderRadius: radius.lg, overflow: 'hidden' }]}>
@@ -349,32 +452,69 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
                   </Svg>
                 )}
                 {overlay.brandingOverlay?.backgroundImage && (
-                  <Image
-                    source={toImageSource(overlay.brandingOverlay.backgroundImage)}
-                    style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg, opacity: 0.9 }]}
-                    resizeMode="cover"
-                    onError={(e) => {
-                      console.info('[ESSICredentialDetails] background image failed to load', {
-                        uri: overlay.brandingOverlay?.backgroundImage,
-                        error: e.nativeEvent?.error,
-                      })
-                    }}
-                  />
+                  typeof overlay.brandingOverlay.backgroundImage === 'string' && (overlay.brandingOverlay.backgroundImage.endsWith('.svg') || overlay.brandingOverlay.backgroundImage.includes('/image')) ? (
+                    <View style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg, overflow: 'hidden' }]}>
+                      <WebView
+                        source={{ html: `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><style>*{margin:0;padding:0}html,body{width:100%;height:100%;overflow:hidden;background:transparent}img{width:100%;height:100%;object-fit:cover}</style></head><body><img src="${overlay.brandingOverlay.backgroundImage}"/></body></html>` }}
+                        style={{ flex: 1, backgroundColor: 'transparent' }}
+                        scrollEnabled={false}
+                        pointerEvents="none"
+                        androidLayerType="hardware"
+                        showsHorizontalScrollIndicator={false}
+                        showsVerticalScrollIndicator={false}
+                        originWhitelist={['*']}
+                      />
+                    </View>
+                  ) : (
+                    <Image
+                      source={toImageSource(overlay.brandingOverlay.backgroundImage)}
+                      style={[StyleSheet.absoluteFillObject, { borderRadius: radius.lg }]}
+                      resizeMode="cover"
+                    />
+                  )
                 )}
               </>
             )}
           </View>
-          <View style={styles.credentialIcon}>
-            <FeatherIcon name="credit-card" size={32} color={palette.text} />
-          </View>
-          <Text style={styles.credentialName} numberOfLines={2}>
-            {credentialName || t('Credentials.UnknownCredential')}
-          </Text>
-          <Text style={styles.issuerName}>{issuerName}</Text>
+          {!svgXml && <View style={styles.overlayContent}>
+            <View style={styles.overlayHeader}>
+              <Text style={styles.overlayIssuer} numberOfLines={1}>
+                {overlayIssuer}
+              </Text>
+              {overlay.brandingOverlay?.logo ? (
+                typeof overlay.brandingOverlay.logo === 'string' && (overlay.brandingOverlay.logo.endsWith('.svg') || overlay.brandingOverlay.logo.includes('/image')) ? (
+                  <View style={styles.overlayLogo}>
+                    <SvgUri width="100%" height="100%" uri={overlay.brandingOverlay.logo} />
+                  </View>
+                ) : (
+                  <Image
+                    source={toImageSource(overlay.brandingOverlay.logo)}
+                    style={styles.overlayLogo}
+                    resizeMode="cover"
+                  />
+                )
+              ) : null}
+            </View>
+            <View>
+              <Text style={styles.overlayTitle} numberOfLines={2}>
+                {overlayTitle}
+              </Text>
+              {primaryValue && (
+                <Text style={styles.overlayPrimary} numberOfLines={1}>
+                  {primaryValue}
+                </Text>
+              )}
+              {secondaryValue && (
+                <Text style={styles.overlaySecondary} numberOfLines={1}>
+                  {secondaryValue}
+                </Text>
+              )}
+            </View>
+          </View>}
 
           {/* Status Badge */}
-          <View style={[styles.statusBadge, isRevoked ? styles.statusRevoked : styles.statusActive]}>
-            <FeatherIcon
+          {/* <View style={[styles.statusBadge, isRevoked ? styles.statusRevoked : styles.statusActive]}>
+            <ESSIIcon
               name={isRevoked ? 'x-circle' : 'check-circle'}
               size={14}
               color={isRevoked ? palette.danger : palette.success}
@@ -382,44 +522,112 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
             <Text style={[styles.statusText, { color: isRevoked ? palette.danger : palette.success }]}>
               {isRevoked ? t('CredentialDetails.Revoked') : t('CredentialDetails.Active')}
             </Text>
-          </View>
+          </View> */}
 
           {isRevoked && revocationDate && (
             <Text style={styles.revocationDate}>
               {t('CredentialDetails.Revoked')}: {revocationDate}
             </Text>
           )}
+
+          {/* Greyscale scrim — sits on top of art/SVG/gradient so the whole
+              card reads as disabled regardless of what's rendering beneath it. */}
+          {isRevoked && (
+            <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, styles.revokedScrim, { borderRadius: radius.lg }]}>
+              <Text style={styles.revokedScrimLabel}>{t('CredentialDetails.Revoked')}</Text>
+            </View>
+          )}
         </View>
 
         {/* Issued Date */}
         {credential?.createdAt && (
           <View style={styles.metaRow}>
-            <FeatherIcon name="calendar" size={16} color={palette.muted} />
+            <ESSIIcon name="calendar" size={16} color={palette.muted} />
             <Text style={styles.metaText}>
               {t('CredentialDetails.Issued')}: {formatIssuedDate(credential.createdAt)}
             </Text>
           </View>
         )}
 
-        {/* Credential Attributes */}
-        {attributes.length > 0 && (
-          <View style={styles.attributesSection}>
-            <Text style={styles.sectionTitle}>{t('CredentialDetails.Attributes')}</Text>
-            <View style={styles.attributesContainer}>
-              {attributes.map((attr, index) => (
-                <AttributeRow
+        {/* About Section */}
+        {(overlay.metaOverlay?.name || overlay.metaOverlay?.description) && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>About</Text>
+            <View style={styles.infoCard}>
+              {overlay.metaOverlay?.name && (
+                <View style={styles.aboutRow}>
+                  <Text style={styles.aboutLabel}>Type</Text>
+                  <View style={styles.aboutTypeValue}>
+                    <ESSIIcon name="info" size={14} color={palette.muted} />
+                    <Text style={styles.aboutValue}>{overlay.metaOverlay.name}</Text>
+                  </View>
+                </View>
+              )}
+              {overlay.metaOverlay?.description && (
+                <View style={[styles.aboutRow, { borderBottomWidth: 0 }]}>
+                  <TouchableOpacity activeOpacity={0.7} onPress={() => setDescriptionExpanded((v) => !v)}>
+                    <Text style={styles.descriptionText} numberOfLines={descriptionExpanded ? undefined : 3}>
+                      {overlay.metaOverlay.description}
+                    </Text>
+                    {overlay.metaOverlay.description.length > 120 && (
+                      <ESSIIcon
+                        name={descriptionExpanded ? 'chevron-up' : 'chevron-down'}
+                        size={16}
+                        color={palette.muted}
+                        style={{ alignSelf: 'center', marginTop: spacing.xs }}
+                      />
+                    )}
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          </View>
+        )}
+
+        {/* Attributes Section */}
+        {displayAttributes.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Attributes</Text>
+            <View style={styles.infoCard}>
+              {displayAttributes.map((attr, index) => (
+                <View
                   key={`${attr.name}-${index}`}
-                  label={attr.name}
-                  value={attr.value}
+                  style={[styles.attributeRow, index === 0 && { borderTopWidth: 0 }]}
                   testID={testIdWithKey(`Attribute-${attr.name}`)}
-                />
+                >
+                  <Text style={styles.attributeLabel}>{formatAttrLabel(attr.label)}</Text>
+                  <Text style={styles.attributeValue} numberOfLines={3}>{attr.value || '-'}</Text>
+                </View>
               ))}
             </View>
           </View>
         )}
 
+        {/* Details Section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>{'Details'}</Text>
+          <View style={styles.infoCard}>
+            <View style={[styles.attributeRow, { borderTopWidth: 0 }]}>
+              <Text style={styles.attributeLabel}>Format</Text>
+              <Text style={styles.attributeValue}>AnonCreds</Text>
+            </View>
+            {credential?.createdAt && (
+              <View style={styles.attributeRow}>
+                <Text style={styles.attributeLabel}>Issued</Text>
+                <Text style={styles.attributeValue}>{formatIssuedDate(credential.createdAt)}</Text>
+              </View>
+            )}
+            <View style={styles.attributeRow}>
+              <Text style={styles.attributeLabel}>Status</Text>
+              <Text style={[styles.attributeValue, { color: isRevoked ? palette.danger : palette.success }]}>
+                {isRevoked ? `Revoked${revocationDate ? ` · ${revocationDate}` : ''}` : '✓ Active'}
+              </Text>
+            </View>
+          </View>
+        </View>
+
         {/* Issuer Section */}
-        <View style={styles.issuerSection}>
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>{t('CredentialDetails.IssuedBy')}</Text>
           <Pressable
             style={styles.issuerCard}
@@ -433,10 +641,10 @@ const ESSICredentialDetails: React.FC<ESSICredentialDetailsProps> = ({ navigatio
             }}
           >
             <View style={styles.issuerAvatar}>
-              <FeatherIcon name="user" size={20} color={palette.text} />
+              <ESSIIcon name="user" size={20} color={palette.text} />
             </View>
             <Text style={styles.issuerCardText}>{issuerName}</Text>
-            <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
+            <ESSIIcon name="chevron-right" size={20} color={palette.muted} />
           </Pressable>
         </View>
       </ScrollView>
@@ -459,16 +667,53 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: spacing.xl,
+    paddingBottom: 100,
   },
   credentialCard: {
     backgroundColor: palette.surfaceSecondary,
     borderRadius: radius.lg,
     padding: spacing.lg,
-    alignItems: 'center',
+    alignItems: 'stretch',
     marginBottom: spacing.lg,
-    borderWidth: 1,
-    borderColor: palette.outline,
+    borderWidth: 0,
+    overflow: 'hidden',
+  },
+  overlayContent: {
+    width: '100%',
+    minHeight: 220,
+    justifyContent: 'space-between',
+  },
+  overlayHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  overlayIssuer: {
+    ...typography.bodyBold,
+    color: palette.text,
+    flex: 1,
+    marginRight: spacing.sm,
+  },
+  overlayLogo: {
+    width: 48,
+    height: 48,
+    borderRadius: 0,
+  },
+  overlayTitle: {
+    ...typography.headline,
+    color: palette.text,
+    marginTop: spacing.lg,
+  },
+  overlayPrimary: {
+    ...typography.body,
+    fontWeight: '600',
+    color: palette.text,
+    marginTop: spacing.xs,
+  },
+  overlaySecondary: {
+    ...typography.body,
+    color: palette.muted,
+    marginTop: spacing.xs,
   },
   credentialIcon: {
     width: 64,
@@ -514,6 +759,17 @@ const styles = StyleSheet.create({
     color: palette.danger,
     marginTop: spacing.sm,
   },
+  revokedScrim: {
+    backgroundColor: 'rgba(110,110,110,0.62)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  revokedScrimLabel: {
+    ...typography.headline,
+    color: '#FFFFFF',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -524,43 +780,67 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: palette.muted,
   },
-  attributesSection: {
+  section: {
     marginBottom: spacing.lg,
   },
   sectionTitle: {
     ...typography.overline,
     color: palette.muted,
     marginBottom: spacing.md,
+    fontWeight: '700',
   },
-  attributesContainer: {
+  infoCard: {
     backgroundColor: palette.surfaceSecondary,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: palette.outline,
     overflow: 'hidden',
   },
-  attributeRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  aboutRow: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
     borderBottomColor: palette.outline,
+    gap: spacing.xs,
+  },
+  aboutLabel: {
+    ...typography.caption,
+    color: palette.muted,
+  },
+  aboutTypeValue: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  aboutValue: {
+    ...typography.body,
+    color: palette.text,
+  },
+  descriptionText: {
+    ...typography.body,
+    color: palette.muted,
+    lineHeight: 20,
+  },
+  attributeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: palette.outline,
+    gap: spacing.md,
   },
   attributeLabel: {
-    ...typography.bodyBold,
-    color: palette.text,
+    ...typography.caption,
+    color: palette.muted,
     flex: 1,
   },
   attributeValue: {
     ...typography.body,
-    color: palette.muted,
-    flex: 1,
+    color: palette.text,
+    flex: 2,
     textAlign: 'right',
-  },
-  issuerSection: {
-    marginBottom: spacing.lg,
   },
   issuerCard: {
     flexDirection: 'row',

@@ -1,5 +1,5 @@
 import { AnonCredsProof, AnonCredsProofRequest } from '@credo-ts/anoncreds'
-import { Agent, ProofExchangeRecord, ProofState } from '@credo-ts/core'
+import { DidCommProofExchangeRecord as ProofExchangeRecord, DidCommProofState as ProofState } from '@credo-ts/didcomm'
 
 import { BifoldAgent } from '../types/agent'
 import { ProofMetadata } from '../types/metadata'
@@ -131,9 +131,15 @@ export const groupSharedProofDataByCredential = (data: ParsedAnonCredsProof): Gr
 export const getProofData = async (agent: BifoldAgent, recordId: string): Promise<ParsedAnonCredsProof | undefined> => {
   const data = await agent.proofs.getFormatData(recordId)
   if (data.request?.anoncreds && data.presentation?.anoncreds) {
-    return parseAnonCredsProof(data.request.anoncreds, data.presentation.anoncreds)
+    return parseAnonCredsProof(
+      data.request.anoncreds as unknown as AnonCredsProofRequest,
+      data.presentation.anoncreds as unknown as AnonCredsProof
+    )
   } else if (data.request?.indy && data.presentation?.indy) {
-    return parseAnonCredsProof(data.request.indy, data.presentation.indy)
+    return parseAnonCredsProof(
+      data.request.indy as unknown as AnonCredsProofRequest,
+      data.presentation.indy as unknown as AnonCredsProof
+    )
   }
 
   return undefined
@@ -156,18 +162,17 @@ export const isPresentationFailed = (record: ProofExchangeRecord) => {
 /*
  * Mark Proof record as viewed
  * */
-export const markProofAsViewed = async (agent: Agent, record: ProofExchangeRecord) => {
-  record.metadata.set(ProofMetadata.customMetadata, { ...record.metadata.data.customMetadata, details_seen: true })
+export const markProofAsViewed = async (agent: BifoldAgent, record: ProofExchangeRecord) => {
+  const meta = (record.metadata.get(ProofMetadata.customMetadata) as Record<string, unknown> | undefined) ?? {}
+  record.metadata.set(ProofMetadata.customMetadata, { ...meta, details_seen: true })
   return agent.proofs.update(record)
 }
 
 /*
  * Add template reference to Proof Exchange record
  * */
-export const linkProofWithTemplate = async (agent: Agent, record: ProofExchangeRecord, templateId: string) => {
-  record.metadata.set(ProofMetadata.customMetadata, {
-    ...record.metadata.data.customMetadata,
-    proof_request_template_id: templateId,
-  })
+export const linkProofWithTemplate = async (agent: BifoldAgent, record: ProofExchangeRecord, templateId: string) => {
+  const meta = (record.metadata.get(ProofMetadata.customMetadata) as Record<string, unknown> | undefined) ?? {}
+  record.metadata.set(ProofMetadata.customMetadata, { ...meta, proof_request_template_id: templateId })
   return agent.proofs.update(record)
 }

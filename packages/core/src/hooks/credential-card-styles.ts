@@ -88,10 +88,7 @@ const useCredentialCardStyles = (
       paddingVertical: 4,
     },
     textContainer: {
-      color:
-        proof && brandingOverlayType === BrandingOverlayType.Branding10
-          ? TextTheme.normal.color
-          : credentialTextColor(ColorPalette, overlay.brandingOverlay?.primaryBackgroundColor),
+      color: credentialTextColor(ColorPalette, overlay.brandingOverlay?.primaryBackgroundColor),
       flexShrink: 1,
       ...(brandingOverlayType === BrandingOverlayType.Branding11 && {
         fontSize: 16,

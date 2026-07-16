@@ -1,4 +1,4 @@
-import { CredentialExchangeRecord } from '@credo-ts/core'
+import { DidCommCredentialExchangeRecord as CredentialExchangeRecord } from '@credo-ts/didcomm'
 import { BrandingOverlay } from '@bifold/oca'
 import { Attribute, BrandingOverlayType, CredentialOverlay, Field, Predicate } from '@bifold/oca/build/legacy'
 import { useNavigation } from '@react-navigation/native'
@@ -35,6 +35,21 @@ import useCredentialCardStyles from '../../hooks/credential-card-styles'
 import CredentialIssuerBody from './CredentialCard11Issuer'
 import { ThemedText } from '../texts/ThemedText'
 import { CredentialErrors } from '../../types/credentials'
+
+const revokedStyles = StyleSheet.create({
+  scrim: {
+    backgroundColor: 'rgba(110,110,110,0.62)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scrimLabel: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+    letterSpacing: 2,
+    textTransform: 'uppercase',
+  },
+})
 
 interface CredentialCard11Props {
   credential?: CredentialExchangeRecord
@@ -464,14 +479,6 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
 
         {/* Render Error text at the top of the credential card */}
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          {credentialErrors.includes(CredentialErrors.Revoked) && Boolean(proof) && (
-            <>
-              <Icon style={styles.errorIcon} name="close" size={30} />
-              <ThemedText style={styles.errorText} testID={testIdWithKey('RevokedOrNotAvailable')} numberOfLines={1}>
-                {t('CredentialDetails.Revoked')}
-              </ThemedText>
-            </>
-          )}
           {credentialErrors.includes(CredentialErrors.NotInWallet) && (
             <>
               <Icon style={styles.errorIcon} name="close" size={30} />
@@ -707,6 +714,15 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
         <CredentialCard11Logo noLogoText={logoText} overlay={overlay} elevated={elevated} />
         <CredentialCardPrimaryBody />
         <CredentialCardStatus status={status} />
+        {credentialErrors.includes(CredentialErrors.Revoked) && (
+          <View
+            testID={testIdWithKey('CredentialRevokedScrim')}
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFillObject, revokedStyles.scrim, { borderRadius }]}
+          >
+            <ThemedText style={revokedStyles.scrimLabel}>{t('CredentialDetails.Revoked')}</ThemedText>
+          </View>
+        )}
       </View>
     )
     return (
@@ -717,18 +733,9 @@ const CredentialCard11: React.FC<CredentialCard11Props> = ({
   }
 
   const getCredentialStatus = (): 'error' | 'warning' | undefined => {
-    if (brandingOverlayType === BrandingOverlayType.Branding10) {
-      if (credentialErrors.includes(CredentialErrors.Revoked) && !proof) {
-        return 'error'
-      } else if (allPI && proof) {
-        return 'warning'
-      }
-      return undefined
-    }
-
-    if (credentialErrors.includes(CredentialErrors.Revoked)) {
-      return 'error'
-    } else if (allPI && proof) {
+    // Revocation is communicated via the full-card grey scrim (see CredentialCard),
+    // not this badge, so it's not one of the statuses returned here.
+    if (allPI && proof) {
       return 'warning'
     }
     return undefined

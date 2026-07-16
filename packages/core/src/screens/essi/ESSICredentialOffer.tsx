@@ -1,11 +1,12 @@
-import { CredentialPreviewAttribute } from '@credo-ts/core'
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
+import { DidCommCredentialPreviewAttribute as CredentialPreviewAttribute } from '@credo-ts/didcomm'
 import { useCredentialById, useConnectionById } from '@credo-ts/react-hooks'
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DeviceEventEmitter, StyleSheet, View, Text, ScrollView, Alert } from 'react-native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIScreen, ESSIButton } from '../../components/essi'
+
+import { ESSIScreen, ESSIButton, ESSIMonoCard, ESSISurface, ESSITopIconButton, ESSIChip } from '../../components/essi'
 import { EventTypes } from '../../constants'
 import { TOKENS, useServices } from '../../container-api'
 import { useNetwork } from '../../contexts/network'
@@ -79,7 +80,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
         setLoading(true)
         const formatData = await agent.credentials.getFormatData(credential.id)
         const { offer, offerAttributes } = formatData
-        const offerData = offer?.anoncreds ?? offer?.indy
+        const offerData = (offer?.anoncreds ?? offer?.indy) as { schema_id?: string; cred_def_id?: string } | undefined
 
         // Ensure metadata is cached
         if (offerData) {
@@ -157,7 +158,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
       setButtonsVisible(false)
       setAcceptModalVisible(true)
 
-      await agent.credentials.acceptOffer({ credentialRecordId: credential.id })
+      await agent.credentials.acceptOffer({ credentialExchangeRecordId: credential.id })
       if (historyEventsLogger.logAttestationAccepted) {
         await logHistoryRecord(HistoryCardType.CardAccepted)
       }
@@ -191,7 +192,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
 
                 if (conn) {
                   await agent.credentials.sendProblemReport({
-                    credentialRecordId: credential.id,
+                    credentialExchangeRecordId: credential.id,
                     description: t('CredentialOffer.Declined'),
                   })
                 }
@@ -219,7 +220,6 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
         headerTitle={t('Screens.CredentialOffer')}
         headerLeft="back"
         onHeaderLeftPress={() => navigation.goBack()}
-        safeAreaEdges={['top', 'left', 'right', 'bottom']}
         testID={testIdWithKey('CredentialOffer')}
         scrollable={false}
       >
@@ -227,7 +227,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
           {/* Issuer Info */}
           <View style={styles.issuerSection}>
             <View style={styles.issuerAvatar}>
-              <FeatherIcon name="user" size={32} color={palette.text} />
+              <ESSIIcon name="user" size={32} color={palette.text} />
             </View>
             <Text style={styles.issuerName}>{issuerName}</Text>
             <Text style={styles.offerText}>{t('CredentialOffer.IsOfferingYouACredential')}</Text>
@@ -237,10 +237,10 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
           <View style={styles.credentialCard}>
             <View style={styles.cardHeader}>
               <View style={styles.cardIcon}>
-                <FeatherIcon name="credit-card" size={24} color={palette.text} />
+                <ESSIIcon name="credit-card" size={24} color={palette.text} />
               </View>
               <View style={styles.cardBadge}>
-                <FeatherIcon name="gift" size={12} color={palette.primary} />
+                <ESSIIcon name="gift" size={12} color={palette.primary} />
                 <Text style={styles.cardBadgeText}>{t('CredentialOffer.NewCredential')}</Text>
               </View>
             </View>
@@ -274,7 +274,7 @@ const ESSICredentialOffer: React.FC<ESSICredentialOfferProps> = ({ navigation, c
           {/* Loading indicator */}
           {loading && (
             <View style={styles.loadingContainer}>
-              <FeatherIcon name="loader" size={24} color={palette.muted} />
+              <ESSIIcon name="loader" size={24} color={palette.muted} />
               <Text style={styles.loadingText}>{t('Global.Loading')}</Text>
             </View>
           )}

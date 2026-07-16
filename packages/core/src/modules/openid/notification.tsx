@@ -1,4 +1,4 @@
-import { OpenId4VciNotificationMetadata, OpenId4VciRequestTokenResponse } from '@credo-ts/openid4vc'
+import { OpenId4VciMetadata, OpenId4VciRequestTokenResponse } from '@credo-ts/openid4vc'
 import { useAgent } from '@credo-ts/react-hooks'
 import { useServices, TOKENS } from '../../container-api'
 
@@ -10,7 +10,8 @@ export enum NotificationEventType {
 
 //TODO: ADD TYPE SAFETY
 interface sendOpenId4VciNotificationOptions {
-  notificationMetadata: OpenId4VciNotificationMetadata
+  metadata: OpenId4VciMetadata
+  notificationId: string
   accessToken: OpenId4VciRequestTokenResponse['accessToken']
   notificationEvent: NotificationEventType
 }
@@ -29,8 +30,9 @@ export const useOpenId4VciNotifications = () => {
       logger.error(`[OpenIDCredentialNotification] ${error}`)
       throw new Error(error)
     }
-    await agent.modules.openId4VcHolder.sendNotification({
-      notificationMetadata: options?.notificationMetadata,
+    await agent.modules.openid4vc.holder.sendNotification({
+      metadata: options.metadata,
+      notificationId: options.notificationId,
       accessToken: options?.accessToken,
       notificationEvent: options?.notificationEvent,
     })

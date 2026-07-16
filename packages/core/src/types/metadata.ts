@@ -5,6 +5,7 @@ export enum CredentialMetadata {
 export interface credentialCustomMetadata {
   revoked_seen?: boolean
   revoked_detail_dismissed?: boolean
+  accepted_seen?: boolean
 }
 
 export enum BasicMessageMetadata {

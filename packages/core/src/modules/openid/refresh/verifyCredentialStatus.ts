@@ -1,9 +1,9 @@
 // modules/openid/refresh/verifyCredentialStatus.ts
-import type { MdocRecord, SdJwtVcRecord, W3cCredentialRecord } from '@credo-ts/core'
+import { SdJwtVcRecord, type MdocRecord, type W3cCredentialRecord, type W3cV2CredentialRecord } from '@credo-ts/core'
 import { getListFromStatusListJWT, getStatusListFromJWT } from '@sd-jwt/jwt-status-list'
 import type { BifoldLogger } from '../../../services/logger'
 
-type AnyCred = W3cCredentialRecord | SdJwtVcRecord | MdocRecord
+type AnyCred = W3cCredentialRecord | W3cV2CredentialRecord | SdJwtVcRecord | MdocRecord
 
 /**
  * Verifies credential status for Sd-JWT credentials using status lists.
@@ -12,12 +12,11 @@ type AnyCred = W3cCredentialRecord | SdJwtVcRecord | MdocRecord
  */
 export async function verifyCredentialStatus(rec: AnyCred, logger?: BifoldLogger): Promise<boolean> {
   try {
-    // Only Sd-JWT creds have compactSdJwtVc in this codebase
-    if (!('compactSdJwtVc' in rec)) return true
+    if (!(rec instanceof SdJwtVcRecord)) return true
 
     logger?.info(`[Verifier] Verifying credential status for Sd-JWT credential: ${rec.id}`)
 
-    const ref = getStatusListFromJWT(rec.compactSdJwtVc)
+    const ref = getStatusListFromJWT(rec.encoded)
     const res = await fetch(ref.uri)
     if (!res.ok) throw new Error(`HTTP ${res.status}`)
     const jwt = await res.text()

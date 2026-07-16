@@ -1,8 +1,7 @@
 import {
-  OpenId4VciCredentialSupported,
-  OpenId4VciIssuerMetadataDisplay,
+  OpenId4VciCredentialConfigurationSupportedWithFormats,
+  OpenId4VciCredentialIssuerMetadataDisplay,
   OpenId4VciResolvedCredentialOffer,
-  OpenId4VcSiopResolvedAuthorizationRequest,
 } from '@credo-ts/openid4vc'
 import { CredentialMetadata } from './display'
 import { ClaimFormat, DifPexCredentialsForRequest, DifPresentationExchangeDefinition } from '@credo-ts/core'
@@ -10,11 +9,11 @@ import { ClaimFormat, DifPexCredentialsForRequest, DifPresentationExchangeDefini
 export type CredentialForDisplayId = `w3c-credential-${string}` | `sd-jwt-vc-${string}` | `mdoc-${string}`
 export interface OpenId4VcCredentialMetadata {
   credential: {
-    display?: OpenId4VciCredentialSupported['display']
-    order?: OpenId4VciCredentialSupported['order']
+    display?: OpenId4VciCredentialConfigurationSupportedWithFormats['display']
+    order?: OpenId4VciCredentialConfigurationSupportedWithFormats['order']
   }
   issuer: {
-    display?: OpenId4VciIssuerMetadataDisplay[]
+    display?: OpenId4VciCredentialIssuerMetadataDisplay[]
     id: string
   }
   credentialConfigurationId?: string
@@ -91,7 +90,10 @@ export interface W3cCredentialDisplay {
   credentialSubject: CredentialSubjectRecord | undefined
 }
 
-export interface OpenId4VPRequestRecord extends OpenId4VcSiopResolvedAuthorizationRequest {
+export interface OpenId4VPRequestRecord {
+  // Credo v0.6: the resolved VP request now exposes authorizationRequestPayload (snake_case)
+  // instead of the old authorizationRequest object.
+  authorizationRequestPayload: Record<string, unknown>
   definition: DifPresentationExchangeDefinition
   verifierHostName: string | undefined
   createdAt: string | Date
@@ -122,9 +124,9 @@ export type CredentialSubjectRecord = Record<string, { display: DisplayInfo[] }>
 
 export enum OpenIDCredentialType {
   W3cCredential,
+  W3cV2Credential,
   SdJwtVc,
   Mdoc,
-  OpenBadge,
 }
 
 export interface RefreshResponse {

@@ -1,9 +1,9 @@
 import { AnonCredsCredentialMetadataKey, parseIndyCredentialDefinitionId, parseIndySchemaId } from '@credo-ts/anoncreds'
-import { CredentialExchangeRecord as CredentialRecord } from '@credo-ts/core'
-import type { Agent } from '@credo-ts/core'
+import { DidCommCredentialExchangeRecord as CredentialRecord } from '@credo-ts/didcomm'
 
 import { credentialSchema } from './schema'
 import { ensureCredentialMetadata, getEffectiveCredentialName } from './credential'
+import type { BifoldAgent } from './agent'
 import { BifoldLogger } from '../services/logger'
 
 // Fallback default credential name when no other name is available
@@ -72,7 +72,7 @@ export function getCredDefTag(credential: CredentialRecord): string | undefined 
 
 export async function parsedCredDefNameFromCredential(
   credential: CredentialRecord,
-  agent?: Agent,
+  agent?: BifoldAgent,
   logger?: BifoldLogger
 ): Promise<string> {
   // Ensure metadata is cached if agent is provided
