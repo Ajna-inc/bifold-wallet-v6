@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react'
 import { View, Text, Pressable, StyleSheet } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+import { ESSIIcon } from '../essi/ESSIIcon'
 import type { WorkflowInstanceRecord } from '@ajna-inc/workflow'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
@@ -82,7 +82,7 @@ export const WorkflowNotificationItem: React.FC<WorkflowNotificationItemProps> =
       accessibilityLabel={`${templateName} workflow, state: ${stateLabel}`}
     >
       <View style={[styles.iconContainer, { backgroundColor: color + '20' }]}>
-        <FeatherIcon name={icon} size={24} color={color} />
+        <ESSIIcon name={icon} size={24} color={color} />
       </View>
 
       <View style={styles.content}>
@@ -102,7 +102,7 @@ export const WorkflowNotificationItem: React.FC<WorkflowNotificationItemProps> =
             {(workflow as any).status ?? 'Active'}
           </Text>
         </View>
-        <FeatherIcon name="chevron-right" size={20} color={palette.muted} style={styles.chevron} />
+        <ESSIIcon name="chevron-right" size={20} color={palette.muted} style={styles.chevron} />
       </View>
     </Pressable>
   )

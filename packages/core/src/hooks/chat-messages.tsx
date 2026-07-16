@@ -1,11 +1,11 @@
 import {
-  BasicMessageRecord,
-  ConnectionRecord,
-  CredentialExchangeRecord,
-  CredentialState,
-  ProofExchangeRecord,
-  ProofState,
-} from '@credo-ts/core'
+  DidCommBasicMessageRecord as BasicMessageRecord,
+  DidCommConnectionRecord as ConnectionRecord,
+  DidCommCredentialExchangeRecord as CredentialExchangeRecord,
+  DidCommCredentialState as CredentialState,
+  DidCommProofExchangeRecord as ProofExchangeRecord,
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
 import { useBasicMessagesByConnectionId } from '@credo-ts/react-hooks'
 import { isPresentationReceived } from '@bifold/verifier'
 import { useNavigation } from '@react-navigation/native'
@@ -33,6 +33,7 @@ import {
   getProofEventRole,
 } from '../utils/helpers'
 import { ThemedText } from '../components/texts/ThemedText'
+import { isKemMessage } from '../services/kem'
 
 /**
  * Determines the callback to be called when the button below a given chat message is pressed, if it exists.
@@ -83,15 +84,21 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
   const credentials = useCredentialsByConnectionId(connection?.id)
   const proofs = useProofsByConnectionId(connection?.id)
   const { instances: workflows } = useWorkflows(connection?.id)
-  const [theirLabel, setTheirLabel] = useState(getConnectionName(connection, store.preferences.alternateContactNames))
+  const [theirLabel, setTheirLabel] = useState(() => {
+    const name = getConnectionName(connection, store.preferences.alternateContactNames)
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(name) ? (connection?.theirLabel || 'Contact') : name
+  })
 
   // This useEffect is for properly rendering changes to the alt contact name, useMemo did not pick them up
   useEffect(() => {
-    setTheirLabel(getConnectionName(connection, store.preferences.alternateContactNames))
+    const name = getConnectionName(connection, store.preferences.alternateContactNames)
+    setTheirLabel(/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(name) ? (connection?.theirLabel || 'Contact') : name)
   }, [connection, store.preferences.alternateContactNames])
 
   useEffect(() => {
-    const transformedMessages: Array<ExtendedChatMessage> = basicMessages.map((record: BasicMessageRecord) => {
+    const transformedMessages: Array<ExtendedChatMessage> = basicMessages
+      .filter((record: BasicMessageRecord) => !isKemMessage(record.content))
+      .map((record: BasicMessageRecord) => {
       const role = getMessageEventRole(record)
       // eslint-disable-next-line
       const linkRegex = /(?:https?\:\/\/\w+(?:\.\w+)+\S*)|(?:[\w\d\.\_\-]+@\w+(?:\.\w+)+)/gim
@@ -106,7 +113,7 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
       }
       const msgText = (
         <ThemedText style={role === Role.me ? theme.rightText : theme.leftText}>
-          {record.content.split(linkRegex).map((split, i) => {
+          {record.content.split(linkRegex).map((split: string, i: number) => {
             if (i < links.length) {
               const link = links[i]
               return (
@@ -135,7 +142,7 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
         type: record.type,
         user: { _id: role },
       }
-    })
+      })
 
     transformedMessages.push(
       ...credentials.map((record: CredentialExchangeRecord) => {
@@ -282,10 +289,12 @@ export const useChatMessagesByConnection = (connection: ConnectionRecord): Exten
         }
       : undefined
 
+    // Filter out messages with empty text (unhandled credential/proof states)
+    const filtered = transformedMessages.filter((m: any) => m.text && m.text.trim() !== '')
     setMessages(
       connectedMessage
-        ? [...transformedMessages.sort((a: any, b: any) => b.createdAt - a.createdAt), connectedMessage]
-        : transformedMessages.sort((a: any, b: any) => b.createdAt - a.createdAt)
+        ? [...filtered.sort((a: any, b: any) => b.createdAt - a.createdAt), connectedMessage]
+        : filtered.sort((a: any, b: any) => b.createdAt - a.createdAt)
     )
   }, [ColorPalette, basicMessages, theme, credentials, t, navigation, proofs, workflows, theirLabel, connection])
 

@@ -1,12 +1,21 @@
 import { useEffect, useRef } from 'react'
 import { useAgent } from '@credo-ts/react-hooks'
 import { useNavigation } from '@react-navigation/native'
-import { CredentialEventTypes, CredentialState, ProofEventTypes, ProofState } from '@credo-ts/core'
+import {
+  DidCommCredentialEventTypes as CredentialEventTypes,
+  DidCommCredentialState as CredentialState,
+  DidCommProofEventTypes as ProofEventTypes,
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
 import Toast from 'react-native-toast-message'
 import { useTranslation } from 'react-i18next'
 
 import { Screens, Stacks } from '../types/navigators'
 import { useWorkflowEvents } from './useWorkflowEvents'
+
+// PDF signing events from @ajna-inc/signing. Imported by event-name string to
+// avoid pulling the module at module-eval time (it is a heavy dependency).
+const SIGNING_STATE_CHANGED = 'SigningStateChanged'
 
 /**
  * Hook to show in-app toast notifications when credentials/proofs/workflows are received
@@ -23,40 +32,25 @@ export function useInAppNotifications() {
     if (!agent) return
 
     const handleCredentialStateChange = (event: any) => {
-      const { credentialRecord } = event.payload
+      // Credo 0.6.x emits `credentialExchangeRecord`; accept both for safety.
+      const credentialRecord = event?.payload?.credentialExchangeRecord ?? event?.payload?.credentialRecord
       const recordId = credentialRecord?.id
 
-      // Only show notification for new offers
+      // Suppress credential toasts entirely — the global CredentialOfferPopup
+      // mounted in MainStack handles offer/received UX directly.
       if (
         credentialRecord?.state === CredentialState.OfferReceived &&
         recordId &&
         !lastNotifiedRef.current.has(`cred-${recordId}`)
       ) {
         lastNotifiedRef.current.add(`cred-${recordId}`)
-
-        Toast.show({
-          type: 'info',
-          text1: t('CredentialOffer.NewCredentialOffer') || 'New Credential Offer',
-          text2: t('CredentialOffer.TapToView') || 'Tap to view and accept',
-          visibilityTime: 5000,
-          autoHide: true,
-          topOffset: 50,
-          onPress: () => {
-            Toast.hide()
-            // Navigate to Connection screen which handles credential offers
-            navigation.navigate(Stacks.ConnectionStack, {
-              screen: Screens.Connection,
-              params: { credentialId: recordId },
-            })
-          },
-        })
       }
     }
 
-    agent.events.on(CredentialEventTypes.CredentialStateChanged, handleCredentialStateChange)
+    agent.events.on(CredentialEventTypes.DidCommCredentialStateChanged, handleCredentialStateChange)
 
     return () => {
-      agent.events.off(CredentialEventTypes.CredentialStateChanged, handleCredentialStateChange)
+      agent.events.off(CredentialEventTypes.DidCommCredentialStateChanged, handleCredentialStateChange)
     }
   }, [agent, navigation, t])
 
@@ -101,6 +95,38 @@ export function useInAppNotifications() {
       agent.events.off(ProofEventTypes.ProofStateChanged, handleProofStateChange)
     }
   }, [agent, navigation, t])
+
+  // Listen for PDF signing requests
+  useEffect(() => {
+    if (!agent) return
+    const handle = (event: any) => {
+      const session = event?.payload?.sessionRecord
+      if (!session) return
+      if (session.role !== 'signer') return
+      if (session.state !== 'request-received') return
+      const sessionId = session.sessionId
+      if (!sessionId || lastNotifiedRef.current.has(`pdf-sign-${sessionId}`)) return
+      lastNotifiedRef.current.add(`pdf-sign-${sessionId}`)
+
+      const title = session?.object?.displayHints?.title || 'PDF document'
+      Toast.show({
+        type: 'info',
+        text1: 'New signing request',
+        text2: title,
+        visibilityTime: 5000,
+        autoHide: true,
+        topOffset: 50,
+        onPress: () => {
+          Toast.hide()
+          navigation.navigate(Screens.ESSIPdfSign as any, { sessionId })
+        },
+      })
+    }
+    agent.events.on(SIGNING_STATE_CHANGED, handle)
+    return () => {
+      agent.events.off(SIGNING_STATE_CHANGED, handle)
+    }
+  }, [agent, navigation])
 
   // Listen for workflow events (new workflows need attention)
   useWorkflowEvents({

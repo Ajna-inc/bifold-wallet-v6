@@ -1,40 +1,25 @@
-import React, { useEffect, useState, useRef, useMemo } from 'react'
-import { View, StyleSheet, TouchableOpacity, Text, StatusBar } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
+import React, { useEffect, useState } from 'react'
+import { View, StyleSheet, TouchableOpacity, Text, SafeAreaView, StatusBar } from 'react-native'
 import { RTCView } from 'react-native-webrtc'
 import { StackScreenProps } from '@react-navigation/stack'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 import { useConnectionById } from '@credo-ts/react-hooks'
 
 import { useCallService } from '../../hooks/useCallService'
 import { RootStackParams, Screens } from '../../types/navigators'
-import { useTheme } from '../../contexts/theme'
+import { palette, spacing, radius } from '../../theme/essi'
 import { useStore } from '../../contexts/store'
 import { getConnectionName } from '../../utils/helpers'
 
 type Props = StackScreenProps<RootStackParams, Screens.VideoCall>
 
 const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
-  const { connectionId, threadId, video = true } = route.params || {}
-  // Check for incoming call params (passed from IncomingCall screen)
-  const isIncoming = (route.params as any)?.isIncoming
-  const remoteSdp = (route.params as any)?.remoteSdp
-  const iceServers = (route.params as any)?.iceServers
-
+  const { connectionId, threadId, isIncoming, remoteSdp, iceServers } = route.params
   const connection = useConnectionById(connectionId)
   const [store] = useStore()
-  const { ColorPalette } = useTheme()
-  const insets = useSafeAreaInsets()
   const contactName = connection ? getConnectionName(connection, store.preferences.alternateContactNames) : 'Unknown'
   const [callInitialized, setCallInitialized] = useState(false)
-  const isNavigatingRef = useRef(false)
-
-  // Theme colors
-  const darkBg = ColorPalette.grayscale.black
-  const darkBgSecondary = ColorPalette.grayscale.darkGrey
-  const textLight = ColorPalette.grayscale.white
-  const textMuted = ColorPalette.grayscale.mediumGrey
-  const errorColor = ColorPalette.semantic.error
 
   const {
     callState,
@@ -57,35 +42,33 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
     const initCall = async () => {
       try {
         if (isIncoming && threadId && remoteSdp) {
-          await acceptCall(connectionId, threadId, remoteSdp, video, iceServers)
+          console.log('[ESSIVideoCall] Accepting incoming call with ICE servers:', iceServers?.length || 0)
+          await acceptCall(connectionId, threadId, remoteSdp, true, iceServers)
         } else {
-          await startCall(connectionId, video)
+          console.log('[ESSIVideoCall] Starting outgoing call')
+          await startCall(connectionId)
         }
         setCallInitialized(true)
-      } catch {
-        if (!isNavigatingRef.current) {
-          isNavigatingRef.current = true
-          navigation.goBack()
-        }
+      } catch (err) {
+        console.error('[ESSIVideoCall] Error initializing call:', err)
+        navigation.goBack()
       }
     }
 
     initCall()
-  }, [connectionId, threadId, isIncoming, remoteSdp, iceServers, video, acceptCall, startCall, callInitialized, navigation])
+  }, [connectionId, threadId, isIncoming, remoteSdp, iceServers, acceptCall, startCall, callInitialized, navigation])
 
   // Handle call ended
   useEffect(() => {
-    if (callState === 'ended' && callInitialized && !isNavigatingRef.current) {
-      isNavigatingRef.current = true
+    if (callState === 'ended' && callInitialized) {
+      console.log('[ESSIVideoCall] Call ended, navigating back')
       navigation.goBack()
     }
   }, [callState, callInitialized, navigation])
 
   const handleEndCall = async () => {
-    if (isNavigatingRef.current) return
-    isNavigatingRef.current = true
+    console.log('[ESSIVideoCall] End call pressed')
     await endCall()
-    navigation.goBack()
   }
 
   const getStatusText = () => {
@@ -101,124 +84,8 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
     }
   }
 
-  const styles = useMemo(() => StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: darkBg,
-      paddingTop: insets.top,
-      paddingBottom: insets.bottom,
-    },
-    remoteVideo: {
-      flex: 1,
-      backgroundColor: darkBgSecondary,
-    },
-    remoteVideoPlaceholder: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: darkBgSecondary,
-    },
-    avatarLarge: {
-      width: 120,
-      height: 120,
-      borderRadius: 60,
-      backgroundColor: darkBgSecondary,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginBottom: 24,
-    },
-    statusText: {
-      color: textMuted,
-      fontSize: 18,
-    },
-    localVideoContainer: {
-      position: 'absolute',
-      top: insets.top + 100,
-      right: 20,
-      width: 110,
-      height: 150,
-      borderRadius: 12,
-      overflow: 'hidden',
-      borderWidth: 2,
-      borderColor: 'rgba(255,255,255,0.3)',
-      backgroundColor: darkBg,
-    },
-    localVideo: {
-      flex: 1,
-    },
-    topBar: {
-      position: 'absolute',
-      top: insets.top + 10,
-      left: 0,
-      right: 0,
-      alignItems: 'center',
-      paddingHorizontal: 20,
-    },
-    contactName: {
-      color: textLight,
-      fontSize: 22,
-      fontWeight: 'bold',
-      textShadowColor: 'rgba(0,0,0,0.7)',
-      textShadowOffset: { width: 0, height: 1 },
-      textShadowRadius: 4,
-    },
-    callStatus: {
-      color: 'rgba(255,255,255,0.8)',
-      fontSize: 14,
-      marginTop: 4,
-      textShadowColor: 'rgba(0,0,0,0.7)',
-      textShadowOffset: { width: 0, height: 1 },
-      textShadowRadius: 4,
-    },
-    controlsContainer: {
-      position: 'absolute',
-      bottom: insets.bottom + 40,
-      left: 0,
-      right: 0,
-      paddingHorizontal: 20,
-    },
-    controls: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'center',
-      gap: 16,
-      backgroundColor: 'rgba(0,0,0,0.5)',
-      borderRadius: 12,
-      paddingVertical: 16,
-      paddingHorizontal: 24,
-    },
-    controlButton: {
-      width: 64,
-      height: 64,
-      borderRadius: 32,
-      backgroundColor: darkBgSecondary,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    controlButtonActive: {
-      backgroundColor: ColorPalette.brand.primary,
-    },
-    controlLabel: {
-      color: textLight,
-      fontSize: 10,
-      marginTop: 2,
-    },
-    controlLabelActive: {
-      color: textLight,
-    },
-    endCallButton: {
-      backgroundColor: errorColor,
-      width: 72,
-      height: 72,
-      borderRadius: 36,
-    },
-    endCallLabel: {
-      color: textLight,
-    },
-  }), [darkBg, darkBgSecondary, textLight, textMuted, errorColor, ColorPalette, insets])
-
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#000" />
 
       {/* Remote Video (Full Screen) */}
@@ -226,13 +93,13 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
         <RTCView
           streamURL={remoteStream.toURL()}
           style={styles.remoteVideo}
-          objectFit="cover"
+          objectFit="contain"
           zOrder={0}
         />
       ) : (
         <View style={styles.remoteVideoPlaceholder}>
           <View style={styles.avatarLarge}>
-            <FeatherIcon name="user" size={64} color={textMuted} />
+            <ESSIIcon name="user" size={64} color={palette.muted} />
           </View>
           <Text style={styles.statusText}>{getStatusText()}</Text>
         </View>
@@ -266,10 +133,10 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
             onPress={toggleMute}
             activeOpacity={0.7}
           >
-            <FeatherIcon
+            <ESSIIcon
               name={isMuted ? 'mic-off' : 'mic'}
               size={24}
-              color={textLight}
+              color={isMuted ? '#fff' : palette.text}
             />
             <Text style={[styles.controlLabel, isMuted && styles.controlLabelActive]}>
               {isMuted ? 'Unmute' : 'Mute'}
@@ -282,7 +149,7 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
             onPress={handleEndCall}
             activeOpacity={0.7}
           >
-            <FeatherIcon name="phone-off" size={28} color={textLight} />
+            <ESSIIcon name="phone-off" size={28} color="#fff" />
             <Text style={[styles.controlLabel, styles.endCallLabel]}>End</Text>
           </TouchableOpacity>
 
@@ -292,10 +159,10 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
             onPress={toggleCamera}
             activeOpacity={0.7}
           >
-            <FeatherIcon
+            <ESSIIcon
               name={isCameraOff ? 'video-off' : 'video'}
               size={24}
-              color={textLight}
+              color={isCameraOff ? '#fff' : palette.text}
             />
             <Text style={[styles.controlLabel, isCameraOff && styles.controlLabelActive]}>
               {isCameraOff ? 'Show' : 'Hide'}
@@ -308,13 +175,127 @@ const ESSIVideoCall: React.FC<Props> = ({ route, navigation }) => {
             onPress={switchCamera}
             activeOpacity={0.7}
           >
-            <FeatherIcon name="refresh-cw" size={24} color={textLight} />
+            <ESSIIcon name="refresh-cw" size={24} color={palette.text} />
             <Text style={styles.controlLabel}>Flip</Text>
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </SafeAreaView>
   )
 }
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#000',
+  },
+  remoteVideo: {
+    flex: 1,
+    backgroundColor: '#1a1a1a',
+  },
+  remoteVideoPlaceholder: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#1a1a1a',
+  },
+  avatarLarge: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: palette.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  statusText: {
+    color: palette.muted,
+    fontSize: 18,
+  },
+  localVideoContainer: {
+    position: 'absolute',
+    top: 100,
+    right: 20,
+    width: 110,
+    height: 150,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.3)',
+    backgroundColor: '#000',
+  },
+  localVideo: {
+    flex: 1,
+  },
+  topBar: {
+    position: 'absolute',
+    top: 50,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingHorizontal: spacing.gutter,
+  },
+  contactName: {
+    color: '#fff',
+    fontSize: 22,
+    fontWeight: 'bold',
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  callStatus: {
+    color: 'rgba(255,255,255,0.8)',
+    fontSize: 14,
+    marginTop: 4,
+    textShadowColor: 'rgba(0,0,0,0.7)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  controlsContainer: {
+    position: 'absolute',
+    bottom: 40,
+    left: 0,
+    right: 0,
+    paddingHorizontal: spacing.gutter,
+  },
+  controls: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 16,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderRadius: radius.lg,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  controlButton: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: palette.surface,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  controlButtonActive: {
+    backgroundColor: palette.primary,
+  },
+  controlLabel: {
+    color: palette.text,
+    fontSize: 10,
+    marginTop: 2,
+  },
+  controlLabelActive: {
+    color: '#fff',
+  },
+  endCallButton: {
+    backgroundColor: '#ff3b30',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+  },
+  endCallLabel: {
+    color: '#fff',
+  },
+})
 
 export default ESSIVideoCall
