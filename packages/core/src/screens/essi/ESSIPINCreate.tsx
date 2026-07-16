@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
 
-import { ESSIScreen, ESSICodeInput, ESSIProgressDots, ESSIKeypad } from '../../components/essi'
+import { ESSIScreen, ESSICodeInput, ESSIProgressDots, ESSIKeypad ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { ESSICodeInputRef } from '../../components/essi/ESSICodeInput'
 import { palette, spacing, typography } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
@@ -107,7 +107,6 @@ const ESSIPINCreate: React.FC<ESSIPINCreateProps> = ({ setAuthenticated }) => {
       headerLeft="back"
       onHeaderLeftPress={handleBack}
       scrollable={false}
-      safeAreaEdges={['top', 'left', 'right', 'bottom']}
       testID={testIdWithKey('PINCreate')}
     >
       <View style={styles.container}>

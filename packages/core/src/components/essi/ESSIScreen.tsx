@@ -1,10 +1,9 @@
 import React from 'react'
 import { View, Text, StyleSheet, ScrollView, StatusBar, Pressable } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import FeatherIcon from 'react-native-vector-icons/Feather'
-import { palette, spacing, typography } from '../../theme/essi'
 
-type SafeAreaEdge = 'top' | 'left' | 'right' | 'bottom'
+import { palette, spacing, typography } from '../../theme/essi'
+import { ESSIIcon } from './ESSIIcon'
 
 interface ESSIScreenProps {
   children: React.ReactNode
@@ -13,8 +12,9 @@ interface ESSIScreenProps {
   headerRight?: React.ReactNode
   onHeaderLeftPress?: () => void
   scrollable?: boolean
+  /** Remove default content padding (for full-bleed content) */
+  noPad?: boolean
   testID?: string
-  safeAreaEdges?: SafeAreaEdge[]
 }
 
 export const ESSIScreen: React.FC<ESSIScreenProps> = ({
@@ -24,8 +24,8 @@ export const ESSIScreen: React.FC<ESSIScreenProps> = ({
   headerRight,
   onHeaderLeftPress,
   scrollable = true,
+  noPad = false,
   testID,
-  safeAreaEdges = ['left', 'right', 'bottom'],
 }) => {
   const renderHeaderLeft = () => {
     if (headerLeft === 'back') {
@@ -35,7 +35,7 @@ export const ESSIScreen: React.FC<ESSIScreenProps> = ({
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           testID={`${testID}-back-button`}
         >
-          <FeatherIcon name="arrow-left" size={24} color={palette.text} />
+          <ESSIIcon name="chevL" size={24} color={palette.text} />
         </Pressable>
       )
     }
@@ -48,25 +48,26 @@ export const ESSIScreen: React.FC<ESSIScreenProps> = ({
     }
     return headerRight
   }
+
   const content = scrollable ? (
     <ScrollView
       testID={`${testID}-scroll`}
       style={styles.scrollView}
-      contentContainerStyle={styles.contentContainer}
+      contentContainerStyle={[styles.contentContainer, noPad && styles.noPad]}
       showsVerticalScrollIndicator={false}
     >
       {children}
     </ScrollView>
   ) : (
-    <View testID={`${testID}-view`} style={styles.contentContainer}>
+    <View testID={`${testID}-view`} style={[styles.nonScrollContainer, noPad && styles.noPad]}>
       {children}
     </View>
   )
 
   return (
     <View style={styles.container} testID={testID}>
-      <StatusBar barStyle="light-content" backgroundColor={palette.background} />
-      <SafeAreaView style={styles.safeArea} edges={safeAreaEdges}>
+      <StatusBar barStyle="dark-content" backgroundColor={palette.bg} translucent={false} />
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
         {(headerTitle || headerLeft || headerRight) && (
           <View style={styles.header}>
             <View style={styles.headerLeft}>{renderHeaderLeft()}</View>
@@ -87,7 +88,7 @@ export const ESSIScreen: React.FC<ESSIScreenProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: palette.background,
+    backgroundColor: palette.bg,
   },
   safeArea: {
     flex: 1,
@@ -97,9 +98,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: spacing.gutter,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: palette.outline,
+    paddingVertical: spacing.sm,
   },
   headerLeft: {
     flex: 1,
@@ -123,7 +122,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   contentContainer: {
+    // Tab bar is now part of the layout flow (no longer position:absolute),
+    // so screens don't need extra bottom reservation for it.
     padding: spacing.gutter,
     flexGrow: 1,
+  },
+  nonScrollContainer: {
+    flex: 1,
+    padding: spacing.gutter,
+  },
+  noPad: {
+    padding: 0,
   },
 })

@@ -1,6 +1,7 @@
+import { ESSIIcon } from './ESSIIcon'
 import React from 'react'
 import { View, Text, StyleSheet, Pressable } from 'react-native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
+
 
 import { palette, spacing, typography, radius } from '../../theme/essi'
 
@@ -54,9 +55,9 @@ const ESSIKeypad: React.FC<ESSIKeypadProps> = ({
         disabled={disabled}
       >
         {isDelete ? (
-          <FeatherIcon name="delete" size={24} color={disabled ? palette.muted : palette.text} />
+          <ESSIIcon name="delete" size={24} color={disabled ? palette.muted : palette.text} />
         ) : isBiometric && showBiometric ? (
-          <FeatherIcon name="smartphone" size={24} color={disabled ? palette.muted : palette.primary} />
+          <ESSIIcon name="fingerprint" size={24} color={disabled ? palette.muted : palette.primary} />
         ) : isBiometric && !showBiometric ? null : (
           <Text style={[styles.buttonText, disabled && styles.buttonTextDisabled]}>{value}</Text>
         )}

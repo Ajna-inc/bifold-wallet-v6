@@ -3,86 +3,110 @@ import { View, Text, StyleSheet, Pressable, ScrollView, Switch } from 'react-nat
 import { useNavigation } from '@react-navigation/native'
 import { StackNavigationProp } from '@react-navigation/stack'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIScreen } from '../../components/essi'
-import { palette, radius, spacing, typography } from '../../theme/essi'
-import { Screens } from '../../types/navigators'
+import {
+  ESSIScreen,
+  ESSIPageTitle,
+  ESSISurface,
+  ESSISectionLabel,
+  ESSIIcon,
+  ESSIAvatar,
+} from '../../components/essi'
+import type { IconName } from '../../components/essi'
+import { palette, spacing, typography } from '../../theme/essi'
+import { fontFamilies } from '../../theme/essi/essi-typography'
+import { Screens, Stacks } from '../../types/navigators'
 import { testIdWithKey } from '../../utils/testable'
 import { useStore } from '../../contexts/store'
 import { DispatchAction } from '../../contexts/reducers/store'
+import { POE_ENABLED } from '../../utils/featureFlags'
 
-interface SettingsItemProps {
-  icon: string
+// ── Row component ──
+interface RowProps {
+  icon: IconName
   title: string
   subtitle?: string
+  right?: React.ReactNode
+  last?: boolean
   onPress?: () => void
-  showChevron?: boolean
-  showToggle?: boolean
-  toggleValue?: boolean
-  onToggle?: (value: boolean) => void
   testID?: string
 }
 
-const SettingsItem: React.FC<SettingsItemProps> = ({
-  icon,
-  title,
-  subtitle,
-  onPress,
-  showChevron = true,
-  showToggle = false,
-  toggleValue = false,
-  onToggle,
-  testID,
-}) => {
+const Row: React.FC<RowProps> = ({ icon, title, subtitle, right, last, onPress, testID }) => {
   const content = (
-    <View style={styles.settingsItem}>
-      <View style={styles.settingsIconContainer}>
-        <FeatherIcon name={icon as any} size={20} color={palette.text} />
+    <View style={[rowStyles.row, !last && rowStyles.border]}>
+      <View style={rowStyles.iconBox}>
+        <ESSIIcon name={icon} size={15} />
       </View>
-      <View style={styles.settingsContent}>
-        <Text style={styles.settingsTitle}>{title}</Text>
-        {subtitle && <Text style={styles.settingsSubtitle}>{subtitle}</Text>}
+      <View style={rowStyles.content}>
+        <Text style={rowStyles.title}>{title}</Text>
+        {subtitle ? <Text style={rowStyles.subtitle}>{subtitle}</Text> : null}
       </View>
-      {showToggle && onToggle ? (
-        <Switch
-          value={toggleValue}
-          onValueChange={onToggle}
-          trackColor={{ false: palette.outline, true: palette.primary }}
-          thumbColor={palette.text}
-          testID={`${testID}-toggle`}
-        />
-      ) : showChevron ? (
-        <FeatherIcon name="chevron-right" size={20} color={palette.muted} />
-      ) : null}
+      {right || <ESSIIcon name="chev" size={14} color={palette.textDim as string} />}
     </View>
   )
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} testID={testID}>
+      <Pressable onPress={onPress} testID={testID} style={({ pressed }) => pressed && rowStyles.pressed}>
         {content}
       </Pressable>
     )
   }
-
   return <View testID={testID}>{content}</View>
 }
 
-interface SettingsSectionProps {
-  title: string
-  children: React.ReactNode
-}
+const rowStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 13,
+    paddingHorizontal: 14,
+  },
+  border: {
+    borderBottomWidth: 0.5,
+    borderBottomColor: palette.border as string,
+  },
+  iconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: palette.surface3,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    flex: 1,
+  },
+  title: {
+    fontSize: 14.5,
+    fontWeight: '500',
+    letterSpacing: -0.15,
+    color: palette.text,
+  },
+  subtitle: {
+    fontSize: 12,
+    color: palette.textMuted as string,
+    marginTop: 1,
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+})
 
-const SettingsSection: React.FC<SettingsSectionProps> = ({ title, children }) => {
-  return (
-    <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      <View style={styles.sectionContent}>{children}</View>
-    </View>
-  )
-}
+// ── Toggle component ──
+const Toggle: React.FC<{ on: boolean; onToggle: (v: boolean) => void }> = ({ on, onToggle }) => (
+  <Switch
+    value={on}
+    onValueChange={onToggle}
+    trackColor={{ false: palette.surface3, true: palette.accent }}
+    thumbColor="#fff"
+    style={{ transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] }}
+  />
+)
 
+// ── Main Screen ──
 const ESSISettings: React.FC = () => {
   const { t } = useTranslation()
   const navigation = useNavigation<StackNavigationProp<any>>()
@@ -90,237 +114,198 @@ const ESSISettings: React.FC = () => {
 
   const [notificationsEnabled, setNotificationsEnabled] = React.useState(true)
 
-  const handlePOEToggle = (value: boolean) => {
-    dispatch({
-      type: DispatchAction.USE_POE_FEATURES,
-      payload: [value],
-    })
-  }
-
-  const handlePOETimeProofPress = () => {
-    navigation.navigate(Screens.POETimeProof as any)
-  }
-
-  const handlePOELocationProofPress = () => {
-    navigation.navigate(Screens.POELocationProof as any)
-  }
-
-  const handleLanguagePress = () => {
-    navigation.navigate(Screens.Language as any)
-  }
-
-  const handlePINPress = () => {
-    navigation.navigate(Screens.ChangePIN as any)
-  }
-
-  const handleBiometricsPress = () => {
-    navigation.navigate(Screens.ToggleBiometry as any)
-  }
-
-  const handleBackupPress = () => {
-    // Backup feature coming soon - show toast
-    // TODO: Navigate to backup screen when implemented
-  }
-
-  const handleAboutPress = () => {
-    navigation.navigate(Screens.About as any)
-  }
-
-  const handlePrivacyPress = () => {
-    navigation.navigate(Screens.PrivacyPolicy as any)
-  }
-
-  const handleTermsPress = () => {
-    navigation.navigate(Screens.Terms as any)
-  }
-
-  const handleHelpPress = () => {
-    navigation.navigate(Screens.HelpSupport as any)
-  }
+  const walletName = store.preferences.walletName || 'Wallet'
 
   return (
-    <ESSIScreen headerTitle={t('Screens.Settings')} testID={testIdWithKey('Settings')} scrollable={false}>
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.container}
-        showsVerticalScrollIndicator={false}
-      >
-        <SettingsSection title={t('Settings.Security')}>
-          <SettingsItem
+    <ESSIScreen testID={testIdWithKey('Settings')} scrollable={false}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.container}>
+        {/* Page Title */}
+        <ESSIPageTitle title={t('Screens.Settings')} />
+
+        {/* Profile Card */}
+        <ESSISurface
+          padding={16}
+          style={styles.profileCard}
+          onPress={() => {}}
+        >
+          <View style={styles.profileRow}>
+            <ESSIAvatar name={walletName} bg={palette.accent} size={52} />
+            <View style={styles.profileInfo}>
+              <Text style={styles.profileName}>{walletName}</Text>
+              <Text style={styles.profileDid} numberOfLines={1}>
+                did:key:z6Mk…h4bn
+              </Text>
+            </View>
+            <ESSIIcon name="chev" size={14} color={palette.textDim as string} />
+          </View>
+        </ESSISurface>
+
+        {/* Security Section */}
+        <ESSISectionLabel label={t('Settings.Security')} />
+        <ESSISurface padding={0} style={styles.section}>
+          <Row
             icon="lock"
             title={t('Settings.ChangePIN')}
             subtitle={t('Settings.ChangePINDescription')}
-            onPress={handlePINPress}
+            onPress={() => navigation.navigate(Screens.ChangePIN as any)}
             testID={testIdWithKey('ChangePIN')}
           />
-          <View style={styles.divider} />
-          <SettingsItem
-            icon="fingerprint"
+          <Row
+            icon="eye"
             title={t('Settings.Biometrics')}
             subtitle={t('Settings.BiometricsDescription')}
-            onPress={handleBiometricsPress}
+            right={<Toggle on={store.preferences.useBiometry} onToggle={() => navigation.navigate(Screens.ToggleBiometry as any)} />}
+            onPress={() => navigation.navigate(Screens.ToggleBiometry as any)}
             testID={testIdWithKey('Biometrics')}
           />
-          <View style={styles.divider} />
-          <SettingsItem
+          <Row
             icon="shield"
             title={t('Settings.Backup')}
             subtitle={t('Settings.BackupDescription')}
-            onPress={handleBackupPress}
+            last
+            onPress={() => {}}
             testID={testIdWithKey('Backup')}
           />
-        </SettingsSection>
+        </ESSISurface>
 
-        <SettingsSection title={t('Settings.Preferences')}>
-          <SettingsItem
-            icon="globe"
-            title={t('Settings.Language')}
-            subtitle={t('Settings.LanguageDescription')}
-            onPress={handleLanguagePress}
-            testID={testIdWithKey('Language')}
+        {/* Wallet Section */}
+        <ESSISectionLabel label="Wallet" />
+        <ESSISurface padding={0} style={styles.section}>
+          <Row
+            icon="users"
+            title={t('Screens.Contacts')}
+            subtitle={`${27} contacts`}
+            onPress={() => navigation.navigate(Stacks.ContactStack as any)}
+            testID={testIdWithKey('Connections')}
           />
-          <View style={styles.divider} />
-          <SettingsItem
+          <Row
+            icon="card"
+            title="Payment methods"
+            subtitle="3 linked"
+            onPress={() => {}}
+            testID={testIdWithKey('PaymentMethods')}
+          />
+          <Row
             icon="bell"
             title={t('Settings.Notifications')}
-            subtitle={t('Settings.NotificationsDescription')}
-            showChevron={false}
-            showToggle={true}
-            toggleValue={notificationsEnabled}
-            onToggle={setNotificationsEnabled}
+            right={<Toggle on={notificationsEnabled} onToggle={setNotificationsEnabled} />}
             testID={testIdWithKey('Notifications')}
           />
-        </SettingsSection>
+          <Row
+            icon="flow"
+            title="Mediator & network"
+            subtitle="Connected"
+            onPress={() => navigation.navigate(Screens.ConfigureMediator as any)}
+            last
+            testID={testIdWithKey('Mediator')}
+          />
+        </ESSISurface>
 
-        <SettingsSection title={t('Settings.About')}>
-          <SettingsItem
+        {/* About Section */}
+        <ESSISectionLabel label={t('Settings.About')} />
+        <ESSISurface padding={0} style={styles.section}>
+          <Row
             icon="info"
             title={t('Settings.AboutApp')}
-            subtitle={t('Settings.Version')}
-            onPress={handleAboutPress}
+            onPress={() => navigation.navigate(Screens.About as any)}
             testID={testIdWithKey('About')}
           />
-          <View style={styles.divider} />
-          <SettingsItem
-            icon="help-circle"
-            title={t('Settings.Help')}
-            subtitle={t('Settings.HelpDescription')}
-            onPress={handleHelpPress}
-            testID={testIdWithKey('Help')}
-          />
-        </SettingsSection>
-
-        <SettingsSection title={t('Settings.Legal')}>
-          <SettingsItem
-            icon="shield"
+          <Row
+            icon="doc"
             title={t('Settings.Privacy')}
-            subtitle={t('Settings.PrivacyPolicy')}
-            onPress={handlePrivacyPress}
+            onPress={() => navigation.navigate(Screens.PrivacyPolicy as any)}
             testID={testIdWithKey('Privacy')}
           />
-          <View style={styles.divider} />
-          <SettingsItem
-            icon="file-text"
-            title={t('Settings.Terms')}
-            subtitle={t('Settings.TermsOfService')}
-            onPress={handleTermsPress}
-            testID={testIdWithKey('Terms')}
+          <Row
+            icon="spark"
+            title="ESSI Wallet"
+            subtitle="v1.0"
+            last
+            right={null}
+            testID={testIdWithKey('Version')}
           />
-        </SettingsSection>
+        </ESSISurface>
 
-        <SettingsSection title={t('Settings.BetaFeatures')}>
-          <SettingsItem
-            icon="zap"
-            title={t('BetaFeatures.EnablePOE')}
-            subtitle={t('BetaFeatures.EnablePOEDescription')}
-            showChevron={false}
-            showToggle={true}
-            toggleValue={store.preferences.usePOEFeatures}
-            onToggle={handlePOEToggle}
-            testID={testIdWithKey('POEToggle')}
-          />
-          {store.preferences.usePOEFeatures && (
-            <>
-              <View style={styles.divider} />
-              <SettingsItem
-                icon="clock"
-                title={t('Screens.POETimeProof')}
-                subtitle={t('BetaFeatures.TimeProofDescription')}
-                onPress={handlePOETimeProofPress}
-                testID={testIdWithKey('POETimeProof')}
+        {/* PoE Beta */}
+        {POE_ENABLED ? (
+          <>
+            <ESSISectionLabel label={t('Settings.BetaFeatures')} />
+            <ESSISurface padding={0} style={styles.section}>
+              <Row
+                icon="stamp"
+                title={t('BetaFeatures.EnablePOE')}
+                subtitle={t('BetaFeatures.EnablePOEDescription')}
+                right={
+                  <Toggle
+                    on={store.preferences.usePOEFeatures ?? false}
+                    onToggle={(v) =>
+                      dispatch({ type: DispatchAction.USE_POE_FEATURES, payload: [v] })
+                    }
+                  />
+                }
+                testID={testIdWithKey('POEToggle')}
               />
-              <View style={styles.divider} />
-              <SettingsItem
-                icon="map-pin"
-                title={t('Screens.POELocationProof')}
-                subtitle={t('BetaFeatures.LocationProofDescription')}
-                onPress={handlePOELocationProofPress}
-                testID={testIdWithKey('POELocationProof')}
-              />
-            </>
-          )}
-        </SettingsSection>
+              {store.preferences.usePOEFeatures ? (
+                <>
+                  <Row
+                    icon="clock"
+                    title={t('Screens.POETimeProof')}
+                    subtitle={t('BetaFeatures.TimeProofDescription')}
+                    onPress={() => navigation.navigate(Screens.POETimeProof as any)}
+                    testID={testIdWithKey('POETimeProof')}
+                  />
+                  <Row
+                    icon="pin"
+                    title={t('Screens.POELocationProof')}
+                    subtitle={t('BetaFeatures.LocationProofDescription')}
+                    onPress={() => navigation.navigate(Screens.POELocationProof as any)}
+                    last
+                    testID={testIdWithKey('POELocationProof')}
+                  />
+                </>
+              ) : null}
+            </ESSISurface>
+          </>
+        ) : null}
+
+        <View style={styles.bottomSpacer} />
       </ScrollView>
     </ESSIScreen>
   )
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-  },
   container: {
-    paddingVertical: spacing.md,
+    paddingBottom: 40,
   },
-  section: {
-    marginBottom: spacing.xl,
+  profileCard: {
+    marginBottom: 20,
   },
-  sectionTitle: {
-    ...typography.caption,
-    color: palette.muted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-    marginBottom: spacing.sm,
-    marginLeft: spacing.xs,
-  },
-  sectionContent: {
-    backgroundColor: palette.surfaceSecondary,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-  },
-  settingsItem: {
+  profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: spacing.lg,
-    gap: spacing.md,
-    minHeight: 72,
+    gap: 14,
   },
-  settingsIconContainer: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: palette.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  settingsContent: {
+  profileInfo: {
     flex: 1,
   },
-  settingsTitle: {
-    fontSize: 16,
+  profileName: {
+    fontSize: 17,
     fontWeight: '600',
+    letterSpacing: -0.3,
     color: palette.text,
-    marginBottom: spacing.xs,
   },
-  settingsSubtitle: {
-    fontSize: 14,
-    color: palette.muted,
-    lineHeight: 20,
+  profileDid: {
+    fontSize: 12,
+    color: palette.textMuted as string,
+    fontFamily: fontFamilies.mono,
+    marginTop: 2,
   },
-  divider: {
-    height: 1,
-    backgroundColor: palette.outline,
-    marginLeft: 76, // Icon width (48) + gap (12) + padding (16)
+  section: {
+    marginBottom: 18,
+  },
+  bottomSpacer: {
+    height: 40,
   },
 })
 

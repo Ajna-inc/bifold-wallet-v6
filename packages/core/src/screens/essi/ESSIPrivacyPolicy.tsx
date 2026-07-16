@@ -1,11 +1,12 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
 import { useNavigation } from '@react-navigation/native'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIButton } from '../../components/essi'
+
+import { ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 
@@ -70,7 +71,7 @@ const ESSIPrivacyPolicy: React.FC = () => {
           onPress={() => navigation.goBack()}
           testID={testIdWithKey('BackButton')}
         >
-          <FeatherIcon name="arrow-left" size={24} color={palette.text} />
+          <ESSIIcon name="arrow-left" size={24} color={palette.text} />
         </ESSIButton>
         <Text style={styles.headerTitle}>{t('Settings.PrivacyPolicy')}</Text>
         <View style={{ width: 48 }} />
@@ -83,7 +84,7 @@ const ESSIPrivacyPolicy: React.FC = () => {
       >
         {/* Intro */}
         <View style={styles.introCard}>
-          <FeatherIcon name="shield" size={24} color={palette.primary} />
+          <ESSIIcon name="shield" size={24} color={palette.primary} />
           <Text style={styles.introText}>
             Your privacy is our priority. ESSI Wallet is designed to give you complete control over your digital identity.
           </Text>

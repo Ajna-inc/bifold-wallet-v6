@@ -1,10 +1,11 @@
+import { ESSIIcon } from '../../components/essi/ESSIIcon'
 import React, { useState } from 'react'
 import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTranslation } from 'react-i18next'
-import FeatherIcon from 'react-native-vector-icons/Feather'
 
-import { ESSIButton } from '../../components/essi'
+
+import { ESSIButton ,  ESSISurface, ESSITopIconButton } from '../../components/essi'
 import { palette, spacing, typography, radius } from '../../theme/essi'
 import { testIdWithKey } from '../../utils/testable'
 import { useStore } from '../../contexts/store'
@@ -116,7 +117,7 @@ const ESSITerms: React.FC = () => {
 
         {/* Notice */}
         <View style={styles.notice}>
-          <FeatherIcon name="info" color={palette.text} size={20} />
+          <ESSIIcon name="info" color={palette.text} size={20} />
           <Text style={styles.noticeText}>
             Please agree to the terms and conditions before using the ESSI Wallet application provided by Ajna Inc.
           </Text>
@@ -130,7 +131,7 @@ const ESSITerms: React.FC = () => {
             testID={testIdWithKey('AgreeCheckbox')}
           >
             <View style={[styles.checkbox, accepted && styles.checkboxChecked]}>
-              {accepted ? <FeatherIcon name="check" size={18} color={palette.text} /> : null}
+              {accepted ? <ESSIIcon name="check" size={18} color={palette.text} /> : null}
             </View>
             <Text style={styles.checkboxLabel}>I have read, understand and accept the terms and conditions.</Text>
           </Pressable>

@@ -535,11 +535,7 @@
     "AddGovernmentID": "Add Government ID",
     "UnknownCredential": "Unknown Credential",
     "UnknownIssuer": "Unknown Issuer",
-    "MoreAttributes": "+{{count}} more",
-    "DigitalCredential": "Digital Credential",
-    "SdJwtCredential": "SD-JWT Verifiable Credential",
-    "MdocCredential": "Mobile Document (mDL)",
-    "W3cCredential": "W3C Verifiable Credential"
+    "MoreAttributes": "+{{count}} more"
   },
   "GovernmentID": {
     "SecureIDStorage": "Secure ID Storage",
@@ -627,10 +623,7 @@
     "RemoveCredential": "Remove Credential",
     "NavigateToIssuerDetailsHint": "Tap to navigate to issuer details",
     "Active": "Active",
-    "Attributes": "Attributes",
-    "Details": "Details",
-    "Expires": "Expires",
-    "CredentialType": "Credential Type"
+    "Attributes": "Attributes"
   },
   "Home": {
     "Notification": "Notification",
@@ -646,7 +639,15 @@
     "SentMessage": "sent a message",
     "ReceivedMessage": "You received a new message",
     "ViewMessage": "View message",
-    "ScanOfferAddCard": "Scan an offer to add a card to your wallet"
+    "ScanOfferAddCard": "Scan an offer to add a card to your wallet",
+    "Welcome": "Welcome",
+    "GetStarted": "Scan a QR code to receive credentials or connect with an organization.",
+    "NeedsYourDecision": "Needs your decision",
+    "RecentCredentials": "Recent credentials",
+    "NewProofRequest": "New proof request",
+    "NewCredentialOffer": "New credential offer",
+    "NewNotification": "New notification",
+    "NewWorkflow": "Workflow needs input"
   },
   "Scan": {
     "SuccessfullyAcceptedConnection": "Successfully Accepted Connection",
@@ -657,6 +658,7 @@
     "InvalidQrCode": "Invalid QR code. Please try again.",
     "WillScanAutomatically": "A valid QR code will scan automatically.",
     "ScanQRCode": "Scan QR code",
+    "ScanOrPaste": "Scan or paste",
     "MyQRCode": "My QR code",
     "ScanDescription": "Scan a QR code to connect with an organization or receive a credential",
     "UnableToHandleRedirection": "Unable to handle redirection",
@@ -846,6 +848,10 @@
     "NoInfoShared": "No information was shared",
     "YourInfo": "Your information was not shared",
     "YouCantRespond": "You can't respond to this proof request.",
+    "TheyWantToVerify": "They want to verify",
+    "YouWillShare": "You will share",
+    "UsingCredential": "Using credential",
+    "BestMatch": "Best match",
     "YouCantRespondReasons": "You can't respond due to: ",
     "CredentialNotInWallet": "This credential is not present in your wallet.",
     "CredentialIsMissing": "missing credentials",
@@ -1002,8 +1008,7 @@
     "JSONDetails": "JSON details",
     "BetaFeatures": "Beta Features",
     "POETimeProof": "Time Proof",
-    "POELocationProof": "Location Proof",
-    "OpenBadgeDetails": "Badge Details"
+    "POELocationProof": "Location Proof"
   },
   "Loading": {
     "TakingTooLong": "This is taking longer than usual. You can return to home or continue waiting.",
@@ -1207,14 +1212,6 @@
     "GenerateLocationProof": "Generate Location Proof",
     "LocationProofDescription": "Prove your location without revealing exact coordinates"
   },
-  "OpenBadge": {
-    "OpenBadge": "Open Badge",
-    "Description": "Description",
-    "Criteria": "Criteria",
-    "Achievement": "Achievement",
-    "AchievementType": "Type",
-    "IssuedBy": "Issued by"
-  },
   "POE": {
     "WhatIsTimeProof": "What is a Time Proof?",
     "TimeProofExplanation": "A Time Proof cryptographically proves that your device's clock is synchronized with the Ethereum blockchain, without revealing your exact timestamp.",
@@ -1251,5 +1248,14 @@
     "LocationPermissionRequired": "Location permission is required to generate a location proof.",
     "EnableLocation": "Enable Location",
     "ProofGenerationFailed": "Failed to generate proof. Please try again."
+  },
+  "KEM": {
+    "ExchangeKeys": "Exchange Keys",
+    "AcceptKeyExchange": "Accept Key Exchange",
+    "PendingRequest": "Key exchange requested. Accept to share your key.",
+    "ExchangePrompt": "Exchange keys to enable encrypted sharing.",
+    "WaitingForPeer": "Waiting for peer to accept key exchange.",
+    "ExchangeComplete": "Key exchange complete.",
+    "Sending": "Sending..."
   }
 }
