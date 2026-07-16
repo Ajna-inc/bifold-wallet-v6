@@ -28,6 +28,7 @@ import { GenericFn } from '../types/fn'
 import { Screens, SettingStackParams, Stacks } from '../types/navigators'
 import { SettingIcon, SettingSection } from '../types/settings'
 import { testIdWithKey } from '../utils/testable'
+import { POE_ENABLED } from '../utils/featureFlags'
 
 type SettingsProps = StackScreenProps<SettingStackParams>
 
@@ -282,22 +283,23 @@ const Settings: React.FC<SettingsProps> = ({ navigation }) => {
     }
   }
 
-  // Add Beta Features section
-  settingsSections.push({
-    header: {
-      icon: { name: 'science' },
-      title: t('Settings.BetaFeatures'),
-    },
-    data: [
-      {
+  if (POE_ENABLED) {
+    settingsSections.push({
+      header: {
+        icon: { name: 'science' },
         title: t('Settings.BetaFeatures'),
-        value: store.preferences.usePOEFeatures ? t('Global.On') : t('Global.Off'),
-        accessibilityLabel: t('Settings.BetaFeatures'),
-        testID: testIdWithKey('BetaFeatures'),
-        onPress: () => navigation.navigate(Screens.BetaFeatures),
       },
-    ],
-  })
+      data: [
+        {
+          title: t('Settings.BetaFeatures'),
+          value: store.preferences.usePOEFeatures ? t('Global.On') : t('Global.Off'),
+          accessibilityLabel: t('Settings.BetaFeatures'),
+          testID: testIdWithKey('BetaFeatures'),
+          onPress: () => navigation.navigate(Screens.BetaFeatures),
+        },
+      ],
+    })
+  }
 
   const SectionHeader: React.FC<{
     icon: SettingIcon

@@ -1,16 +1,19 @@
 import {
-  BasicMessageRecord,
-  CredentialExchangeRecord as CredentialRecord,
-  CredentialState,
   MdocRecord,
-  ProofExchangeRecord,
-  ProofState,
   SdJwtVcRecord,
   W3cCredentialRecord,
+  W3cV2CredentialRecord,
 } from '@credo-ts/core'
+import {
+  DidCommBasicMessageRecord as BasicMessageRecord,
+  DidCommCredentialExchangeRecord as CredentialRecord,
+  DidCommCredentialState as CredentialState,
+  DidCommProofExchangeRecord as ProofExchangeRecord,
+  DidCommProofState as ProofState,
+} from '@credo-ts/didcomm'
 import { useBasicMessages, useCredentialByState, useProofByState } from '@credo-ts/react-hooks'
-import { ProofCustomMetadata, ProofMetadata } from '@bifold/verifier'
-import { useEffect, useState } from 'react'
+import type { ProofCustomMetadata } from '@bifold/verifier'
+import { useEffect, useMemo, useState } from 'react'
 import type { WorkflowInstanceRecord } from '@ajna-inc/workflow'
 
 import {
@@ -24,6 +27,7 @@ import { CustomNotification } from '../types/notification'
 import { OpenId4VciPendingCredentialOffer, OpenId4VPRequestRecord } from '../modules/openid/types'
 import { useReplacementNotifications } from '../modules/openid/hooks/useReplacementNotifications'
 import { usePendingWorkflows } from './useWorkflows'
+import { useCalendarEvents, CalendarEventRecord } from './useCalendarEvents'
 
 export type NotificationsInputProps = {
   openIDUri?: string
@@ -41,6 +45,7 @@ export type NotificationItemType =
   | OpenId4VciPendingCredentialOffer
   | OpenId4VPRequestRecord
   | WorkflowInstanceRecord
+  | CalendarEventRecord
 
 export type NotificationReturnType = Array<NotificationItemType>
 
@@ -48,16 +53,20 @@ export const useNotifications = ({
   openIDUri,
   openIDPresentationUri,
 }: NotificationsInputProps): NotificationReturnType => {
+  const doneStates = useMemo(() => [ProofState.Done, ProofState.PresentationReceived] as ProofState[], [])
+
   const [notifications, setNotifications] = useState<NotificationReturnType>([])
   const { records: basicMessages } = useBasicMessages()
   const offers = useCredentialByState(CredentialState.OfferReceived)
   const proofsRequested = useProofByState(ProofState.RequestReceived)
   const credsReceived = useCredentialByState(CredentialState.CredentialReceived)
   const credsDone = useCredentialByState(CredentialState.Done)
-  const proofsDone = useProofByState([ProofState.Done, ProofState.PresentationReceived])
+  const proofsDone = useProofByState(doneStates)
   const openIDCredRecieved = useOpenID({ openIDUri: openIDUri, openIDPresentationUri: openIDPresentationUri })
   const replacementNotifs = useReplacementNotifications()
   const { pendingWorkflows } = usePendingWorkflows()
+  // Calendar invitations awaiting an RSVP from the user.
+  const { pendingInvites: pendingCalendarEvents } = useCalendarEvents()
 
   useEffect(() => {
     // get all unseen messages
@@ -82,7 +91,7 @@ export const useNotifications = ({
         return false
       }
 
-      const metadata = proof.metadata.get(ProofMetadata.customMetadata) as ProofCustomMetadata
+      const metadata = proof.metadata.get('customMetadata') as ProofCustomMetadata
 
       return !metadata?.details_seen
     })
@@ -95,8 +104,18 @@ export const useNotifications = ({
       }
     })
 
+    const accepted = credsDone.filter((cred: CredentialRecord) => {
+      const metadata = cred.metadata.get(CredentialMetadata.customMetadata) as credentialCustomMetadata
+      return !cred.revocationNotification && metadata?.accepted_seen == undefined
+    })
+
     const openIDCreds: Array<
-      SdJwtVcRecord | W3cCredentialRecord | MdocRecord | OpenId4VciPendingCredentialOffer | OpenId4VPRequestRecord
+      | SdJwtVcRecord
+      | W3cCredentialRecord
+      | W3cV2CredentialRecord
+      | MdocRecord
+      | OpenId4VciPendingCredentialOffer
+      | OpenId4VPRequestRecord
     > = []
     if (openIDCredRecieved) {
       openIDCreds.push(openIDCredRecieved)
@@ -108,9 +127,11 @@ export const useNotifications = ({
       ...proofsRequested,
       ...validProofsDone,
       ...revoked,
+      ...accepted,
       ...openIDCreds,
       ...replacementNotifs,
       ...pendingWorkflows,
+      ...pendingCalendarEvents,
     ].sort((a, b) => new Date(b.createdAt ?? 0).getTime() - new Date(a.createdAt ?? 0).getTime())
 
     setNotifications(notif)
@@ -124,6 +145,7 @@ export const useNotifications = ({
     openIDCredRecieved,
     replacementNotifs,
     pendingWorkflows,
+    pendingCalendarEvents,
   ])
 
   return notifications

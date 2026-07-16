@@ -55,15 +55,24 @@ const Splash: React.FC<SplashProps> = ({ initializeAgent }) => {
 
         await initializeAgent(walletSecret)
       } catch (err: unknown) {
+        // Dig into nested cause chain to find real error
+        let msg = (err as Error)?.message ?? String(err)
+        let cause = (err as any)?.cause
+        while (cause) {
+          msg += '\n  → ' + (cause?.message ?? String(cause))
+          cause = cause?.cause
+        }
+        console.error('[AGENT INIT]', msg)
+
         const error = new BifoldError(
           t('Error.Title1045'),
           t('Error.Message1045'),
-          (err as Error)?.message ?? err,
+          msg,
           1045
         )
 
         DeviceEventEmitter.emit(EventTypes.ERROR_ADDED, error)
-        logger.error((err as Error)?.message ?? err)
+        logger.error(msg)
       }
     }
 

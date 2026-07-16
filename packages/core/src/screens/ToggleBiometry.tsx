@@ -71,6 +71,8 @@ const ToggleBiometry: React.FC = () => {
     (newValue: boolean) => {
       if (newValue === biometryEnabled) return
 
+      // Optimistically show the new toggle position before PIN verification
+      setBiometryEnabled(newValue)
       onSwitchToggleAllowed()
     },
     [biometryEnabled, onSwitchToggleAllowed]
@@ -78,23 +80,20 @@ const ToggleBiometry: React.FC = () => {
 
   const onAuthenticationComplete = useCallback(
     (status: boolean) => {
-      // If successfully authenticated the toggle may proceed.
       if (status) {
-        const newValue = !biometryEnabled
-        setBiometryEnabled(newValue)
-
-        if (newValue) {
-          commitWalletToKeychain(newValue).then(() => {
+        // biometryEnabled is already the optimistic new value set in handleBiometryToggle
+        if (biometryEnabled) {
+          commitWalletToKeychain(biometryEnabled).then(() => {
             dispatch({
               type: DispatchAction.USE_BIOMETRY,
-              payload: [newValue],
+              payload: [biometryEnabled],
             })
           })
         } else {
           disableBiometrics().then(() => {
             dispatch({
               type: DispatchAction.USE_BIOMETRY,
-              payload: [newValue],
+              payload: [biometryEnabled],
             })
           })
         }
@@ -107,6 +106,9 @@ const ToggleBiometry: React.FC = () => {
           const type = HistoryCardType.DeactivateBiometry
           logHistoryRecord(type)
         }
+      } else {
+        // PIN cancelled or failed — revert to the saved store value
+        setBiometryEnabled(store.preferences.useBiometry)
       }
       setCanSeeCheckPIN(false)
     },
@@ -119,12 +121,15 @@ const ToggleBiometry: React.FC = () => {
       logHistoryRecord,
       store.onboarding.didAgreeToTerms,
       store.onboarding.didConsiderBiometry,
+      store.preferences.useBiometry,
     ]
   )
 
   const onBackPressed = useCallback(() => {
+    // Revert optimistic toggle when user cancels the PIN modal
+    setBiometryEnabled(store.preferences.useBiometry)
     setCanSeeCheckPIN(false)
-  }, [setCanSeeCheckPIN])
+  }, [store.preferences.useBiometry])
 
   return (
     <BiometryControl biometryEnabled={biometryEnabled} onBiometryToggle={handleBiometryToggle}>

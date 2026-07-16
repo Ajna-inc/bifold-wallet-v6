@@ -1,4 +1,4 @@
-import { BasicMessageRepository, ConnectionRecord } from '@credo-ts/core'
+import { DidCommBasicMessageRepository, DidCommConnectionRecord } from '@credo-ts/didcomm'
 import { useAgent, useBasicMessagesByConnectionId, useConnectionById } from '@credo-ts/react-hooks'
 import { useIsFocused, useNavigation } from '@react-navigation/native'
 import { useHeaderHeight } from '@react-navigation/elements'
@@ -7,21 +7,23 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GiftedChat, IMessage } from 'react-native-gifted-chat'
 import { SafeAreaView } from 'react-native-safe-area-context'
+import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-native'
 
 import InfoIcon from '../components/buttons/InfoIcon'
-import { renderComposer, renderInputToolbar, renderSend } from '../components/chat'
 import ActionSlider from '../components/chat/ActionSlider'
-import { renderActions } from '../components/chat/ChatActions'
 import { ChatMessage } from '../components/chat/ChatMessage'
+import { renderComposer, renderInputToolbar, renderSend } from '../components/chat'
+import { renderActions } from '../components/chat/ChatActions'
 import { useNetwork } from '../contexts/network'
 import { useStore } from '../contexts/store'
 import { useTheme } from '../contexts/theme'
 import { useChatMessagesByConnection } from '../hooks/chat-messages'
+import { useKemKeyExchange } from '../hooks/useKemKeyExchange'
 import { Role } from '../types/chat'
 import { BasicMessageMetadata, basicMessageCustomMetadata } from '../types/metadata'
 import { RootStackParams, ContactStackParams, Screens, Stacks } from '../types/navigators'
+import type { BifoldAgent } from '../utils/agent'
 import { getConnectionName } from '../utils/helpers'
-import { KeyboardAvoidingView, Platform } from 'react-native'
 
 type ChatProps = StackScreenProps<ContactStackParams, Screens.Chat> | StackScreenProps<RootStackParams, Screens.Chat>
 
@@ -35,15 +37,23 @@ const Chat: React.FC<ChatProps> = ({ route }) => {
   const { t } = useTranslation()
   const { agent } = useAgent()
   const navigation = useNavigation<StackNavigationProp<RootStackParams | ContactStackParams>>()
-  const connection = useConnectionById(connectionId) as ConnectionRecord
+  const connection = useConnectionById(connectionId) as DidCommConnectionRecord
   const basicMessages = useBasicMessagesByConnectionId(connectionId)
   const chatMessages = useChatMessagesByConnection(connection)
   const isFocused = useIsFocused()
   const { assertNetworkConnected, silentAssertConnectedNetwork } = useNetwork()
   const [showActionSlider, setShowActionSlider] = useState(false)
-  const { ChatTheme: theme, Assets } = useTheme()
+  const { ChatTheme: theme, Assets, ColorPalette } = useTheme()
   const [theirLabel, setTheirLabel] = useState(getConnectionName(connection, store.preferences.alternateContactNames))
   const headerHeight = useHeaderHeight()
+  const {
+    status: kemStatus,
+    isExchanging,
+    isAccepting,
+    error: kemError,
+    exchangeKeys,
+    acceptKeyExchange,
+  } = useKemKeyExchange(connectionId)
 
   // This useEffect is for properly rendering changes to the alt contact name, useMemo did not pick them up
   useEffect(() => {
@@ -67,7 +77,7 @@ const Chat: React.FC<ChatProps> = ({ route }) => {
       const meta = msg.metadata.get(BasicMessageMetadata.customMetadata) as basicMessageCustomMetadata
       if (agent && !meta?.seen) {
         msg.metadata.set(BasicMessageMetadata.customMetadata, { ...meta, seen: true })
-        const basicMessageRepository = agent.context.dependencyManager.resolve(BasicMessageRepository)
+        const basicMessageRepository = agent.context.dependencyManager.resolve(DidCommBasicMessageRepository)
         basicMessageRepository.update(agent.context, msg)
       }
     })
@@ -75,7 +85,9 @@ const Chat: React.FC<ChatProps> = ({ route }) => {
 
   const onSend = useCallback(
     async (messages: IMessage[]) => {
-      await agent?.basicMessages.sendMessage(connectionId, messages[0].text)
+      if (!agent) return
+      const bifoldAgent = agent as unknown as BifoldAgent
+      await bifoldAgent.basicMessages.sendMessage(connectionId, messages[0].text)
     },
     [agent, connectionId]
   )
@@ -113,6 +125,73 @@ const Chat: React.FC<ChatProps> = ({ route }) => {
         behavior={Platform.OS === 'ios' ? undefined : 'padding'}
         keyboardVerticalOffset={headerHeight}
       >
+        {(kemStatus.hasPendingRequest ||
+          !kemStatus.hasLocalKey ||
+          (kemStatus.hasLocalKey && !kemStatus.hasPeerKey) ||
+          kemStatus.ready) && (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingHorizontal: 16,
+              paddingVertical: 8,
+              backgroundColor: ColorPalette.grayscale.white,
+              borderBottomWidth: 1,
+              borderBottomColor: ColorPalette.grayscale.mediumGrey,
+            }}
+          >
+            <View style={{ flex: 1, paddingRight: 12 }}>
+              {kemStatus.hasPendingRequest && (
+                <Text style={{ color: ColorPalette.grayscale.black }}>{t('KEM.PendingRequest')}</Text>
+              )}
+              {!kemStatus.hasLocalKey && !kemStatus.hasPendingRequest && (
+                <Text style={{ color: ColorPalette.grayscale.black }}>{t('KEM.ExchangePrompt')}</Text>
+              )}
+              {kemStatus.hasLocalKey && !kemStatus.hasPeerKey && (
+                <Text style={{ color: ColorPalette.grayscale.black }}>{t('KEM.WaitingForPeer')}</Text>
+              )}
+              {kemStatus.ready && (
+                <Text style={{ color: ColorPalette.grayscale.black }}>{t('KEM.ExchangeComplete')}</Text>
+              )}
+              {kemError && <Text style={{ color: ColorPalette.grayscale.mediumGrey }}>{kemError.message}</Text>}
+            </View>
+            {kemStatus.hasPendingRequest && (
+              <Pressable
+                onPress={acceptKeyExchange}
+                disabled={isAccepting || !silentAssertConnectedNetwork()}
+                style={{
+                  backgroundColor: ColorPalette.brand.primary,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 16,
+                  opacity: isAccepting || !silentAssertConnectedNetwork() ? 0.6 : 1,
+                }}
+              >
+                <Text style={{ color: ColorPalette.grayscale.white, fontWeight: '600' }}>
+                  {isAccepting ? t('KEM.Sending') : t('KEM.AcceptKeyExchange')}
+                </Text>
+              </Pressable>
+            )}
+            {!kemStatus.hasLocalKey && !kemStatus.hasPendingRequest && (
+              <Pressable
+                onPress={exchangeKeys}
+                disabled={isExchanging || !silentAssertConnectedNetwork()}
+                style={{
+                  backgroundColor: ColorPalette.brand.primary,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  borderRadius: 16,
+                  opacity: isExchanging || !silentAssertConnectedNetwork() ? 0.6 : 1,
+                }}
+              >
+                <Text style={{ color: ColorPalette.grayscale.white, fontWeight: '600' }}>
+                  {isExchanging ? t('KEM.Sending') : t('KEM.ExchangeKeys')}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
         <GiftedChat
           keyboardShouldPersistTaps={'handled'}
           messages={chatMessages}

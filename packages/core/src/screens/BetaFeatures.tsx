@@ -11,6 +11,7 @@ import { useTheme } from '../contexts/theme'
 import { testIdWithKey } from '../utils/testable'
 import { ThemedText } from '../components/texts/ThemedText'
 import { Screens, SettingStackParams } from '../types/navigators'
+import { POE_ENABLED } from '../utils/featureFlags'
 
 type BetaFeaturesProps = StackScreenProps<SettingStackParams, Screens.BetaFeatures>
 
@@ -19,6 +20,9 @@ const BetaFeatures: React.FC<BetaFeaturesProps> = ({ navigation }) => {
   const { t } = useTranslation()
   const { ColorPalette, TextTheme } = useTheme()
   const [usePOEFeatures, setUsePOEFeatures] = useState(!!store.preferences.usePOEFeatures)
+  if (!POE_ENABLED) {
+    return null
+  }
 
   const styles = StyleSheet.create({
     container: {
